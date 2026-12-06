@@ -168,8 +168,30 @@ describe('isLocked et availabilityOf', () => {
   });
 
   it('sépare l’argent disponible et l’argent bloqué', () => {
-    expect(availabilityOf(accountRowsAt(household, '2026-02'), '2026-02')).toEqual({ available: 1100, locked: 2100 });
-    expect(availabilityOf(accountRowsAt(household, '2026-03'), '2026-03')).toEqual({ available: 4400, locked: 0 });
+    expect(availabilityOf(accountRowsAt(household, '2026-02'), '2026-02')).toEqual({
+      available: 1100,
+      locked: 2100,
+      nextUnlock: '2026-03-01',
+    });
+    expect(availabilityOf(accountRowsAt(household, '2026-03'), '2026-03')).toEqual({
+      available: 4400,
+      locked: 0,
+      nextUnlock: null,
+    });
+  });
+
+  it('donne la date de déblocage la plus proche', () => {
+    const twoLocks: Household = {
+      ...household,
+      accounts: household.accounts.map((account) =>
+        account.id === 'a1' ? { ...account, lockedUntil: '2027-06-01' } : account,
+      ),
+    };
+    expect(availabilityOf(accountRowsAt(twoLocks, '2026-02'), '2026-02')).toEqual({
+      available: -100,
+      locked: 3300,
+      nextUnlock: '2026-03-01',
+    });
   });
 });
 

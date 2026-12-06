@@ -57,6 +57,8 @@ export interface OwnerTotal {
 export interface Availability {
   available: number;
   locked: number;
+  /** Date de déblocage la plus proche parmi les comptes bloqués (AAAA-MM-JJ) ; null si rien n'est bloqué. */
+  nextUnlock: string | null;
 }
 
 /** Période affichée sur la courbe : 1 an glissant ou tout l'historique. */
@@ -268,14 +270,19 @@ export function isLocked(account: Account, month: MonthKey): boolean {
 export function availabilityOf(values: readonly AccountValue[], month: MonthKey): Availability {
   let available = 0;
   let locked = 0;
+  let nextUnlock: string | null = null;
   for (const value of values) {
-    if (isLocked(value.account, month)) {
+    const { lockedUntil } = value.account;
+    if (lockedUntil !== undefined && isLocked(value.account, month)) {
       locked += value.balance;
+      if (nextUnlock === null || lockedUntil < nextUnlock) {
+        nextUnlock = lockedUntil;
+      }
     } else {
       available += value.balance;
     }
   }
-  return { available, locked };
+  return { available, locked, nextUnlock };
 }
 
 /** Tout ce qu'affiche le tableau de bord, pour une personne ou tout le foyer. Null s'il n'y a aucun relevé. */

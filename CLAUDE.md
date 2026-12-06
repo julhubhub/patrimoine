@@ -20,18 +20,20 @@
 ## Stack
 - Vite 8 (assemblage du site), React 19 (interface), TypeScript 7 (typage), Vitest 5 (tests).
 - CSS simple avec variables (`src/styles.css`), thèmes clair et sombre.
-- Graphiques prévus avec Recharts : à installer à l'étape 3, avec accord.
+- Graphiques : Recharts 3.11 (installé le 2026-12-06 avec accord). Graphique adaptable avec la prop `responsive` et `width`/`height` à `"100%"`, dans un conteneur à hauteur fixe (`.chart`).
 
 ## Commandes
 - `npm run dev` : lance le site en local sur http://localhost:5173
+- États à vérifier dans le navigateur : ajouter `?demo=empty` (aucun compte), `?demo=error` (erreur de chargement) ou `?demo=slow` (chargement de 2 secondes) à l'adresse.
 - `npm run check` : types + tests + build. À lancer après chaque changement de code.
 - `npm test`, `npm run typecheck`, `npm run build` séparément si besoin.
 - Ajouter une dépendance (après accord) : `npm install <paquet> --before=<date d'il y a 2 semaines>`, pour écarter les versions publiées trop récemment.
 
 ## Structure
 - `src/domain/` : calculs et règles métier, en fonctions pures, chacune testée dans un fichier `*.test.ts` voisin.
-- `src/data/` : accès aux données (base de l'artefact, ou données fictives en local). À venir.
-- `src/features/` : les écrans. À venir.
+- `src/data/` : accès aux données. `repository.ts` est le point d'entrée unique (aujourd'hui les données fictives, la base de l'artefact à l'étape 4) ; `demoData.ts` décrit le couple fictif Alex et Sam.
+- `src/components/` : morceaux d'interface partagés (choix en pastilles, états chargement / vide / erreur).
+- `src/features/<écran>/` : les écrans, avec leur CSS. Aujourd'hui `dashboard/` (patrimoine, courbe, répartition, comptes).
 - `private/` : vraies données (exports de l'Excel…). Ignoré par Git, jamais publié.
 - `docs/DECISIONS.md` : journal des décisions. `PROGRESS.md` : avancement.
 
@@ -40,8 +42,12 @@
 - Montants en euros (nombres) ; affichage avec `formatEuro` (`src/domain/money.ts`).
 - Les données lues dans la base sont du texte non fiable : affichage par React uniquement, jamais `dangerouslySetInnerHTML`.
 - Développement et tests avec des données fictives uniquement.
+- Couleurs : uniquement les variables de `src/styles.css` (clair et sombre avec `light-dark()`). Toute nouvelle couleur de graphique passe d'abord le validateur du skill `dataviz`.
+- Graphiques : une couleur par série, barres classées plutôt qu'anneau, un tableau « Voir les chiffres » par graphique, vert et rouge toujours avec un signe ou une flèche, texte jamais dans la couleur d'une série.
 
 ## Pièges connus
 - `Intl.NumberFormat` en `fr-FR` produit `-1 234 €` avec une espace fine insécable (U+202F) entre les milliers et une espace insécable (U+00A0) avant `€` : normaliser ces espaces dans les tests.
 - `signDisplay: 'negative'` (pas de « -0 € ») exige `lib: ES2023` dans `tsconfig.json`.
 - Une session T3 Code ouverte avant l'installation de Node ne le trouve pas : préfixer la commande par `$env:Path = "C:\Program Files\nodejs;" + $env:Path`, ou redémarrer T3 Code.
+- Mois en toutes lettres : éviter « de » devant le mois (« solde de octobre ») ; écrire « en octobre », « depuis octobre » ou « fin octobre ».
+- `npm run build` avertit que le fichier JavaScript dépasse 500 kB : c'est connu (voir `PROGRESS.md`), ne pas masquer l'avertissement en relevant la limite.

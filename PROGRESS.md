@@ -3,27 +3,29 @@
 _Dernière mise à jour : 2026-12-06_
 
 ## Où on en est
-Étape 2 sur 8 terminée : socle technique vérifié et sauvegardé sur GitHub (dépôt privé https://github.com/julhubhub/patrimoine).
+Étape 3 en cours : le tableau de bord fonctionne en local avec des données fictives (3a et 3b terminées). Reste 3c : le publier comme page d'aperçu privée.
 
 | # | Étape | État |
 |---|---|---|
-| 1 | Test de partage (page privée Claude) | Page publiée ; **test à faire** (base encore vide le 2026-12-06) |
+| 1 | Test de partage (page privée Claude) | Validé par Elea selon Julien, mais **son enregistrement n'apparaît pas dans la base** (seul celui de Julien, le 2026-12-06) : à refaire avec une invitation « Éditeur » |
 | 2 | Préparation du projet | Terminée |
-| 3 | Tableau de bord façon Finary (données fictives) | Plan proposé, à valider |
-| 4 | Import de l'historique Excel | À faire ; nécessite le test de l'étape 1 |
+| 3 | Tableau de bord façon Finary (données fictives) | 3a modèle et calculs : terminée · 3b écrans : terminée · 3c aperçu privé : à faire |
+| 4 | Import de l'historique Excel | À faire ; nécessite l'enregistrement d'Elea (étape 1) |
 | 5 | Bilan mensuel en 2 minutes | À faire |
 | 6 | Budget modulaire | À faire |
 | 7 | Objectifs et projections | À faire |
 | 8 | Conseils | À faire |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 4 tests sur 4, build OK.
-- `npm run dev` : le serveur local répond sur http://localhost:5173 (affichage dans un navigateur non vérifié par Claude).
+- `npm run check` : types OK, 47 tests sur 47, build OK (avec un avertissement de taille, voir plus bas).
+- Tableau de bord vérifié dans le navigateur de T3 Code le 2026-12-06 : téléphone (portrait et paysage) et ordinateur, thèmes clair et sombre, clavier, filtres « Nous deux / Alex / Sam » et « 1 an / Tout », tableau « Voir les chiffres ».
+- États vérifiés avec `?demo=empty`, `?demo=error` (le bouton « Réessayer » relance le chargement) et `?demo=slow`.
 - Page de test de partage : https://claude.ai/artifact/Vkrg4mhqu8Ei41Sqoymbrn
 
 ## Problèmes connus et points ouverts
-- Test de partage avec Elea pas encore fait : il conditionne l'hébergement (repli : Cloudflare).
-- Publication de l'application comme page Claude : la page publiée est enveloppée dans un squelette HTML, la sortie du build devra être adaptée (étape 3).
+- Écriture d'Elea dans la base non constatée (voir étape 1).
+- Le fichier JavaScript du site pèse 642 kB (189 kB compressé) : Vite avertit au-delà de 500 kB. Acceptable pour un usage à deux ; à surveiller.
+- Publication comme page Claude : la sortie du build doit être adaptée (étape 3c).
 
 ## Prochaine étape
-Faire le test de partage avec Elea, puis valider le plan de l'étape 3.
+Étape 3c : adapter le build au format des pages Claude et publier un aperçu privé avec les données fictives.
