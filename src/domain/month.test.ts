@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { addMonths, formatMonthLong, formatMonthShort, isMonthKey, monthRange } from './month';
+
+describe('isMonthKey', () => {
+  it('accepte un mois au format AAAA-MM', () => {
+    expect(isMonthKey('2025-01')).toBe(true);
+    expect(isMonthKey('2026-12')).toBe(true);
+  });
+
+  it('refuse les autres formats', () => {
+    for (const value of ['2025-1', '2025-13', '2025-00', '25-01', '2025/01', '2025-01-15', '']) {
+      expect(isMonthKey(value)).toBe(false);
+    }
+  });
+});
+
+describe('addMonths', () => {
+  it('passe d’une année à l’autre dans les deux sens', () => {
+    expect(addMonths('2025-11', 3)).toBe('2026-02');
+    expect(addMonths('2025-01', -1)).toBe('2024-12');
+    expect(addMonths('2026-03', -12)).toBe('2025-03');
+    expect(addMonths('2026-03', 0)).toBe('2026-03');
+  });
+
+  it('refuse un mois invalide ou un nombre de mois non entier', () => {
+    expect(() => addMonths('2025-13', 1)).toThrow(RangeError);
+    expect(() => addMonths('2025-01', 1.5)).toThrow(RangeError);
+  });
+});
+
+describe('monthRange', () => {
+  it('liste tous les mois, bornes comprises', () => {
+    expect(monthRange('2025-11', '2026-02')).toEqual(['2025-11', '2025-12', '2026-01', '2026-02']);
+    expect(monthRange('2026-05', '2026-05')).toEqual(['2026-05']);
+  });
+
+  it('renvoie une liste vide si la fin est avant le début', () => {
+    expect(monthRange('2026-05', '2026-04')).toEqual([]);
+  });
+});
+
+describe('formatMonthLong et formatMonthShort', () => {
+  it('écrivent le mois en français', () => {
+    expect(formatMonthLong('2025-01')).toBe('janvier 2025');
+    expect(formatMonthLong('2026-08')).toBe('août 2026');
+    expect(formatMonthShort('2025-01')).toBe('janv. 25');
+  });
+});

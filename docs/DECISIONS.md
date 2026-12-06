@@ -22,3 +22,8 @@
 - **Décision** : budget simple (lignes de revenus, de charges et d'enveloppes, chacune avec sa règle de partage), sans suivi des opérations bancaires ; pas de synchronisation bancaire ni de cours de bourse automatiques ; reprise de tout l'historique de l'Excel ; soldes saisis lors du bilan mensuel.
 - **Raison** : budget souhaité « assez simple », budget de 0 €, sécurité des données.
 - **Alternatives écartées** : agrégateur bancaire (service externe, contrat et coûts) ; import des relevés bancaires (envisageable plus tard).
+
+## 2026-12-06 — Modèle de données du patrimoine
+- **Décision** : trois listes. Les **personnes** (leur nom est une donnée, jamais écrit dans le code). Les **comptes** : nom, famille (livret, PEA, épargne salariale…), un seul titulaire, date de déblocage facultative. Les **relevés mensuels** : solde de chaque compte en fin de mois, mois au format AAAA-MM. Un compte sans relevé un mois donné garde son dernier solde connu, signalé « non mis à jour ». Totaux, variations et répartition sont toujours recalculés, jamais enregistrés.
+- **Raison** : c'est la structure de l'Excel actuel (un solde par compte et par mois), ce qui simplifie la reprise de l'historique ; recalculer évite les totaux incohérents.
+- **Alternatives écartées** : enregistrer les opérations bancaires (trop détaillé pour un budget voulu simple) ; enregistrer les totaux (risque d'incohérence) ; comptes communs (vous n'en avez pas, ajout possible plus tard) ; suivre dès maintenant les versements de chaque mois (utile pour séparer l'effort d'épargne des gains des marchés, à étudier avec le bilan mensuel, étape 5).

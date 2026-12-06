@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatEuro } from './money';
+import { formatCompactEuro, formatEuro, formatShare, formatSignedEuro, formatSignedPercent } from './money';
 
 // Intl.NumberFormat en français utilise des espaces insécables (U+202F, U+00A0)
 // et parfois le vrai signe moins (U+2212) : on les normalise pour des attentes lisibles.
@@ -21,5 +21,45 @@ describe('formatEuro', () => {
   it('refuse une valeur qui n’est pas un nombre fini', () => {
     expect(() => formatEuro(Number.NaN)).toThrow(RangeError);
     expect(() => formatEuro(Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
+});
+
+describe('formatSignedEuro', () => {
+  it('affiche le signe d’une variation, sauf pour zéro', () => {
+    expect(normalize(formatSignedEuro(1234.4))).toBe('+1 234 €');
+    expect(normalize(formatSignedEuro(-850))).toBe('-850 €');
+    expect(normalize(formatSignedEuro(-0.4))).toBe('0 €');
+    expect(normalize(formatSignedEuro(0))).toBe('0 €');
+  });
+});
+
+describe('formatSignedPercent', () => {
+  it('affiche une variation en pourcentage, avec une décimale au plus', () => {
+    expect(normalize(formatSignedPercent(0.0213))).toBe('+2,1 %');
+    expect(normalize(formatSignedPercent(-0.375))).toBe('-37,5 %');
+    expect(normalize(formatSignedPercent(0.00001))).toBe('0 %');
+  });
+});
+
+describe('formatShare', () => {
+  it('affiche une part arrondie à l’unité', () => {
+    expect(normalize(formatShare(0.374))).toBe('37 %');
+  });
+});
+
+describe('formatCompactEuro', () => {
+  it('raccourcit les grands montants pour les axes', () => {
+    expect(normalize(formatCompactEuro(850))).toBe('850 €');
+    expect(normalize(formatCompactEuro(1500))).toBe('1,5 k €');
+    expect(normalize(formatCompactEuro(48250))).toBe('48 k €');
+  });
+});
+
+describe('valeurs invalides', () => {
+  it('sont refusées par tous les formats', () => {
+    expect(() => formatSignedEuro(Number.NaN)).toThrow(RangeError);
+    expect(() => formatSignedPercent(Number.NaN)).toThrow(RangeError);
+    expect(() => formatShare(Number.NaN)).toThrow(RangeError);
+    expect(() => formatCompactEuro(Number.NaN)).toThrow(RangeError);
   });
 });
