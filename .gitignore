@@ -1,0 +1,24 @@
+# Dépendances et fichiers générés
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Vraies données : ne jamais les versionner
+private/
+*.xlsx
+*.xls
+*.ofx
+*.qif
+
+# Secrets (aucun pour l'instant)
+.env
+.env.*
+!.env.example
+*.local
+
+# Fichiers système et éditeur
+.DS_Store
+Thumbs.db
+.vscode/

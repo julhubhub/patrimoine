@@ -1,0 +1,78 @@
+/* Thème de l'application : couleurs en clair et en sombre (suit le réglage de l'appareil). */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0a1310);
+  --panel: light-dark(#f3f6f4, #111e19);
+  --ink: light-dark(#0e1a14, #e8f1ec);
+  --muted: light-dark(#4f6158, #9db1a7);
+  --line: light-dark(#dbe4df, #21322a);
+  --good: light-dark(#0c8a52, #3ddc97);
+  --good-bg: light-dark(#e2f5ea, #10331f);
+  --bad: light-dark(#b93c12, #ff8f6b);
+  --bad-bg: light-dark(#fcebe3, #3a1c12);
+}
+
+/* Le visualiseur Claude peut imposer un thème via data-theme. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 Inter, system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+.band {
+  padding-block: clamp(20px, 3vw, 36px);
+  padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+  padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+}
+
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+h1 {
+  font: 600 clamp(32px, 5vw, 46px) / 1.05 Outfit, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.lead {
+  color: var(--muted);
+  margin: 10px 0 0;
+  max-width: 62ch;
+}
+
+.panel {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.label {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+}
+
+.figure {
+  font: 600 clamp(28px, 4vw, 40px) / 1.1 Outfit, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  margin: 4px 0 0;
+}
