@@ -1,6 +1,7 @@
 # Dépendances et fichiers générés
 node_modules/
 dist/
+dist-artifact/
 coverage/
 *.tsbuildinfo
 *.log

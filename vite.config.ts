@@ -7,6 +7,6 @@ export default defineConfig({
   // Chemins relatifs : le site sera publié comme page Claude, pas à la racine d'un domaine.
   base: './',
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
   },
 });

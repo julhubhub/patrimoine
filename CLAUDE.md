@@ -12,6 +12,8 @@
 - Données dans la base de l'artefact (capacité `db`), identité avec `user`, avis de Claude avec `sample`. Documentation : skill `artifact-capabilities`.
 - Partage : invitation par e-mail au niveau « Éditeur », le seul qui permet à une personne extérieure d'écrire dans la base. Jamais « Toute personne disposant du lien ».
 - Publier ou republier la page exige l'accord de Julien.
+- Aperçu du tableau de bord avec données fictives (privé) : https://claude.ai/artifact/3rUbZGbrhk12bGVXYAkyRz
+- Publier : `npm run build:artifact` écrit `dist-artifact/` (pour un autre titre : `npm run build`, puis `node scripts/build-artifact.mjs --title "…"`) ; copier `index.html` et `assets/` dans le dossier de travail de Claude (l'outil de publication refuse les fichiers du dossier du projet) ; publier `index.html` avec le script en `files` et retirer l'ancien script (`null`) lors d'une mise à jour. Avant : relire `index.html` en entier, inventorier les modules du script (build avec `--sourcemap` dans un dossier temporaire) et y chercher des données privées.
 
 ## Autorisations accordées par Julien
 - Commit et envoi (push) sur GitHub (`origin`, branche `main`) autorisés à la fin d'une étape dont toutes les vérifications passent (accord du 2026-12-06). Le message de commit figure toujours dans le bilan.
@@ -27,6 +29,7 @@
 - États à vérifier dans le navigateur : ajouter `?demo=empty` (aucun compte), `?demo=error` (erreur de chargement) ou `?demo=slow` (chargement de 2 secondes) à l'adresse.
 - `npm run check` : types + tests + build. À lancer après chaque changement de code.
 - `npm test`, `npm run typecheck`, `npm run build` séparément si besoin.
+- `npm run build:artifact` : build puis page au format Claude dans `dist-artifact/` (recréé à chaque fois). Contrôle local : `npm run preview -- --outDir dist-artifact`, puis ouvrir `/local-check.html` (la page dans le squelette ajouté par Claude).
 - Ajouter une dépendance (après accord) : `npm install <paquet> --before=<date d'il y a 2 semaines>`, pour écarter les versions publiées trop récemment.
 
 ## Structure
@@ -34,6 +37,7 @@
 - `src/data/` : accès aux données. `repository.ts` est le point d'entrée unique (aujourd'hui les données fictives, la base de l'artefact à l'étape 4) ; `demoData.ts` décrit le couple fictif Alex et Sam.
 - `src/components/` : morceaux d'interface partagés (choix en pastilles, états chargement / vide / erreur).
 - `src/features/<écran>/` : les écrans, avec leur CSS. Aujourd'hui `dashboard/` (patrimoine, courbe, répartition, comptes).
+- `scripts/` : outils de publication (`artifact-page.ts` transforme la page, testée ; `build-artifact.mjs` l'applique au build).
 - `private/` : vraies données (exports de l'Excel…). Ignoré par Git, jamais publié.
 - `docs/DECISIONS.md` : journal des décisions. `PROGRESS.md` : avancement.
 
@@ -51,3 +55,6 @@
 - Une session T3 Code ouverte avant l'installation de Node ne le trouve pas : préfixer la commande par `$env:Path = "C:\Program Files\nodejs;" + $env:Path`, ou redémarrer T3 Code.
 - Mois en toutes lettres : éviter « de » devant le mois (« solde de octobre ») ; écrire « en octobre », « depuis octobre » ou « fin octobre ».
 - `npm run build` avertit que le fichier JavaScript dépasse 500 kB : c'est connu (voir `PROGRESS.md`), ne pas masquer l'avertissement en relevant la limite.
+- Au build, `light-dark()` est remplacé par des variables `--lightningcss-light` / `--lightningcss-dark` : vérifier les thèmes sur la page construite, pas seulement avec `npm run dev`.
+- La page publiée ne maîtrise pas la balise `<html>` : la langue est portée par `<div id="root" lang="fr">` dans `index.html`.
+- Sous Windows, `npm run <script> -- --option "texte avec espaces"` abîme le texte (cmd.exe y ajoute des `^`) : appeler `node` directement pour passer un texte.

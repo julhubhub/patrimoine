@@ -222,6 +222,13 @@ p {
   color: var(--muted);
 }
 
+/* Texte visible avant le démarrage de l'application (index.html) ; React le remplace. */
+.boot {
+  padding: 48px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
 .skeleton {
   border-radius: var(--radius);
   background: var(--surface-2);
