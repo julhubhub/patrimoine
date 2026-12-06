@@ -1,38 +1,4 @@
-/* Thème de l'application : couleurs en clair et en sombre (suit le réglage de l'appareil).
-   Couleurs des graphiques et contrastes vérifiés avec le validateur du skill dataviz le 2026-12-06. */
-:root {
-  color-scheme: light dark;
-  /* Fonds */
-  --bg: light-dark(#f3f6f4, #0a1310);
-  --surface: light-dark(#ffffff, #111e19);
-  --surface-2: light-dark(#eef3f0, #182a22);
-  /* Textes */
-  --ink: light-dark(#0e1a14, #e8f1ec);
-  --muted: light-dark(#4f6158, #9db1a7);
-  /* Filets, grille et axes */
-  --line: light-dark(#e3e9e5, #21322a);
-  --axis: light-dark(#b9c3be, #3d5047);
-  /* Variations : toujours avec un signe ou une flèche, jamais la couleur seule */
-  --good: light-dark(#08703f, #3ddc97);
-  --good-bg: light-dark(#e2f5ea, #10331f);
-  --bad: light-dark(#b93c12, #ff8f6b);
-  --bad-bg: light-dark(#fcebe3, #3a1c12);
-  /* Graphiques : bleu et violet de la palette validée, gris discret pour le reste */
-  --chart-main: light-dark(#257de0, #338ced);
-  --chart-locked: light-dark(#6a4ce2, #9887ef);
-  --chart-rest: light-dark(#b4bfba, #4a5e55);
-  --focus: light-dark(#257de0, #338ced);
-  --radius: 18px;
-}
-
-/* Le visualiseur Claude peut imposer un thème via data-theme. */
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-}
+/* Styles communs de l'application. Les couleurs viennent des variables de src/theme/themes.css. */
 
 * {
   box-sizing: border-box;
@@ -79,7 +45,9 @@ p {
   border-bottom: 1px solid var(--line);
 }
 
+/* Repère du panneau « Apparence », calé sur les marges de cette barre. */
 .topbar .wrap {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -90,6 +58,21 @@ p {
 .brand {
   font: 600 20px/1.2 Outfit, Inter, system-ui, sans-serif;
   letter-spacing: -0.01em;
+}
+
+/* Ne rétrécit jamais : c'est le titre qui passe à la ligne s'il manque de la place. */
+.topbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Écran étroit : la pastille de démo se limite à « Démo ». */
+@media (max-width: 520px) {
+  .pill-detail {
+    display: none;
+  }
 }
 
 .pill {
@@ -174,8 +157,8 @@ p {
 }
 
 .segment input:checked + span {
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .segment input:focus-visible + span {
@@ -189,8 +172,8 @@ p {
   padding: 10px 20px;
   border: 0;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--accent);
+  color: var(--on-accent);
   font: inherit;
   font-weight: 600;
   cursor: pointer;

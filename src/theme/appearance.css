@@ -1,0 +1,217 @@
+/* Menu « Apparence » : bouton dans la barre du haut et panneau de choix. */
+.appearance-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.appearance-button:hover,
+.appearance-button[aria-expanded='true'] {
+  background: var(--surface-2);
+}
+
+.appearance-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.appearance-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* Écran étroit : l'icône seule ; le mot reste lu par les lecteurs d'écran. */
+@media (max-width: 520px) {
+  .appearance-button {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+  }
+
+  .appearance-button-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Panneau sous la barre du haut (repère : .topbar .wrap), calé sur ses marges : aligné à droite
+   avec le bouton, 340 px au plus, sans jamais déborder sur un petit écran. */
+.appearance-panel {
+  position: absolute;
+  top: 100%;
+  right: max(16px, 4vw, env(safe-area-inset-right, 0px));
+  left: max(16px, 4vw, env(safe-area-inset-left, 0px));
+  z-index: 10;
+  display: grid;
+  gap: 18px;
+  max-width: 340px;
+  margin-left: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+
+.appearance-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.appearance-label {
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.appearance-hint {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Le choix du mode occupe toute la largeur du panneau. */
+.appearance-panel .segmented {
+  display: flex;
+}
+
+.appearance-panel .segment {
+  flex: 1 1 0;
+}
+
+.appearance-panel .segment span {
+  padding-inline: 8px;
+  text-align: center;
+}
+
+/* Choix du thème : de vrais boutons radio (flèches du clavier), présentés en cartes. */
+.theme-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.theme-option {
+  position: relative;
+  display: block;
+}
+
+.theme-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.theme-option-body {
+  display: grid;
+  gap: 2px;
+  height: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.theme-option input:hover + .theme-option-body {
+  background: var(--surface-2);
+}
+
+/* Thème choisi : bordure renforcée et coche, pas la couleur seule. */
+.theme-option input:checked + .theme-option-body {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.theme-option input:focus-visible + .theme-option-body {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.theme-option-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.theme-option-desc {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.theme-option-check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  visibility: hidden;
+}
+
+.theme-option input:checked + .theme-option-body .theme-option-check {
+  visibility: visible;
+}
+
+/* Aperçu : fond, carte, pastille d'accent et ligne de texte, dans les couleurs du thème. */
+.theme-swatch {
+  display: block;
+  height: 44px;
+  margin-bottom: 6px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.theme-swatch-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding-inline: 7px;
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.theme-swatch-accent {
+  flex: none;
+  width: 18px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.theme-swatch-line {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--muted);
+  opacity: 0.5;
+}

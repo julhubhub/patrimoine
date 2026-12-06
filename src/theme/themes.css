@@ -1,0 +1,104 @@
+/* Thèmes de l'application : 4 palettes, chacune en clair et en sombre.
+   - La palette suit l'attribut data-palette de la racine, posé par src/theme/appearance.ts.
+   - Clair ou sombre : réglage de l'appareil, ou data-theme posé par le visualiseur Claude,
+     ou data-mode choisi dans « Apparence ». Ce dernier l'emporte : il est placé en fin de fichier.
+   - Contrastes vérifiés automatiquement par src/theme/themes.test.ts. Couleurs des graphiques
+     passées au validateur du skill dataviz sur le fond de chaque thème (2026-12-06).
+   - Utiliser ces variables partout : jamais de couleur écrite en dur dans un composant. */
+
+/* Couleurs communes à tous les thèmes */
+:root {
+  color-scheme: light dark;
+  --radius: 18px;
+  /* Variations : toujours avec un signe ou une flèche, jamais la couleur seule */
+  --good: light-dark(#08703f, #3ddc97);
+  --good-bg: light-dark(#e2f5ea, #10331f);
+  --bad: light-dark(#b93c12, #ff8f6b);
+  --bad-bg: light-dark(#fcebe3, #3a1c12);
+  /* Graphiques : bleu et violet de la palette validée, les mêmes dans tous les thèmes */
+  --chart-main: light-dark(#257de0, #338ced);
+  --chart-locked: light-dark(#6a4ce2, #9887ef);
+  --focus: light-dark(#257de0, #338ced);
+}
+
+/* Palettes. Chacune définit exactement les mêmes variables (vérifié par les tests) et
+   s'applique aussi à son aperçu dans le menu « Apparence » (.theme-swatch).
+   --accent : pastille choisie et bouton principal ; --on-accent : texte posé dessus. */
+
+/* Ardoise : gris neutre, thème par défaut */
+:root,
+.theme-swatch[data-palette='slate'] {
+  --bg: light-dark(#f3f4f6, #0d0f12);
+  --surface: light-dark(#ffffff, #15181c);
+  --surface-2: light-dark(#eceef1, #1d2126);
+  --ink: light-dark(#15181d, #eceef1);
+  --muted: light-dark(#59616d, #9aa2ad);
+  --line: light-dark(#e1e4e9, #262a31);
+  --axis: light-dark(#b8bec7, #424852);
+  --chart-rest: light-dark(#b6bcc5, #4a515b);
+  --accent: light-dark(#15181d, #eceef1);
+  --on-accent: light-dark(#ffffff, #15181c);
+}
+
+/* Noir & or : ivoire ou noir, touches dorées */
+:root[data-palette='gold'],
+.theme-swatch[data-palette='gold'] {
+  --bg: light-dark(#f5f2ea, #0b0b0c);
+  --surface: light-dark(#fffdf8, #151517);
+  --surface-2: light-dark(#efe9dc, #1e1e21);
+  --ink: light-dark(#1c1914, #f4f0e6);
+  --muted: light-dark(#685f50, #a59e90);
+  --line: light-dark(#e6dfd0, #29282b);
+  --axis: light-dark(#c3b9a5, #48464a);
+  --chart-rest: light-dark(#c6bca9, #4f4c47);
+  --accent: light-dark(#8f6610, #d8b25c);
+  --on-accent: light-dark(#ffffff, #1a1405);
+}
+
+/* Océan : bleu profond */
+:root[data-palette='ocean'],
+.theme-swatch[data-palette='ocean'] {
+  --bg: light-dark(#f0f4fa, #07111d);
+  --surface: light-dark(#ffffff, #0e1a2a);
+  --surface-2: light-dark(#e6edf6, #152438);
+  --ink: light-dark(#0c1a2b, #e5edf7);
+  --muted: light-dark(#4e5f76, #91a4bd);
+  --line: light-dark(#dde5ef, #1c2b40);
+  --axis: light-dark(#b3bfce, #3a4c66);
+  --chart-rest: light-dark(#b2becd, #43556e);
+  --accent: light-dark(#1d5fb8, #6aa6f2);
+  --on-accent: light-dark(#ffffff, #06111f);
+}
+
+/* Forêt : les teintes vertes d'origine (étape 3) */
+:root[data-palette='forest'],
+.theme-swatch[data-palette='forest'] {
+  --bg: light-dark(#f3f6f4, #0a1310);
+  --surface: light-dark(#ffffff, #111e19);
+  --surface-2: light-dark(#eef3f0, #182a22);
+  --ink: light-dark(#0e1a14, #e8f1ec);
+  --muted: light-dark(#4f6158, #9db1a7);
+  --line: light-dark(#e3e9e5, #21322a);
+  --axis: light-dark(#b9c3be, #3d5047);
+  --chart-rest: light-dark(#b4bfba, #4a5e55);
+  --accent: light-dark(#0e1a14, #e8f1ec);
+  --on-accent: light-dark(#ffffff, #111e19);
+}
+
+/* Le visualiseur Claude peut imposer clair ou sombre via data-theme. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* Choix fait dans « Apparence » : même priorité que data-theme, mais placé après, donc il l'emporte. */
+:root[data-mode='light'] {
+  color-scheme: light;
+}
+
+:root[data-mode='dark'] {
+  color-scheme: dark;
+}

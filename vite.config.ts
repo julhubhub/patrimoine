@@ -8,5 +8,7 @@ export default defineConfig({
   base: './',
   test: {
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    // Vitest remplace les fichiers CSS par du vide ; themes.test.ts a besoin du vrai contenu des thèmes.
+    css: { include: [/src\/theme\/themes\.css/] },
   },
 });

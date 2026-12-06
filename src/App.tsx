@@ -3,6 +3,8 @@ import { ErrorState, LoadingState } from './components/States';
 import { getRepository } from './data/repository';
 import type { Household } from './domain/types';
 import { Dashboard } from './features/dashboard/Dashboard';
+import type { Appearance } from './theme/appearance';
+import { AppearanceMenu } from './theme/AppearanceMenu';
 
 type LoadState =
   | { status: 'loading' }
@@ -11,7 +13,7 @@ type LoadState =
 
 const repository = getRepository();
 
-export function App() {
+export function App({ initialAppearance }: { initialAppearance: Appearance }) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   // Chaque nouvel essai relance le chargement.
   const [attempt, setAttempt] = useState(0);
@@ -45,7 +47,14 @@ export function App() {
       <header className="topbar">
         <div className="wrap">
           <h1 className="brand">Notre patrimoine</h1>
-          {repository.isDemo && <span className="pill">Démo · données fictives</span>}
+          <div className="topbar-actions">
+            {repository.isDemo && (
+              <span className="pill">
+                Démo<span className="pill-detail"> · données fictives</span>
+              </span>
+            )}
+            <AppearanceMenu initial={initialAppearance} />
+          </div>
         </div>
       </header>
       <main className="page" aria-busy={state.status === 'loading'}>
