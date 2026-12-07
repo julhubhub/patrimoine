@@ -7,7 +7,8 @@ import { EmptyState } from '../../components/States';
 import { adviceReport } from '../../domain/advice';
 import { defaultCheckinMonth } from '../../domain/checkin';
 import { formatMonthLong } from '../../domain/month';
-import { latestMonth } from '../../domain/networth';
+import { latestMonth, missingMonths } from '../../domain/networth';
+import { joinNames, ofName } from '../../domain/text';
 import { adviceCard } from '../advice/adviceText';
 import { Dashboard } from './Dashboard';
 
@@ -49,6 +50,9 @@ export function SynthesePage() {
   }
 
   const due = defaultCheckinMonth(today);
+  const lastMonth = latestMonth(household);
+  const missing = lastMonth === null ? [] : missingMonths(household, lastMonth);
+  const latestMissing = missing.at(-1);
   const checkinDone = data.months.some((record) => record.month === due);
 
   return (
@@ -64,6 +68,23 @@ export function SynthesePage() {
           <a className="btn btn-primary btn-small" href={routeHref('bilan')}>
             Faire le bilan
           </a>
+        </section>
+      )}
+      {missing.length > 0 && latestMissing !== undefined && (
+        <section className="card reminder" aria-label="Mois sans bilan">
+          <Icon name="info" size={22} />
+          <p className="reminder-text">
+            <strong>Pas de bilan pour {joinNames(missing.map(formatMonthLong))}.</strong>{' '}
+            <span className="muted">
+              {missing.length === 1 ? 'Ses soldes reprennent' : 'Leurs soldes reprennent'} ceux du mois d’avant, et
+              les variations sont comptées depuis le dernier bilan.
+            </span>
+          </p>
+          {canWrite && (
+            <a className="btn btn-secondary btn-small" href={routeHref('bilan', latestMissing)}>
+              Faire le bilan {ofName(formatMonthLong(latestMissing))}
+            </a>
+          )}
         </section>
       )}
       {urgentTitles.length > 0 && (

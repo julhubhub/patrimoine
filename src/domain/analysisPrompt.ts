@@ -5,7 +5,7 @@
 import { budgetSummary } from './budget';
 import { toHousehold } from './household';
 import { addMonths, type MonthKey } from './month';
-import { accountRowsAt, isLocked, latestMonth, netWorthSeries } from './networth';
+import { accountRowsAt, isLocked, latestMonth, netWorthSeries, previousRecordedMonth } from './networth';
 import { goalProjections, type GoalStatus } from './projection';
 import { ACCOUNT_TYPE_NAMES, DEFAULT_PROFILE, RISK_LABELS, type AnalysisTone, type AppData } from './types';
 
@@ -87,6 +87,7 @@ export function buildAnalysisRequest(
 
   const facts = {
     mois_du_bilan: month,
+    bilan_precedent: previousRecordedMonth(household, month),
     personnes: people.map((person) => ({
       prenom: person.name,
       ...(person.birthYear === undefined ? {} : { age: today.getFullYear() - person.birthYear }),
@@ -102,7 +103,7 @@ export function buildAnalysisRequest(
       type: ACCOUNT_TYPE_NAMES[account.type],
       titulaire: nameOf(account.ownerId),
       solde: euros(balance),
-      ...(monthChange === null ? {} : { variation_sur_un_mois: euros(monthChange) }),
+      ...(monthChange === null ? {} : { variation_depuis_le_bilan_precedent: euros(monthChange) }),
       ...(isStale ? { solde_non_mis_a_jour_ce_mois: true } : {}),
       ...(account.monthlyContribution === undefined ? {} : { versement_mensuel_prevu: euros(account.monthlyContribution) }),
       ...(isLocked(account, month) ? { bloque_jusqu_a: account.lockedUntil ?? 'la retraite' } : {}),

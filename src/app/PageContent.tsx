@@ -14,7 +14,7 @@ export function PageContent({ route }: { route: Route }) {
     case 'reglages':
       return <SettingsPage />;
     case 'bilan':
-      return <CheckinPage />;
+      return <CheckinPage initialMonth={route.param} />;
     case 'budget':
       return <BudgetPage />;
     case 'objectifs':

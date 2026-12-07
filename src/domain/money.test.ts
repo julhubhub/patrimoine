@@ -4,6 +4,7 @@ import {
   formatCompactEuro,
   formatEuro,
   formatEuroCents,
+  formatRate,
   formatShare,
   formatSignedEuro,
   formatSignedPercent,
@@ -113,5 +114,32 @@ describe('formatAmountInput', () => {
     expect(formatAmountInput(1234.5)).toBe('1234,5');
     expect(formatAmountInput(-80)).toBe('-80');
     expect(parseAmountInput(formatAmountInput(9876.54))).toBe(9876.54);
+  });
+});
+
+describe('espaces des montants et des pourcentages', () => {
+  const nbsp = String.fromCharCode(0xa0);
+  const narrow = String.fromCharCode(0x202f);
+
+  it('sépare les milliers par la même espace insécable, dès 4 chiffres', () => {
+    expect(formatEuro(1234)).toBe(`1${nbsp}234${nbsp}€`);
+    expect(formatEuro(12345)).toBe(`12${nbsp}345${nbsp}€`);
+  });
+
+  it('n’emploie jamais l’espace fine, quelle que soit la mise en forme', () => {
+    const texts = [
+      formatEuro(1550),
+      formatEuroCents(1234.5),
+      formatSignedEuro(4321),
+      formatSignedPercent(0.111),
+      formatShare(0.37),
+      formatCompactEuro(48250),
+      formatRate(0.015),
+    ];
+    for (const text of texts) {
+      expect(text).not.toContain(narrow);
+    }
+    expect(formatShare(0.37)).toBe(`37${nbsp}%`);
+    expect(formatRate(0.015)).toBe(`1,5${nbsp}%`);
   });
 });

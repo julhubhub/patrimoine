@@ -3,6 +3,7 @@ import {
   addMonths,
   formatDuration,
   formatMonthLong,
+  sinceText,
   formatMonthName,
   formatMonthShort,
   isMonthKey,
@@ -90,5 +91,16 @@ describe('monthOf', () => {
   it('donne le mois d’une date, à l’heure locale', () => {
     expect(monthOf(new Date(2026, 11, 6))).toBe('2026-12');
     expect(monthOf(new Date(2027, 0, 31, 23, 59))).toBe('2027-01');
+  });
+});
+
+describe('sinceText', () => {
+  it('parle d’un mois quand le bilan précédent est le mois d’avant', () => {
+    expect(sinceText('2026-10', '2026-11')).toBe('en un mois');
+    expect(sinceText('2025-12', '2026-01')).toBe('en un mois');
+  });
+
+  it('donne la vraie période quand un mois n’a pas de bilan', () => {
+    expect(sinceText('2026-09', '2026-11')).toBe('depuis fin septembre 2026');
   });
 });

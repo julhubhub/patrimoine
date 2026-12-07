@@ -87,6 +87,14 @@ export function formatMonthLong(month: MonthKey): string {
   return longMonthFormatter.format(toDate(month));
 }
 
+/**
+ * Période d'une variation depuis le bilan précédent : « en un mois » s'il s'agit du mois d'avant,
+ * sinon « depuis fin septembre 2026 » (un ou plusieurs mois n'ont pas de bilan entre les deux).
+ */
+export function sinceText(previous: MonthKey, month: MonthKey): string {
+  return previous === addMonths(month, -1) ? 'en un mois' : `depuis fin ${formatMonthLong(previous)}`;
+}
+
 /** « 2025-01 » → « janvier » (quand l'année est claire, dans une liste de mois proches). */
 export function formatMonthName(month: MonthKey): string {
   return monthNameFormatter.format(toDate(month));

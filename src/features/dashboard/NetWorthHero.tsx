@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { formatEuro, formatSignedEuro, formatSignedPercent } from '../../domain/money';
-import { formatMonthLong, type MonthKey } from '../../domain/month';
+import { formatMonthLong, sinceText, type MonthKey } from '../../domain/month';
 import type { DashboardSummary, Period, Variation } from '../../domain/networth';
 
 interface NetWorthHeroProps {
@@ -17,8 +17,12 @@ export function NetWorthHero({ summary, title, period, showOwners }: NetWorthHer
   const titleId = useId();
   const firstMonth = summary.series[0]?.month;
   const chips: { key: string; variation: Variation; context: string }[] = [];
-  if (summary.changes.month !== null) {
-    chips.push({ key: 'month', variation: summary.changes.month, context: 'en un mois' });
+  if (summary.changes.sincePrevious !== null && summary.previousMonth !== null) {
+    chips.push({
+      key: 'month',
+      variation: summary.changes.sincePrevious,
+      context: sinceText(summary.previousMonth, summary.month),
+    });
   }
   if (period === 'year' && summary.changes.year !== null) {
     chips.push({ key: 'period', variation: summary.changes.year, context: 'sur 1 an' });

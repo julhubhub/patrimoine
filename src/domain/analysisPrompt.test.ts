@@ -79,6 +79,7 @@ describe('buildAnalysisRequest', () => {
     expect([...(request?.accountIds ?? [])].sort()).toEqual(['a-la', 's-pea']);
     const facts = factsOf(request?.prompt ?? '');
     expect(facts.mois_du_bilan).toBe('2026-11');
+    expect(facts.bilan_precedent).toBe('2026-10');
     expect(facts.comptes).toEqual([
       {
         id: 'a-la',
@@ -86,7 +87,7 @@ describe('buildAnalysisRequest', () => {
         type: 'Livret (A, LDDS, jeune…)',
         titulaire: 'Alex',
         solde: 2400,
-        variation_sur_un_mois: 100,
+        variation_depuis_le_bilan_precedent: 100,
       },
       {
         id: 's-pea',
@@ -94,7 +95,7 @@ describe('buildAnalysisRequest', () => {
         type: 'PEA',
         titulaire: 'Sam',
         solde: 500,
-        variation_sur_un_mois: 0,
+        variation_depuis_le_bilan_precedent: 0,
         versement_mensuel_prevu: 100,
       },
     ]);

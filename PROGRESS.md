@@ -3,6 +3,8 @@
 _Dernière mise à jour : 2026-12-07_
 
 ## Où on en est
+**V1 (fiabilité et ergonomie) en cours, validée par Julien le 2026-12-07, en 6 lots** : 1 corrections ✓ · 2 disponibilité à 3 niveaux · 3 épargne prévue à source unique · 4 décomposition des variations · 5 Bilan mobile, Répartition, graphique · 6 conseils et objectifs. Puis récapitulatif et feu vert de Julien avant la V2 (gamification) ; la V3 sera un document de vision.
+
 Les étapes 5b, 5c, 4, 6, 5d, 7 et 5e sont terminées :
 - l'application lit et écrit ses vraies données dans la base de la page ;
 - le bilan du mois fonctionne ;
@@ -36,7 +38,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 346 tests sur 346, build OK.
+- `npm run check` : types OK, 358 tests sur 358, build OK.
 
 **Données**
 - Six collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses.
@@ -70,6 +72,9 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
   - la démonstration montre deux avis fictifs écrits à l'avance.
 - Montants masqués : bouton en forme d'œil dans la barre du haut ; les montants deviennent « ••• € » partout (graphiques et avis de Claude compris), les champs de saisie sont brouillés, les pourcentages restent visibles ; choix retenu sur chaque appareil ; demande d'avis de Claude bloquée tant que les montants sont masqués.
 - Réglages : comptes, import, personnes, profil pour les conseils, « Effacer toutes les données » (à confirmer en écrivant EFFACER).
+
+**Vérifié dans le navigateur (V1 lot 1, 2026-12-07)**
+- Vraie version avec une fausse base où octobre manque, à 375 px, en clair et en sombre : « +850 € (+3,5 %) depuis fin septembre 2026 » (recalculé à la main), même période pour chaque compte (dans l'en-tête de la carte Comptes), rappel « Pas de bilan pour octobre 2026 » dont le lien ouvre le bilan d'octobre ; bilan de novembre : « Variation depuis fin septembre 2026 », partage épargne / marchés suspendu avec un bouton qui passe au bilan d'octobre ; bouton œil sans anneau, bien visible une fois activé ; aucun défilement horizontal.
 
 **Vérifié dans le navigateur (montants masqués, 2026-12-07)**
 - Démo : aucun montant en clair sur les 6 écrans (textes, axes du graphique, champs du bilan brouillés), sur ordinateur et sur téléphone (360 px, aucun défilement horizontal) ; choix retenu après rechargement ; retour à l'affichage normal.
@@ -114,4 +119,6 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Julien ouvre la vraie page dans Claude : saisie des prénoms ou import de l'Excel (Réglages → Import), vérification de l'aperçu, premier avis de Claude, puis invitation d'Elea comme « Éditeur ». Me signaler tout écart avec ce qui est attendu.
+Lot 2 de la V1 : disponibilité à trois niveaux (Disponible, Mobilisable, Bloqué), réglable par compte. Les lots 1 et suivants seront publiés sur la vraie page avec l'accord de Julien.
+
+En parallèle, Julien ouvre la vraie page dans Claude : saisie des prénoms ou import de l'Excel (Réglages → Import), vérification de l'aperçu, premier avis de Claude, puis invitation d'Elea comme « Éditeur ». Me signaler tout écart avec ce qui est attendu.

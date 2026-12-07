@@ -41,6 +41,21 @@ const compactEuroFormatter = new Intl.NumberFormat('fr-FR', {
   currency: 'EUR',
 });
 
+const ratePercentFormatter = new Intl.NumberFormat('fr-FR', {
+  style: 'percent',
+  maximumFractionDigits: 2,
+});
+
+// Intl sépare les milliers (et le signe %) par une espace fine insécable (U+202F). Avec des chiffres
+// proportionnels, elle devient presque invisible (« 1234 € » à côté de « 12 345 € ») : tous les textes
+// passent par ici pour recevoir une espace insécable normale (U+00A0), la même partout.
+const NARROW_NO_BREAK_SPACE = new RegExp(String.fromCharCode(0x202f), 'g');
+const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+
+function withFrenchSpaces(text: string): string {
+  return text.replace(NARROW_NO_BREAK_SPACE, NO_BREAK_SPACE);
+}
+
 // Refuse les valeurs qui ne sont pas des nombres finis plutôt que d'afficher « NaN € ».
 function assertFinite(value: number, what: string): void {
   if (!Number.isFinite(value)) {
@@ -74,7 +89,7 @@ export function formatEuro(amount: number): string {
   if (amountsHidden) {
     return HIDDEN_AMOUNT;
   }
-  return euroFormatter.format(amount);
+  return withFrenchSpaces(euroFormatter.format(amount));
 }
 
 /**
@@ -87,7 +102,9 @@ export function formatEuroCents(amount: number): string {
     return HIDDEN_AMOUNT;
   }
   const cents = Math.round(amount * 100);
-  return cents % 100 === 0 ? euroFormatter.format(cents / 100) : euroCentsFormatter.format(cents / 100);
+  return withFrenchSpaces(
+    cents % 100 === 0 ? euroFormatter.format(cents / 100) : euroCentsFormatter.format(cents / 100),
+  );
 }
 
 /** Formate une variation en euros avec son signe (ex. « +1 234 € », « -850 € », « 0 € »). */
@@ -96,19 +113,25 @@ export function formatSignedEuro(amount: number): string {
   if (amountsHidden) {
     return HIDDEN_AMOUNT;
   }
-  return signedEuroFormatter.format(amount);
+  return withFrenchSpaces(signedEuroFormatter.format(amount));
 }
 
 /** Formate une variation en pourcentage avec son signe (ex. 0,021 → « +2,1 % »). */
 export function formatSignedPercent(ratio: number): string {
   assertFinite(ratio, 'Pourcentage');
-  return signedPercentFormatter.format(ratio);
+  return withFrenchSpaces(signedPercentFormatter.format(ratio));
 }
 
 /** Formate une part d'un total, arrondie à l'unité (ex. 0,374 → « 37 % »). */
 export function formatShare(ratio: number): string {
   assertFinite(ratio, 'Part');
-  return shareFormatter.format(ratio);
+  return withFrenchSpaces(shareFormatter.format(ratio));
+}
+
+/** Formate un taux avec jusqu'à 2 décimales (ex. 0,015 → « 1,5 % »), pour les rendements supposés. */
+export function formatRate(ratio: number): string {
+  assertFinite(ratio, 'Taux');
+  return withFrenchSpaces(ratePercentFormatter.format(ratio));
 }
 
 /** Formate un montant de façon courte pour les axes des graphiques (ex. 48 250 → « 48 k € »). */
@@ -117,7 +140,7 @@ export function formatCompactEuro(amount: number): string {
   if (amountsHidden) {
     return HIDDEN_AMOUNT;
   }
-  return compactEuroFormatter.format(amount);
+  return withFrenchSpaces(compactEuroFormatter.format(amount));
 }
 
 /**

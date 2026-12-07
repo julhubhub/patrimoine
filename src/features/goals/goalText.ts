@@ -1,6 +1,6 @@
 // Phrases de l'écran Objectifs : l'état de chaque objectif, sa projection et ce qu'il faudrait faire.
 // Les calculs sont dans src/domain/projection.ts ; ce fichier les écrit en français.
-import { formatEuro } from '../../domain/money';
+import { formatEuro, formatRate } from '../../domain/money';
 import { formatDuration, formatMonthLong, monthsBetween, type MonthKey } from '../../domain/month';
 import type { GoalProjection, GoalStatus } from '../../domain/projection';
 import { joinNames, ofName } from '../../domain/text';
@@ -101,11 +101,9 @@ export function fundingText({ goal, accounts }: GoalProjection, people: readonly
   return goal.accountIds.length > 0 ? 'Les comptes liés n’ont pas encore de solde.' : 'Rien pour l’instant.';
 }
 
-const rateFormatter = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 2 });
-
 /** « 1,5 % par an », ou « Aucun (0 %) ». */
 export function rateText(annualRate: number): string {
-  return annualRate === 0 ? 'Aucun (0 %)' : `${rateFormatter.format(annualRate)} par an`;
+  return annualRate === 0 ? 'Aucun (0 %)' : `${formatRate(annualRate)} par an`;
 }
 
 /** Les versements prévus pour les objectifs, comparés à l'épargne prévue au budget. */

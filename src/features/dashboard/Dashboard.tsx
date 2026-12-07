@@ -60,6 +60,7 @@ export function Dashboard({ household }: { household: Household }) {
         groups={summary.groups}
         people={household.people}
         month={summary.month}
+        previousMonth={summary.previousMonth}
         showOwner={owner === null}
       />
     </div>

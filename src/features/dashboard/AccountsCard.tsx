@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { formatEuro, formatSignedEuro } from '../../domain/money';
-import { formatMonthLong, type MonthKey } from '../../domain/month';
+import { formatMonthLong, sinceText, type MonthKey } from '../../domain/month';
 import { isLocked, type AccountRow, type TypeGroup } from '../../domain/networth';
 import { ACCOUNT_TYPE_LABELS, type Person } from '../../domain/types';
 
@@ -8,12 +8,15 @@ interface AccountsCardProps {
   groups: TypeGroup[];
   people: Person[];
   month: MonthKey;
+  /** Mois du bilan précédent, auquel chaque compte est comparé ; null s'il n'y en a pas. */
+  previousMonth: MonthKey | null;
   /** Affiche le titulaire de chaque compte (vue de tout le foyer). */
   showOwner: boolean;
 }
 
-/** Liste des comptes, regroupés par famille, avec leur solde et leur variation sur un mois. */
-export function AccountsCard({ groups, people, month, showOwner }: AccountsCardProps) {
+/** Liste des comptes, regroupés par famille, avec leur solde et leur variation depuis le bilan précédent. */
+export function AccountsCard({ groups, people, month, previousMonth, showOwner }: AccountsCardProps) {
+  const since = previousMonth === null ? 'en un mois' : sinceText(previousMonth, month);
   const titleId = useId();
   const names = new Map(people.map((person) => [person.id, person.name]));
 
@@ -23,7 +26,9 @@ export function AccountsCard({ groups, people, month, showOwner }: AccountsCardP
         <h2 id={titleId} className="card-title">
           Comptes
         </h2>
-        <p className="card-sub">Soldes fin {formatMonthLong(month)}</p>
+        <p className="card-sub">
+          Soldes fin {formatMonthLong(month)} · variation {since}
+        </p>
       </div>
       {groups.length === 0 ? (
         <p className="card-sub">Aucun compte pour cette personne.</p>
@@ -41,6 +46,7 @@ export function AccountsCard({ groups, people, month, showOwner }: AccountsCardP
                     key={row.account.id}
                     row={row}
                     month={month}
+                    since={since}
                     ownerName={showOwner ? names.get(row.account.ownerId) : undefined}
                   />
                 ))}
@@ -56,10 +62,12 @@ export function AccountsCard({ groups, people, month, showOwner }: AccountsCardP
 interface AccountItemProps {
   row: AccountRow;
   month: MonthKey;
+  /** Période de la variation (« en un mois », « depuis fin septembre 2026 »). */
+  since: string;
   ownerName: string | undefined;
 }
 
-function AccountItem({ row, month, ownerName }: AccountItemProps) {
+function AccountItem({ row, month, since, ownerName }: AccountItemProps) {
   const details: string[] = [];
   if (ownerName !== undefined) {
     details.push(ownerName);
@@ -84,13 +92,13 @@ function AccountItem({ row, month, ownerName }: AccountItemProps) {
       </div>
       <div className="account-figures">
         <p className="account-balance">{formatEuro(row.balance)}</p>
-        <MonthChange row={row} />
+        <MonthChange row={row} since={since} />
       </div>
     </li>
   );
 }
 
-function MonthChange({ row }: { row: AccountRow }) {
+function MonthChange({ row, since }: { row: AccountRow; since: string }) {
   // Solde repris d'un mois précédent : afficher « 0 € » laisserait croire que le compte n'a pas bougé.
   if (row.isStale) {
     return <p className="account-change">Variation inconnue</p>;
@@ -101,5 +109,11 @@ function MonthChange({ row }: { row: AccountRow }) {
   }
   const rounded = Math.round(change);
   const direction = rounded > 0 ? 'is-up' : rounded < 0 ? 'is-down' : '';
-  return <p className={`account-change ${direction}`.trim()}>{formatSignedEuro(change)} en un mois</p>;
+  return (
+    <p className={`account-change ${direction}`.trim()}>
+      {formatSignedEuro(change)}
+      {/* La période est dans l'en-tête de la carte ; répétée ici pour les lecteurs d'écran. */}
+      <span className="sr-only"> {since}</span>
+    </p>
+  );
 }

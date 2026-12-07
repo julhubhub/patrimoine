@@ -15,7 +15,7 @@ import {
   type MonthBreakdown,
 } from '../../domain/checkin';
 import { formatEuro, formatSignedEuro, parseAmountInput } from '../../domain/money';
-import { formatMonthLong, monthOf, type MonthKey } from '../../domain/month';
+import { addMonths, formatMonthLong, isMonthKey, monthOf, type MonthKey } from '../../domain/month';
 import { ofName } from '../../domain/text';
 import type { MonthRecord, Person } from '../../domain/types';
 import {
@@ -69,9 +69,12 @@ function recordStatus(record: MonthRecord | undefined): string {
     : `Bilan enregistré le ${date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}.`;
 }
 
-export function CheckinPage() {
+/** `initialMonth` : mois demandé par l'adresse (« #/bilan/2026-10 », depuis le rappel d'un mois sans bilan). */
+export function CheckinPage({ initialMonth }: { initialMonth: string | null }) {
   const { data, actions, canWrite, today } = useApp();
-  const [month, setMonth] = useState<MonthKey>(() => defaultCheckinMonth(today));
+  const [month, setMonth] = useState<MonthKey>(() =>
+    initialMonth !== null && isMonthKey(initialMonth) ? initialMonth : defaultCheckinMonth(today),
+  );
   const [edits, setEdits] = useState<CheckinEdits>({});
   const [errors, setErrors] = useState<CheckinErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -171,7 +174,13 @@ export function CheckinPage() {
       </section>
 
       {/* Nouveau bilan pas encore commencé : tout est « inchangé », le résultat n'aurait pas de sens. */}
-      {!isFuture && <MonthResult breakdown={breakdown} started={record !== undefined || Object.keys(edits).length > 0} />}
+      {!isFuture && (
+        <MonthResult
+          breakdown={breakdown}
+          started={record !== undefined || Object.keys(edits).length > 0}
+          onPickMonth={changeMonth}
+        />
+      )}
 
       {!isFuture &&
         (canWrite ? (
@@ -223,9 +232,18 @@ export function CheckinPage() {
 
 // ——— Résultat du mois ———
 
-function MonthResult({ breakdown, started }: { breakdown: MonthBreakdown; started: boolean }) {
+interface MonthResultProps {
+  breakdown: MonthBreakdown;
+  started: boolean;
+  /** Passe le bilan à un autre mois (le mois sans bilan qui empêche le partage). */
+  onPickMonth: (month: MonthKey) => void;
+}
+
+function MonthResult({ breakdown, started, onPickMonth }: MonthResultProps) {
   const titleId = useId();
-  const { total, change, saved, market, missingContributions, staleAccounts } = breakdown;
+  const { total, since, change, saved, market, missingContributions, staleAccounts } = breakdown;
+  // Le mois juste avant n'a pas de bilan quand le bilan précédent est plus ancien.
+  const gapMonth = addMonths(breakdown.month, -1);
   if (!started) {
     return (
       <section className="card" aria-labelledby={titleId}>
@@ -251,7 +269,9 @@ function MonthResult({ breakdown, started }: { breakdown: MonthBreakdown; starte
         </div>
         {change !== null && (
           <div className="result-row">
-            <dt>Variation sur le mois</dt>
+            <dt>
+              {since === null || since === gapMonth ? 'Variation sur le mois' : `Variation depuis fin ${formatMonthLong(since)}`}
+            </dt>
             <dd>{formatSignedEuro(change)}</dd>
           </div>
         )}
@@ -270,6 +290,20 @@ function MonthResult({ breakdown, started }: { breakdown: MonthBreakdown; starte
       </dl>
       <div className="result-notes">
         {change === null && <p className="muted">Premier bilan : la variation apparaîtra le mois prochain.</p>}
+        {breakdown.gapBlocksSplit && (
+          <div className="result-note">
+            <Icon name="info" size={16} />
+            <span className="result-note-body">
+              <span>
+                Pas de bilan pour {formatMonthLong(gapMonth)} : sans ses versements, l’argent mis de côté et l’effet des
+                marchés ne peuvent pas être séparés.
+              </span>
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => onPickMonth(gapMonth)}>
+                Faire le bilan {ofName(formatMonthLong(gapMonth))}
+              </button>
+            </span>
+          </div>
+        )}
         {change !== null && missingContributions.length > 0 && (
           <p className="result-note">
             <Icon name="info" size={16} />

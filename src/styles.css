@@ -68,9 +68,19 @@ p {
   gap: 8px;
 }
 
-/* Écran étroit : la pastille de démo se limite à « Démo ». */
+/* Écran étroit : la pastille de démo se limite à « Démo ». La barre est plus basse, et le nom de l'application
+   disparaît : la barre de claude.ai l'affiche déjà juste au-dessus, et l'onglet Synthèse mène au même endroit. */
 @media (max-width: 520px) {
   .pill-detail {
+    display: none;
+  }
+
+  .topbar .wrap {
+    justify-content: flex-end;
+    min-height: 52px;
+  }
+
+  .brand {
     display: none;
   }
 }

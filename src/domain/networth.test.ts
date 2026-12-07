@@ -6,6 +6,9 @@ import {
   isClosedAt,
   isLocked,
   latestMonth,
+  missingMonths,
+  previousRecordedMonth,
+  recordedMonths,
   netWorthSeries,
   seriesForPeriod,
   summarize,
@@ -241,7 +244,7 @@ describe('summarize', () => {
     expect(summary?.month).toBe('2026-03');
     expect(summary?.total).toBe(4400);
     expect(summary?.series.at(-1)?.total).toBe(summary?.total);
-    expect(summary?.changes.month).toEqual({ amount: 1200, ratio: 0.375 });
+    expect(summary?.changes.sincePrevious).toEqual({ amount: 1200, ratio: 0.375 });
     expect(summary?.changes.year).toBeNull();
     expect(summary?.changes.sinceStart?.amount).toBe(1400);
     expect(summary?.changes.sinceStart?.ratio).toBeCloseTo(1400 / 3000);
@@ -259,6 +262,62 @@ describe('summarize', () => {
   it('donne un résumé vide pour une personne sans compte', () => {
     const summary = summarize(household, 'inconnu');
     expect(summary).toMatchObject({ total: 0, series: [], groups: [], staleCount: 0 });
-    expect(summary?.changes).toEqual({ month: null, year: null, sinceStart: null });
+    expect(summary?.changes).toEqual({ sincePrevious: null, year: null, sinceStart: null });
+  });
+});
+
+// Foyer fictif dont un mois n'a pas de bilan : septembre, puis novembre (octobre manque).
+const withGap: Household = {
+  people: household.people,
+  accounts: [
+    { id: 'a1', name: 'Livret A', type: 'savings', ownerId: 'p1' },
+    { id: 'a2', name: 'PEE', type: 'employee_savings', ownerId: 'p1' },
+  ],
+  snapshots: [
+    { accountId: 'a1', month: '2026-08', balance: 900 },
+    { accountId: 'a1', month: '2026-09', balance: 1000 },
+    { accountId: 'a2', month: '2026-09', balance: 3000 },
+    { accountId: 'a1', month: '2026-11', balance: 600 },
+    { accountId: 'a2', month: '2026-11', balance: 3500 },
+  ],
+};
+
+describe('mois sans bilan', () => {
+  it('liste les mois qui ont un bilan', () => {
+    expect(recordedMonths(withGap)).toEqual(['2026-08', '2026-09', '2026-11']);
+  });
+
+  it('prend le dernier bilan existant comme bilan précédent', () => {
+    expect(previousRecordedMonth(withGap, '2026-11')).toBe('2026-09');
+    expect(previousRecordedMonth(withGap, '2026-09')).toBe('2026-08');
+    expect(previousRecordedMonth(withGap, '2026-08')).toBeNull();
+  });
+
+  it('compare chaque compte au bilan précédent, pas au mois sans bilan', () => {
+    const rows = accountRowsAt(withGap, '2026-11');
+    expect(rows.map((row) => [row.account.id, row.monthChange])).toEqual([
+      ['a1', -400],
+      ['a2', 500],
+    ]);
+  });
+
+  it('donne la variation depuis le bilan précédent et signale le mois manquant', () => {
+    const summary = summarize(withGap);
+    expect(summary?.previousMonth).toBe('2026-09');
+    expect(summary?.changes.sincePrevious).toEqual({ amount: 100, ratio: 0.025 });
+    expect(summary?.missingMonths).toEqual(['2026-10']);
+  });
+
+  it('ne signale que les trous des 12 derniers mois', () => {
+    const old: Household = {
+      ...withGap,
+      snapshots: [
+        { accountId: 'a1', month: '2024-01', balance: 100 },
+        { accountId: 'a1', month: '2026-11', balance: 600 },
+        { accountId: 'a1', month: '2026-10', balance: 500 },
+      ],
+    };
+    expect(missingMonths(old, '2026-11')).toEqual(monthRange('2025-11', '2026-09'));
+    expect(missingMonths(household, '2026-03')).toEqual([]);
   });
 });

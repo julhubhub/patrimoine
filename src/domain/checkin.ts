@@ -2,7 +2,7 @@
 // (l'argent mis de côté d'un côté, les gains ou pertes des placements de l'autre).
 import { toHousehold } from './household';
 import { addMonths, monthOf, type MonthKey } from './month';
-import { accountRowsAt, isClosedAt } from './networth';
+import { accountRowsAt, previousRecordedMonth, isClosedAt } from './networth';
 import { isInvestedType, type Account, type MonthRecord } from './types';
 
 /** À partir de ce jour du mois, le bilan proposé est celui du mois en cours (la fin du mois approche). */
@@ -51,8 +51,15 @@ export interface MonthBreakdown {
   month: MonthKey;
   /** Patrimoine à la fin du mois. */
   total: number;
-  /** Variation depuis la fin du mois précédent ; null s'il n'y a aucun solde avant ce mois. */
+  /** Mois du bilan précédent (souvent le mois d'avant) ; null s'il n'y a aucun bilan avant ce mois. */
+  since: MonthKey | null;
+  /** Variation depuis le bilan précédent ; null s'il n'y a aucun solde avant ce mois. */
   change: number | null;
+  /**
+   * Vrai si au moins un mois sans bilan sépare ce mois du bilan précédent alors que des placements ont bougé :
+   * les versements de ce mois manquant sont inconnus, l'épargne et l'effet des marchés ne se séparent pas.
+   */
+  gapBlocksSplit: boolean;
   /** Argent mis de côté : variation des comptes et livrets, plus les versements sur les placements. */
   saved: number | null;
   /** Gains ou pertes des placements : leur variation, moins les versements. */
@@ -181,7 +188,8 @@ export function monthBreakdown(
 ): MonthBreakdown {
   const household = toHousehold({ settings: null, accounts: [...accounts], months: [...months] });
   const rows = accountRowsAt(household, month);
-  const before = accountRowsAt(household, addMonths(month, -1));
+  const since = previousRecordedMonth(household, month);
+  const before = since === null ? [] : accountRowsAt(household, since);
   const record = recordOf(months, month);
   const total = sum(rows.map((row) => row.balance));
   const change = before.length === 0 ? null : total - sum(before.map((row) => row.balance));
@@ -201,11 +209,17 @@ export function monthBreakdown(
     market += (row.monthChange ?? row.balance) - contribution;
   }
 
-  const known = change !== null && missingContributions.length === 0;
+  const gapBlocksSplit =
+    since !== null &&
+    since !== addMonths(month, -1) &&
+    rows.some((row) => !row.isStale && isInvestedType(row.account.type));
+  const known = change !== null && missingContributions.length === 0 && !gapBlocksSplit;
   return {
     month,
     total,
+    since,
     change,
+    gapBlocksSplit,
     saved: known ? change - market : null,
     market: known ? market : null,
     missingContributions,

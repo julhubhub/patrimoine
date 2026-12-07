@@ -14,19 +14,41 @@
   border-radius: 10px;
 }
 
+/* Bouton rond de la barre du haut : un lien (Réglages) ou un vrai bouton (œil). Le bouton perd la bordure
+   et le fond du navigateur : sur téléphone, ils dessinaient un anneau gris qui ressemblait à un chargement. */
 .icon-button {
   display: inline-grid;
   place-items: center;
   width: 40px;
   height: 40px;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
+  background: none;
   color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.icon-button:hover,
+/* Survol seulement avec une souris : sur un écran tactile, l'état « survolé » reste collé après un toucher. */
+@media (hover: hover) {
+  .icon-button:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+}
+
+.icon-button:active,
 .icon-button[aria-current='page'] {
   background: var(--surface-2);
   color: var(--ink);
+}
+
+/* Montants masqués : le bouton reste allumé, pour qu'on voie d'un coup d'œil que le mode est actif. */
+.icon-button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* ——— Onglets ——— */

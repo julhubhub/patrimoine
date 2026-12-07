@@ -19,7 +19,10 @@ export interface AccountValue {
 
 /** Une ligne de la liste des comptes. */
 export interface AccountRow extends AccountValue {
-  /** Différence avec le mois précédent, en euros ; null si le compte n'existait pas encore. */
+  /**
+   * Différence avec le bilan précédent (le dernier mois qui a au moins un relevé, souvent le mois d'avant),
+   * en euros ; null si le compte n'existait pas encore ou s'il n'y a pas de bilan précédent.
+   */
   monthChange: number | null;
 }
 
@@ -69,8 +72,11 @@ export interface DashboardSummary {
   /** Mois du dernier bilan. */
   month: MonthKey;
   total: number;
+  /** Mois du bilan précédent (pour écrire « en un mois » ou « depuis fin septembre ») ; null s'il n'y en a pas. */
+  previousMonth: MonthKey | null;
   changes: {
-    month: Variation | null;
+    /** Variation depuis le bilan précédent. */
+    sincePrevious: Variation | null;
     year: Variation | null;
     sinceStart: Variation | null;
   };
@@ -80,6 +86,8 @@ export interface DashboardSummary {
   availability: Availability;
   /** Nombre de comptes sans relevé le mois du dernier bilan. */
   staleCount: number;
+  /** Mois sans aucun bilan, sur les 12 mois qui précèdent le dernier bilan (du plus ancien au plus récent). */
+  missingMonths: MonthKey[];
 }
 
 type SnapshotIndex = Map<string, Snapshot[]>;
@@ -151,9 +159,12 @@ function rowsAt(
   index: SnapshotIndex,
   month: MonthKey,
   owner: OwnerFilter,
+  previousMonth: MonthKey | null,
 ): AccountRow[] {
   const previous = new Map(
-    valuesAt(accounts, index, addMonths(month, -1), owner).map((value) => [value.account.id, value.balance]),
+    previousMonth === null
+      ? []
+      : valuesAt(accounts, index, previousMonth, owner).map((value) => [value.account.id, value.balance]),
   );
   return valuesAt(accounts, index, month, owner).map((value) => {
     const before = previous.get(value.account.id);
@@ -195,9 +206,48 @@ export function latestMonth(household: Household): MonthKey | null {
   return latest;
 }
 
-/** Les comptes à la fin du mois, avec leur variation sur un mois. */
+/** Les mois qui ont au moins un relevé (un bilan, saisi ou importé), du plus ancien au plus récent. */
+export function recordedMonths(household: Household): MonthKey[] {
+  return [...new Set(household.snapshots.map((snapshot) => snapshot.month))].sort();
+}
+
+/**
+ * Le bilan précédent : le dernier mois avant celui indiqué qui a au moins un relevé.
+ * Si octobre n'a pas de bilan, le bilan précédent de novembre est septembre. Null s'il n'y en a pas.
+ */
+export function previousRecordedMonth(household: Household, month: MonthKey): MonthKey | null {
+  let previous: MonthKey | null = null;
+  for (const snapshot of household.snapshots) {
+    if (snapshot.month < month && (previous === null || snapshot.month > previous)) {
+      previous = snapshot.month;
+    }
+  }
+  return previous;
+}
+
+/**
+ * Les mois sans aucun bilan entre le premier relevé et le mois indiqué (exclu), limités aux
+ * `within` derniers mois : un trou ancien de l'historique importé n'est plus à combler.
+ */
+export function missingMonths(household: Household, month: MonthKey, within = 12): MonthKey[] {
+  const recorded = new Set(recordedMonths(household));
+  const first = [...recorded][0];
+  if (first === undefined) {
+    return [];
+  }
+  const start = addMonths(month, -within) > first ? addMonths(month, -within) : first;
+  return monthRange(start, month).filter((candidate) => candidate !== month && !recorded.has(candidate));
+}
+
+/** Les comptes à la fin du mois, avec leur variation depuis le bilan précédent. */
 export function accountRowsAt(household: Household, month: MonthKey, owner: OwnerFilter = null): AccountRow[] {
-  return rowsAt(household.accounts, indexSnapshots(household.snapshots), month, owner);
+  return rowsAt(
+    household.accounts,
+    indexSnapshots(household.snapshots),
+    month,
+    owner,
+    previousRecordedMonth(household, month),
+  );
 }
 
 /**
@@ -303,14 +353,16 @@ export function summarize(household: Household, owner: OwnerFilter = null): Dash
     return null;
   }
   const index = indexSnapshots(household.snapshots);
-  const rows = rowsAt(household.accounts, index, month, owner);
+  const previousMonth = previousRecordedMonth(household, month);
+  const rows = rowsAt(household.accounts, index, month, owner, previousMonth);
   const series = seriesUntil(household.accounts, index, month, owner);
   const first = series[0];
   return {
     month,
     total: sumBalances(rows),
+    previousMonth,
     changes: {
-      month: variationBetween(series, addMonths(month, -1), month),
+      sincePrevious: previousMonth === null ? null : variationBetween(series, previousMonth, month),
       year: variationBetween(series, addMonths(month, -12), month),
       sinceStart:
         first !== undefined && first.month !== month ? variationBetween(series, first.month, month) : null,
@@ -320,5 +372,6 @@ export function summarize(household: Household, owner: OwnerFilter = null): Dash
     owners: totalsByOwner(household.people, rows),
     availability: availabilityOf(rows, month),
     staleCount: rows.filter((row) => row.isStale).length,
+    missingMonths: missingMonths(household, month),
   };
 }

@@ -186,3 +186,10 @@
   max-width: 68ch;
   margin-top: 8px;
 }
+
+/* Note avec une action (mois sans bilan) : le texte, puis le bouton en dessous. */
+.result-note-body {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}

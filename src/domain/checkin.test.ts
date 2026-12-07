@@ -155,6 +155,37 @@ describe('monthBreakdown', () => {
     expect(result.staleAccounts).toEqual([]);
   });
 
+  it('mois sans bilan entre deux : variation depuis le bilan précédent, sans partage', () => {
+    // Octobre n'a pas de bilan : novembre se compare à septembre.
+    const november: MonthRecord = {
+      month: '2026-11',
+      balances: { cc: 1100, la: 5300, pea: 2500, old: 300 },
+      contributions: { pea: 150 },
+      savedAt: '',
+      source: 'checkin',
+    };
+    const result = monthBreakdown(accounts, [months[0]!, november], '2026-11');
+    expect(result.since).toBe('2026-09');
+    // 8 900 € fin novembre (le livret clôturé en novembre ne compte plus), 8 300 € fin septembre.
+    expect(result.change).toBe(600);
+    expect(result.gapBlocksSplit).toBe(true);
+    expect(result.saved).toBeNull();
+    expect(result.market).toBeNull();
+  });
+
+  it('mois sans bilan, mais aucun placement n’a bougé : le partage reste possible', () => {
+    const november: MonthRecord = { month: '2026-11', balances: { cc: 1100 }, savedAt: '', source: 'checkin' };
+    const result = monthBreakdown(accounts, [months[0]!, november], '2026-11');
+    expect(result.since).toBe('2026-09');
+    expect(result.gapBlocksSplit).toBe(false);
+    expect(result.market).toBe(0);
+    expect(result.saved).toBe(result.change);
+  });
+
+  it('mois suivant direct : le bilan précédent est le mois d’avant', () => {
+    expect(monthBreakdown(accounts, months, '2026-10')).toMatchObject({ since: '2026-09', gapBlocksSplit: false });
+  });
+
   it('premier mois : aucune variation connue', () => {
     const result = monthBreakdown(accounts, months, '2026-09');
     expect(result).toMatchObject({ total: 8300, change: null, saved: null, market: null });
