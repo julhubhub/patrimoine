@@ -1,7 +1,7 @@
 // Calculs du patrimoine : soldes à une date, évolution, variations, répartition et disponibilité.
 // Fonctions « pures » : mêmes données en entrée, même résultat, et rien d'autre n'est modifié.
 import { addMonths, monthRange, type MonthKey } from './month';
-import type { Account, AccountType, Household, Person, Snapshot } from './types';
+import { DEFAULT_LIQUIDITY, type Account, type AccountType, type Household, type Liquidity, type Person, type Snapshot } from './types';
 
 /** Personne à afficher : son identifiant, ou null pour tout le foyer. */
 export type OwnerFilter = string | null;
@@ -58,9 +58,13 @@ export interface OwnerTotal {
 
 /** Argent disponible tout de suite, et argent bloqué (épargne salariale, par exemple). */
 export interface Availability {
+  /** Retirable tout de suite, sans perte. */
   available: number;
+  /** Retirable avec un délai, une pénalité, ou une valeur qui varie. */
+  mobilizable: number;
+  /** Indisponible avant une date ou un événement. */
   locked: number;
-  /** Date de déblocage la plus proche parmi les comptes bloqués (AAAA-MM-JJ) ; null si rien n'est bloqué. */
+  /** Date de déblocage la plus proche parmi les comptes bloqués (AAAA-MM-JJ) ; null si aucune n'est connue. */
   nextUnlock: string | null;
 }
 
@@ -317,33 +321,38 @@ export function isClosedAt(account: Account, month: MonthKey): boolean {
 }
 
 /**
- * Vrai si l'argent du compte est encore bloqué à la fin du mois indiqué :
- * avant sa date de déblocage, ou épargne retraite sans date (bloquée jusqu'à la retraite).
+ * Disponibilité d'un compte à la fin du mois indiqué :
+ * 1. une date de déblocage encore à venir rend le compte bloqué, quoi qu'on ait choisi ;
+ * 2. sinon, le choix fait à la main dans les Réglages ;
+ * 3. sinon, le niveau du type de compte (DEFAULT_LIQUIDITY).
+ * Une fois la date passée, un compte bloqué par nature (épargne salariale…) devient mobilisable.
  */
-export function isLocked(account: Account, month: MonthKey): boolean {
-  if (account.lockedUntil !== undefined) {
-    return account.lockedUntil.slice(0, 7) > month;
+export function liquidityOf(account: Account, month: MonthKey): Liquidity {
+  if (account.lockedUntil !== undefined && account.lockedUntil.slice(0, 7) > month) {
+    return 'locked';
   }
-  return account.type === 'retirement';
+  const chosen = account.liquidity ?? DEFAULT_LIQUIDITY[account.type];
+  return account.lockedUntil !== undefined && chosen === 'locked' ? 'mobilizable' : chosen;
 }
 
-/** Sépare l'argent disponible de l'argent bloqué, à la fin du mois indiqué. */
+/** Vrai si l'argent du compte est bloqué à la fin du mois indiqué. */
+export function isLocked(account: Account, month: MonthKey): boolean {
+  return liquidityOf(account, month) === 'locked';
+}
+
+/** Répartit l'argent entre disponible, mobilisable et bloqué, à la fin du mois indiqué. */
 export function availabilityOf(values: readonly AccountValue[], month: MonthKey): Availability {
-  let available = 0;
-  let locked = 0;
+  const totals: Record<Liquidity, number> = { available: 0, mobilizable: 0, locked: 0 };
   let nextUnlock: string | null = null;
   for (const value of values) {
+    const level = liquidityOf(value.account, month);
+    totals[level] += value.balance;
     const { lockedUntil } = value.account;
-    if (isLocked(value.account, month)) {
-      locked += value.balance;
-      if (lockedUntil !== undefined && (nextUnlock === null || lockedUntil < nextUnlock)) {
-        nextUnlock = lockedUntil;
-      }
-    } else {
-      available += value.balance;
+    if (level === 'locked' && lockedUntil !== undefined && (nextUnlock === null || lockedUntil < nextUnlock)) {
+      nextUnlock = lockedUntil;
     }
   }
-  return { available, locked, nextUnlock };
+  return { ...totals, nextUnlock };
 }
 
 /** Tout ce qu'affiche le tableau de bord, pour une personne ou tout le foyer. Null s'il n'y a aucun relevé. */

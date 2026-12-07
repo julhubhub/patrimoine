@@ -5,6 +5,7 @@ import {
   groupByType,
   isClosedAt,
   isLocked,
+  liquidityOf,
   latestMonth,
   missingMonths,
   previousRecordedMonth,
@@ -16,7 +17,7 @@ import {
   type SeriesPoint,
 } from './networth';
 import { addMonths, monthRange } from './month';
-import type { Household } from './types';
+import type { Account, Household } from './types';
 
 // Petit foyer fictif : 2 personnes, 4 comptes, 3 mois de relevés.
 const household: Household = {
@@ -163,22 +164,56 @@ describe('groupByType', () => {
   });
 });
 
-describe('isLocked et availabilityOf', () => {
+describe('liquidityOf, isLocked et availabilityOf', () => {
   const pee = household.accounts[1]!;
+  const account = (type: Account['type'], extra: Partial<Account> = {}): Account => ({
+    id: 'x',
+    name: 'Compte',
+    type,
+    ownerId: 'p1',
+    ...extra,
+  });
 
-  it('bloque l’argent jusqu’au mois de déblocage', () => {
+  it('donne à chaque type de compte son niveau par défaut', () => {
+    expect(liquidityOf(account('savings'), '2026-03')).toBe('available');
+    expect(liquidityOf(account('current'), '2026-03')).toBe('available');
+    expect(liquidityOf(account('pea'), '2026-03')).toBe('mobilizable');
+    expect(liquidityOf(account('life_insurance'), '2026-03')).toBe('mobilizable');
+    expect(liquidityOf(account('employee_savings'), '2026-03')).toBe('locked');
+    expect(liquidityOf(account('retirement'), '2026-03')).toBe('locked');
+    // Une caution, un dépôt de garantie : rangés dans « Autre », bloqués par défaut.
+    expect(liquidityOf(account('other'), '2026-03')).toBe('locked');
+  });
+
+  it('laisse le choix fait dans les Réglages l’emporter sur le type', () => {
+    expect(liquidityOf(account('other', { liquidity: 'available' }), '2026-03')).toBe('available');
+    expect(liquidityOf(account('savings', { liquidity: 'mobilizable' }), '2026-03')).toBe('mobilizable');
+  });
+
+  it('bloque toujours un compte dont la date de déblocage est à venir', () => {
+    const chosen = account('savings', { liquidity: 'available', lockedUntil: '2027-06-01' });
+    expect(liquidityOf(chosen, '2027-05')).toBe('locked');
+    expect(liquidityOf(chosen, '2027-06')).toBe('available');
+  });
+
+  it('rend mobilisable un compte bloqué par nature une fois sa date passée', () => {
+    expect(liquidityOf(pee, '2026-02')).toBe('locked');
+    expect(liquidityOf(pee, '2026-03')).toBe('mobilizable');
     expect(isLocked(pee, '2026-02')).toBe(true);
     expect(isLocked(pee, '2026-03')).toBe(false);
   });
 
-  it('sépare l’argent disponible et l’argent bloqué', () => {
+  it('répartit l’argent entre disponible, mobilisable et bloqué', () => {
     expect(availabilityOf(accountRowsAt(household, '2026-02'), '2026-02')).toEqual({
       available: 1100,
+      mobilizable: 0,
       locked: 2100,
       nextUnlock: '2026-03-01',
     });
+    // En mars, le PEE est débloqué (mobilisable) et le PEA est ouvert (mobilisable).
     expect(availabilityOf(accountRowsAt(household, '2026-03'), '2026-03')).toEqual({
-      available: 4400,
+      available: 1800,
+      mobilizable: 2600,
       locked: 0,
       nextUnlock: null,
     });
@@ -187,12 +222,13 @@ describe('isLocked et availabilityOf', () => {
   it('donne la date de déblocage la plus proche', () => {
     const twoLocks: Household = {
       ...household,
-      accounts: household.accounts.map((account) =>
-        account.id === 'a1' ? { ...account, lockedUntil: '2027-06-01' } : account,
+      accounts: household.accounts.map((item) =>
+        item.id === 'a1' ? { ...item, lockedUntil: '2027-06-01' } : item,
       ),
     };
     expect(availabilityOf(accountRowsAt(twoLocks, '2026-02'), '2026-02')).toEqual({
       available: -100,
+      mobilizable: 0,
       locked: 3300,
       nextUnlock: '2026-03-01',
     });
@@ -201,8 +237,8 @@ describe('isLocked et availabilityOf', () => {
   it('bloque l’épargne retraite sans date jusqu’à la retraite', () => {
     const per = { id: 'r1', name: 'PER', type: 'retirement' as const, ownerId: 'p1' };
     expect(isLocked(per, '2026-03')).toBe(true);
-    // Avec une date, c'est la date qui compte.
-    expect(isLocked({ ...per, lockedUntil: '2026-01-01' }, '2026-03')).toBe(false);
+    // Avec une date passée, l'épargne retraite devient mobilisable.
+    expect(liquidityOf({ ...per, lockedUntil: '2026-01-01' }, '2026-03')).toBe('mobilizable');
     const withPer: Household = {
       ...household,
       accounts: [...household.accounts, per],
@@ -210,7 +246,8 @@ describe('isLocked et availabilityOf', () => {
     };
     // Bloqué, mais sans date de déblocage à annoncer.
     expect(availabilityOf(accountRowsAt(withPer, '2026-03'), '2026-03')).toEqual({
-      available: 4400,
+      available: 1800,
+      mobilizable: 2600,
       locked: 700,
       nextUnlock: null,
     });

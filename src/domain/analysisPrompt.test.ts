@@ -86,6 +86,7 @@ describe('buildAnalysisRequest', () => {
         nom: 'Livret A',
         type: 'Livret (A, LDDS, jeune…)',
         titulaire: 'Alex',
+        disponibilite: 'Disponible',
         solde: 2400,
         variation_depuis_le_bilan_precedent: 100,
       },
@@ -94,6 +95,7 @@ describe('buildAnalysisRequest', () => {
         nom: 'PEA',
         type: 'PEA',
         titulaire: 'Sam',
+        disponibilite: 'Mobilisable',
         solde: 500,
         variation_depuis_le_bilan_precedent: 0,
         versement_mensuel_prevu: 100,
@@ -172,6 +174,7 @@ describe('buildAnalysisRequest', () => {
     });
     const facts = factsOf(buildAnalysisRequest(data, TODAY, findings)?.prompt ?? '');
     expect((facts.comptes as Record<string, unknown>[])[1]).toMatchObject({
+      disponibilite: 'Bloqué',
       bloque_jusqu_a: '2029-03-01',
       actions_de_l_employeur: true,
     });

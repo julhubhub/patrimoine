@@ -5,9 +5,9 @@
 import { budgetSummary } from './budget';
 import { toHousehold } from './household';
 import { addMonths, type MonthKey } from './month';
-import { accountRowsAt, isLocked, latestMonth, netWorthSeries, previousRecordedMonth } from './networth';
+import { accountRowsAt, isLocked, latestMonth, liquidityOf, netWorthSeries, previousRecordedMonth } from './networth';
 import { goalProjections, type GoalStatus } from './projection';
-import { ACCOUNT_TYPE_NAMES, DEFAULT_PROFILE, RISK_LABELS, type AnalysisTone, type AppData } from './types';
+import { ACCOUNT_TYPE_NAMES, DEFAULT_PROFILE, LIQUIDITY_LABELS, RISK_LABELS, type AnalysisTone, type AppData } from './types';
 
 /** Un conseil calculé par l'application, déjà rédigé. */
 export interface WrittenFinding {
@@ -106,7 +106,11 @@ export function buildAnalysisRequest(
       ...(monthChange === null ? {} : { variation_depuis_le_bilan_precedent: euros(monthChange) }),
       ...(isStale ? { solde_non_mis_a_jour_ce_mois: true } : {}),
       ...(account.monthlyContribution === undefined ? {} : { versement_mensuel_prevu: euros(account.monthlyContribution) }),
-      ...(isLocked(account, month) ? { bloque_jusqu_a: account.lockedUntil ?? 'la retraite' } : {}),
+      disponibilite: LIQUIDITY_LABELS[liquidityOf(account, month)],
+      ...(isLocked(account, month) && account.lockedUntil !== undefined ? { bloque_jusqu_a: account.lockedUntil } : {}),
+      ...(isLocked(account, month) && account.lockedUntil === undefined && account.type === 'retirement'
+        ? { bloque_jusqu_a: 'la retraite' }
+        : {}),
       ...(account.employerStock === true ? { actions_de_l_employeur: true } : {}),
     })),
     patrimoine_total_fin_de_mois: netWorthSeries(household)

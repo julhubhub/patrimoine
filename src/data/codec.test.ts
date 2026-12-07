@@ -33,6 +33,7 @@ const sample: AppData = {
       monthlyContribution: 100,
       employerStock: true,
       closedFrom: '2031-01',
+      liquidity: 'mobilizable',
     },
   ],
   months: [
@@ -118,6 +119,7 @@ describe('documents abîmés', () => {
       lockedUntil: 'bientôt',
       monthlyContribution: 'cent',
       employerStock: 'oui',
+      liquidity: 'tout de suite',
     });
     expect(account).toEqual({ id: 'a1', name: 'X', type: 'pea', ownerId: 'p1' });
   });

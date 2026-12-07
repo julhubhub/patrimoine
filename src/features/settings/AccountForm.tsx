@@ -4,7 +4,17 @@ import { Field, MonthSelect, SaveStatus, useSaveAction } from '../../components/
 import { TEXT_LIMITS } from '../../data/codec';
 import { newId } from '../../data/ids';
 import { monthOf } from '../../domain/month';
-import { ACCOUNT_TYPE_NAMES, ACCOUNT_TYPES, isInvestedType, type Account } from '../../domain/types';
+import {
+  ACCOUNT_TYPE_NAMES,
+  ACCOUNT_TYPES,
+  DEFAULT_LIQUIDITY,
+  isInvestedType,
+  LIQUIDITY_HINTS,
+  LIQUIDITY_LABELS,
+  LIQUIDITY_LEVELS,
+  type Account,
+  type Liquidity,
+} from '../../domain/types';
 import { accountFromDraft, draftFromAccount, EMPLOYER_STOCK_TYPES, type AccountErrors } from './accountDraft';
 
 interface AccountFormProps {
@@ -102,6 +112,28 @@ export function AccountForm({ account, onDone }: AccountFormProps) {
           )}
         </Field>
       </div>
+      <div className="form-row">
+        <Field
+          label="Disponibilité"
+          hint={LIQUIDITY_HINTS[draft.liquidity === 'auto' ? DEFAULT_LIQUIDITY[draft.type] : draft.liquidity]}
+        >
+          {(control) => (
+            <select
+              {...control}
+              className="input"
+              value={draft.liquidity}
+              onChange={(event) => update('liquidity', event.target.value as Liquidity | 'auto')}
+            >
+              <option value="auto">Selon le type : {LIQUIDITY_LABELS[DEFAULT_LIQUIDITY[draft.type]].toLowerCase()}</option>
+              {LIQUIDITY_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {LIQUIDITY_LABELS[level]}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
       {draft.type !== 'current' && (
         <div className="form-row">
           <Field
@@ -131,7 +163,7 @@ export function AccountForm({ account, onDone }: AccountFormProps) {
             hint={
               draft.type === 'retirement'
                 ? 'Vide : bloqué jusqu’à la retraite.'
-                : 'Vide : l’argent est disponible à tout moment.'
+                : 'Avant cette date, le compte compte comme bloqué. Vide : sa disponibilité ci-dessus.'
             }
           >
             {(control) => (

@@ -10,7 +10,7 @@ import { formatEuro } from '../../domain/money';
 import { formatMonthLong, monthOf } from '../../domain/month';
 import { isClosedAt } from '../../domain/networth';
 import { ofName } from '../../domain/text';
-import {
+import { LIQUIDITY_LABELS,
   ACCOUNT_TYPE_NAMES,
   RISK_LABELS,
   type Account,
@@ -240,6 +240,9 @@ function AccountItem({ account, closed, onEdit }: { account: Account; closed: bo
   }
   if (account.lockedUntil !== undefined) {
     tags.push(`Bloqué jusqu’en ${formatMonthLong(account.lockedUntil.slice(0, 7))}`);
+  }
+  if (account.liquidity !== undefined) {
+    tags.push(`Disponibilité : ${LIQUIDITY_LABELS[account.liquidity].toLowerCase()}`);
   }
   if (account.employerStock === true) {
     tags.push('Actions de l’employeur');

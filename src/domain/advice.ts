@@ -6,7 +6,7 @@ import { budgetSummary, savingsRate, type BudgetSummary } from './budget';
 import { monthBreakdown } from './checkin';
 import { toHousehold } from './household';
 import { addMonths, monthOf, monthsBetween, type MonthKey } from './month';
-import { accountRowsAt, isClosedAt, isLocked, latestMonth, type AccountRow } from './networth';
+import { accountRowsAt, isClosedAt, isLocked, latestMonth, liquidityOf, type AccountRow } from './networth';
 import { goalProjections, type GoalAccount, type GoalProjection } from './projection';
 import {
   DEFAULT_PROFILE,
@@ -253,8 +253,11 @@ function emergencyFinding(
   if (monthlyExpenses <= 0) {
     return null;
   }
-  // Livrets seulement : disponibles tout de suite et sans risque. Les comptes courants servent aux dépenses du mois.
-  const accounts = amountsOf(rows.filter((row) => row.account.type === 'savings' && !isLocked(row.account, now)));
+  // Livrets seulement, et seulement s'ils sont « Disponibles » (ni bloqués, ni réglés à la main sur un autre niveau) :
+  // retirables tout de suite et sans risque. Les comptes courants servent aux dépenses du mois.
+  const accounts = amountsOf(
+    rows.filter((row) => row.account.type === 'savings' && liquidityOf(row.account, now) === 'available'),
+  );
   const fund = sum(accounts.map((item) => item.balance));
   const target = monthlyExpenses * targetMonths;
   let status: EmergencyStatus = 'reached';

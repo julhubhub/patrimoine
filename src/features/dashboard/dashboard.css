@@ -229,11 +229,15 @@
 }
 
 .is-available {
-  background: var(--chart-rest);
+  background: var(--liquidity-available);
+}
+
+.is-mobilizable {
+  background: var(--liquidity-mobilizable);
 }
 
 .is-locked {
-  background: var(--chart-locked);
+  background: var(--liquidity-locked);
 }
 
 .split-legend {
@@ -373,4 +377,28 @@
 
 .skeleton-card {
   height: 340px;
+}
+
+.split-help {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.split-help summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.split-help summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.split-help ul {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding-left: 18px;
 }

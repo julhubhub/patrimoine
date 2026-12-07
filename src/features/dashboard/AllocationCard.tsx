@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { formatEuro, formatShare } from '../../domain/money';
 import { formatMonthLong } from '../../domain/month';
 import type { Availability, TypeGroup } from '../../domain/networth';
-import { ACCOUNT_TYPE_LABELS } from '../../domain/types';
+import { LIQUIDITY_HINTS, LIQUIDITY_LABELS, LIQUIDITY_LEVELS, type Liquidity, ACCOUNT_TYPE_LABELS } from '../../domain/types';
 
 interface AllocationCardProps {
   groups: TypeGroup[];
@@ -48,50 +48,65 @@ export function AllocationCard({ groups, availability }: AllocationCardProps) {
   );
 }
 
+const LEVEL_CLASSES: Record<Liquidity, string> = {
+  available: 'is-available',
+  mobilizable: 'is-mobilizable',
+  locked: 'is-locked',
+};
+
 function AvailabilitySplit({ availability }: { availability: Availability }) {
-  const { available, locked, nextUnlock } = availability;
-  const total = available + locked;
-  // La barre n'a de sens que si les deux parts sont positives.
-  const showBar = locked > 0 && available >= 0;
+  const { nextUnlock } = availability;
+  const parts = LIQUIDITY_LEVELS.map((level) => ({ level, amount: availability[level] }));
+  const total = parts.reduce((sum, part) => sum + part.amount, 0);
+  // La barre et les parts n'ont de sens que si tout est positif et qu'il y a au moins deux niveaux.
+  const showBar = parts.every((part) => part.amount >= 0) && parts.filter((part) => part.amount > 0).length >= 2;
+  const shown = parts.filter((part) => part.level === 'available' || part.amount !== 0);
 
   return (
     <>
       <h3 className="subhead">Disponibilité</h3>
-      {locked <= 0 ? (
-        <p className="split-note">Tout est disponible : aucun compte n'est bloqué.</p>
+      {shown.length === 1 ? (
+        <p className="split-note">Tout est disponible : aucun compte n'est mobilisable avec délai ou bloqué.</p>
       ) : (
         <>
           {showBar && (
             <div className="split" aria-hidden="true">
-              {available > 0 && <span className="split-part is-available" style={{ flexGrow: available }} />}
-              <span className="split-part is-locked" style={{ flexGrow: locked }} />
+              {parts
+                .filter((part) => part.amount > 0)
+                .map((part) => (
+                  <span key={part.level} className={`split-part ${LEVEL_CLASSES[part.level]}`} style={{ flexGrow: part.amount }} />
+                ))}
             </div>
           )}
           <ul className="split-legend">
-            <li>
-              <span>
-                <span className="swatch is-available" aria-hidden="true" />
-                Disponible
-              </span>
-              <span className="figure">
-                {formatEuro(available)}
-                {showBar && ` · ${formatShare(available / total)}`}
-              </span>
-            </li>
-            <li>
-              <span>
-                <span className="swatch is-locked" aria-hidden="true" />
-                Bloqué
-              </span>
-              <span className="figure">
-                {formatEuro(locked)}
-                {showBar && ` · ${formatShare(locked / total)}`}
-              </span>
-            </li>
+            {shown.map((part) => (
+              <li key={part.level}>
+                <span>
+                  <span className={`swatch ${LEVEL_CLASSES[part.level]}`} aria-hidden="true" />
+                  {LIQUIDITY_LABELS[part.level]}
+                </span>
+                <span className="figure">
+                  {formatEuro(part.amount)}
+                  {showBar && ` · ${formatShare(part.amount / total)}`}
+                </span>
+              </li>
+            ))}
           </ul>
           {nextUnlock !== null && (
             <p className="split-note">Premier déblocage : {formatMonthLong(nextUnlock.slice(0, 7))}.</p>
           )}
+          <details className="split-help">
+            <summary>Que veulent dire ces niveaux ?</summary>
+            <ul>
+              {LIQUIDITY_LEVELS.map((level) => (
+                <li key={level}>
+                  <strong>{LIQUIDITY_LABELS[level]}</strong> : {LIQUIDITY_HINTS[level].charAt(0).toLowerCase()}
+                  {LIQUIDITY_HINTS[level].slice(1)}
+                </li>
+              ))}
+            </ul>
+            <p>Le niveau se change compte par compte dans les Réglages.</p>
+          </details>
         </>
       )}
     </>

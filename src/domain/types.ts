@@ -54,6 +54,39 @@ export const ACCOUNT_TYPE_NAMES: Record<AccountType, string> = {
   other: 'Autre (caution, prêt à un proche…)',
 };
 
+/** Disponibilité de l'argent d'un compte, du plus facile au plus difficile à récupérer. */
+export const LIQUIDITY_LEVELS = ['available', 'mobilizable', 'locked'] as const;
+
+export type Liquidity = (typeof LIQUIDITY_LEVELS)[number];
+
+export const LIQUIDITY_LABELS: Record<Liquidity, string> = {
+  available: 'Disponible',
+  mobilizable: 'Mobilisable',
+  locked: 'Bloqué',
+};
+
+/** Ce que veut dire chaque niveau, en une phrase. */
+export const LIQUIDITY_HINTS: Record<Liquidity, string> = {
+  available: 'Retirable tout de suite, sans perte (comptes courants, livrets).',
+  mobilizable:
+    'Retirable, mais avec un délai, une pénalité ou une valeur qui varie (assurance-vie, PEL, PEA, comptes-titres, cryptomonnaies).',
+  locked: 'Indisponible avant une date ou un événement (épargne salariale, retraite, caution).',
+};
+
+/** Niveau de chaque type de compte quand rien d'autre n'est indiqué (modifiable compte par compte). */
+export const DEFAULT_LIQUIDITY: Record<AccountType, Liquidity> = {
+  current: 'available',
+  savings: 'available',
+  home_savings: 'mobilizable',
+  employee_savings: 'locked',
+  life_insurance: 'mobilizable',
+  pea: 'mobilizable',
+  stock_account: 'mobilizable',
+  retirement: 'locked',
+  crypto: 'mobilizable',
+  other: 'locked',
+};
+
 /**
  * Placements dont la valeur bouge avec les marchés ou les intérêts crédités :
  * le bilan demande ce qui y a été versé, pour séparer l'épargne de l'effet des marchés.
@@ -81,8 +114,10 @@ export interface Account {
   ownerId: string;
   /** Banque, assureur ou courtier (facultatif). */
   institution?: string;
-  /** Date (AAAA-MM-JJ) à partir de laquelle l'argent est disponible. Absente : disponible. */
+  /** Date (AAAA-MM-JJ) à partir de laquelle l'argent est débloqué. Avant cette date, le compte est bloqué. */
   lockedUntil?: string;
+  /** Disponibilité choisie à la main ; absente : celle du type de compte (DEFAULT_LIQUIDITY). */
+  liquidity?: Liquidity;
   /** Premier mois où le compte n'existe plus (clôturé) : il ne compte plus à partir de ce mois. */
   closedFrom?: MonthKey;
   /** Versement mensuel prévu, en euros : pré-remplit le bilan du mois. */

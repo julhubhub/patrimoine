@@ -10,7 +10,6 @@ const PALETTE_TOKENS = [
   'accent',
   'axis',
   'bg',
-  'chart-rest',
   'ink',
   'line',
   'muted',
@@ -34,12 +33,13 @@ const PAIRS: readonly [string, string, number][] = [
   ['bad', 'surface', 4.5],
   ['bad', 'bad-bg', 4.5],
   // Repères graphiques : pastille choisie, anneau de focus, courbe et barres.
-  // (--chart-rest, la part « disponible », est toujours accompagnée de son montant écrit.)
+  // (--liquidity-available, la part la plus claire, est toujours accompagnée de son montant écrit.)
   ['accent', 'surface', 3],
   ['focus', 'bg', 3],
   ['focus', 'surface', 3],
   ['chart-main', 'surface', 3],
-  ['chart-locked', 'surface', 3],
+  ['liquidity-mobilizable', 'surface', 3],
+  ['liquidity-locked', 'surface', 3],
 ];
 
 const MODES = ['clair', 'sombre'] as const;

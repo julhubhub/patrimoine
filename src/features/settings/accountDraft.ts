@@ -2,7 +2,7 @@
 import { isDateKey, TEXT_LIMITS } from '../../data/codec';
 import { parseAmountInput, formatAmountInput } from '../../domain/money';
 import type { MonthKey } from '../../domain/month';
-import type { Account, AccountType } from '../../domain/types';
+import type { Account, AccountType, Liquidity } from '../../domain/types';
 
 /** Types de comptes qui peuvent contenir des actions de l'employeur. */
 export const EMPLOYER_STOCK_TYPES: readonly AccountType[] = ['employee_savings', 'stock_account', 'pea'];
@@ -15,6 +15,8 @@ export interface AccountDraft {
   ownerId: string;
   contribution: string;
   lockedUntil: string;
+  /** « auto » : la disponibilité du type de compte. */
+  liquidity: Liquidity | 'auto';
   employerStock: boolean;
   closed: boolean;
   closedFrom: MonthKey;
@@ -31,6 +33,7 @@ export function draftFromAccount(account: Account | null, defaults: { ownerId: s
     ownerId: account?.ownerId ?? defaults.ownerId,
     contribution: account?.monthlyContribution === undefined ? '' : formatAmountInput(account.monthlyContribution),
     lockedUntil: account?.lockedUntil ?? '',
+    liquidity: account?.liquidity ?? 'auto',
     employerStock: account?.employerStock ?? false,
     closed: account?.closedFrom !== undefined,
     closedFrom: account?.closedFrom ?? defaults.month,
@@ -72,6 +75,9 @@ export function accountFromDraft(draft: AccountDraft, id: string): { account: Ac
   }
   if (lockedUntil !== '') {
     account.lockedUntil = lockedUntil;
+  }
+  if (draft.liquidity !== 'auto') {
+    account.liquidity = draft.liquidity;
   }
   if (contribution !== undefined) {
     account.monthlyContribution = contribution;

@@ -16,6 +16,7 @@ describe('formulaire de compte', () => {
       monthlyContribution: 99.5,
       employerStock: true,
       closedFrom: '2031-01',
+      liquidity: 'mobilizable',
     };
     expect(accountFromDraft(draftFromAccount(account, defaults), 'a1')).toEqual({ account });
   });
@@ -44,6 +45,15 @@ describe('formulaire de compte', () => {
   it('refuse un versement négatif', () => {
     const draft = { ...draftFromAccount(null, defaults), name: 'X', contribution: '-20' };
     expect(accountFromDraft(draft, 'new')).toHaveProperty('errors.contribution');
+  });
+
+  it('n’enregistre une disponibilité que si on en choisit une', () => {
+    const draft = { ...draftFromAccount(null, defaults), name: 'Caution' };
+    expect(draft.liquidity).toBe('auto');
+    expect(accountFromDraft(draft, 'new')).toEqual({ account: { id: 'new', name: 'Caution', type: 'savings', ownerId: 'p1' } });
+    expect(accountFromDraft({ ...draft, liquidity: 'locked' }, 'new')).toEqual({
+      account: { id: 'new', name: 'Caution', type: 'savings', ownerId: 'p1', liquidity: 'locked' },
+    });
   });
 
   it('oublie « actions de l’employeur » pour un type qui n’en contient pas', () => {

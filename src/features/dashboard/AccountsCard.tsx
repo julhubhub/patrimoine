@@ -76,9 +76,11 @@ function AccountItem({ row, month, since, ownerName }: AccountItemProps) {
   if (isLocked(row.account, month)) {
     const { lockedUntil } = row.account;
     details.push(
-      lockedUntil === undefined
-        ? 'Bloqué jusqu’à la retraite'
-        : `Déblocage en ${formatMonthLong(lockedUntil.slice(0, 7))}`,
+      lockedUntil !== undefined
+        ? `Déblocage en ${formatMonthLong(lockedUntil.slice(0, 7))}`
+        : row.account.type === 'retirement'
+          ? 'Bloqué jusqu’à la retraite'
+          : 'Bloqué',
     );
   }
   if (row.isStale) {

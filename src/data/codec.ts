@@ -5,6 +5,7 @@
 import { parseAnalysisResult } from '../domain/analysis';
 import { isMonthKey } from '../domain/month';
 import {
+  LIQUIDITY_LEVELS,
   ACCOUNT_TYPES,
   DEFAULT_PROFILE,
   SHARED,
@@ -177,6 +178,10 @@ export function decodeAccount(id: string, body: unknown): Account | null {
   if (isDateKey(body.lockedUntil)) {
     account.lockedUntil = body.lockedUntil;
   }
+  const liquidity = oneOf(body.liquidity, LIQUIDITY_LEVELS);
+  if (liquidity !== undefined) {
+    account.liquidity = liquidity;
+  }
   if (typeof body.closedFrom === 'string' && isMonthKey(body.closedFrom)) {
     account.closedFrom = body.closedFrom;
   }
@@ -197,6 +202,7 @@ export function encodeAccount(account: Account): DocBody {
     ownerId: account.ownerId,
     institution: account.institution,
     lockedUntil: account.lockedUntil,
+    liquidity: account.liquidity,
     closedFrom: account.closedFrom,
     monthlyContribution: account.monthlyContribution,
     employerStock: account.employerStock === true ? true : undefined,

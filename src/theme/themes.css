@@ -15,9 +15,12 @@
   --good-bg: light-dark(#e2f5ea, #10331f);
   --bad: light-dark(#b93c12, #ff8f6b);
   --bad-bg: light-dark(#fcebe3, #3a1c12);
-  /* Graphiques : bleu et violet de la palette validée, les mêmes dans tous les thèmes */
+  /* Graphiques : bleu de la palette validée, le même dans tous les thèmes */
   --chart-main: light-dark(#257de0, #338ced);
-  --chart-locked: light-dark(#6a4ce2, #9887ef);
+  /* Disponibilité : une seule teinte violette qui fonce avec le blocage (validée : contraste et écarts). */
+  --liquidity-available: light-dark(#a394f0, #5c49ae);
+  --liquidity-mobilizable: light-dark(#7c62e6, #7d69de);
+  --liquidity-locked: light-dark(#5232c4, #a99bf3);
   --focus: light-dark(#257de0, #338ced);
 }
 
@@ -35,7 +38,6 @@
   --muted: light-dark(#59616d, #9aa2ad);
   --line: light-dark(#e1e4e9, #262a31);
   --axis: light-dark(#b8bec7, #424852);
-  --chart-rest: light-dark(#b6bcc5, #4a515b);
   --accent: light-dark(#15181d, #eceef1);
   --on-accent: light-dark(#ffffff, #15181c);
 }
@@ -50,7 +52,6 @@
   --muted: light-dark(#685f50, #a59e90);
   --line: light-dark(#e6dfd0, #29282b);
   --axis: light-dark(#c3b9a5, #48464a);
-  --chart-rest: light-dark(#c6bca9, #4f4c47);
   --accent: light-dark(#8f6610, #d8b25c);
   --on-accent: light-dark(#ffffff, #1a1405);
 }
@@ -65,7 +66,6 @@
   --muted: light-dark(#4e5f76, #91a4bd);
   --line: light-dark(#dde5ef, #1c2b40);
   --axis: light-dark(#b3bfce, #3a4c66);
-  --chart-rest: light-dark(#b2becd, #43556e);
   --accent: light-dark(#1d5fb8, #6aa6f2);
   --on-accent: light-dark(#ffffff, #06111f);
 }
@@ -80,7 +80,6 @@
   --muted: light-dark(#4f6158, #9db1a7);
   --line: light-dark(#e3e9e5, #21322a);
   --axis: light-dark(#b9c3be, #3d5047);
-  --chart-rest: light-dark(#b4bfba, #4a5e55);
   --accent: light-dark(#0e1a14, #e8f1ec);
   --on-accent: light-dark(#ffffff, #111e19);
 }

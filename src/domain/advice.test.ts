@@ -131,6 +131,13 @@ describe('adviceReport', () => {
       expect(find(adviceReport(makeData({ accounts: locked }), TODAY), 'emergency')?.fund).toBe(10000);
     });
 
+    it('ne compte pas un livret réglé sur « Mobilisable » ou « Bloqué »', () => {
+      const chosen = accounts.map((account) =>
+        account.id === 's-ldds' ? { ...account, liquidity: 'locked' as const } : account,
+      );
+      expect(find(adviceReport(makeData({ accounts: chosen }), TODAY), 'emergency')?.fund).toBe(10000);
+    });
+
     it('attend les dépenses du budget', () => {
       const report = adviceReport(makeData({ budget: budget.filter((line) => line.kind !== 'expense') }), TODAY);
       expect(find(report, 'emergency')).toBeUndefined();
