@@ -2,7 +2,7 @@
 // (dernier bilan, budget, objectifs, profil). Chaque règle renvoie un constat chiffré et un ton ;
 // les phrases affichées sont écrites dans src/features/advice/adviceText.ts.
 // Décisions : docs/DECISIONS.md (« Étape 5d : les conseils calculés » et « Étape 7 : les objectifs »).
-import { budgetSummary, savingsRate, type BudgetSummary } from './budget';
+import { budgetLines, budgetSummary, savingsRate, type BudgetSummary } from './budget';
 import { monthBreakdown } from './checkin';
 import { toHousehold } from './household';
 import { addMonths, monthOf, monthsBetween, type MonthKey } from './month';
@@ -552,7 +552,7 @@ export function adviceReport(data: AppData, today: Date): AdviceReport {
   const household = toHousehold(data);
   const month = latestMonth(household);
   const now = monthOf(today);
-  const summary = budgetSummary(data.budget, people);
+  const summary = budgetSummary(budgetLines(data, now), people);
   const monthlyExpenses = summary.household.sharedExpenses + summary.household.personalExpenses;
   const findings: AdviceFinding[] = [];
 

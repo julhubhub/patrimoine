@@ -6,7 +6,7 @@ import { routeHref } from '../../app/routes';
 import { PageHead } from '../../components/forms';
 import { Icon } from '../../components/Icon';
 import { EmptyState } from '../../components/States';
-import { budgetSummary } from '../../domain/budget';
+import { budgetSummary, budgetLines } from '../../domain/budget';
 import { formatEuro, formatShare } from '../../domain/money';
 import { monthOf, type MonthKey } from '../../domain/month';
 import { goalProjections, goalsOverview, type GoalProjection, type GoalStatus } from '../../domain/projection';
@@ -33,7 +33,10 @@ export function GoalsPage() {
   const { data, household, canWrite, today } = useApp();
   const people = useMemo(() => data.settings?.people ?? [], [data.settings]);
   const projections = useMemo(() => goalProjections(data.goals, household, today), [data.goals, household, today]);
-  const budgetSavings = useMemo(() => budgetSummary(data.budget, people).household.savings, [data.budget, people]);
+  const budgetSavings = useMemo(
+    () => budgetSummary(budgetLines(data, monthOf(today)), people).household.savings,
+    [data, people, today],
+  );
   const [editing, setEditing] = useState<Editing>(null);
   const now = monthOf(today);
 

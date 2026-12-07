@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { allocate, budgetSummary, incomeShares, lineShares, savingsRate, splitWeights } from './budget';
-import { SHARED, type BudgetLine, type Person } from './types';
+import { allocate, budgetSummary, incomeShares, lineShares, savingsRate, splitWeights, accountSavingLines, budgetLines, legacySavings } from './budget';
+import { SHARED, type Account, type BudgetLine, type Person } from './types';
 
 // Foyer fictif.
 const alex: Person = { id: 'alex', name: 'Alex' };
@@ -190,5 +190,55 @@ describe('savingsRate', () => {
 
   it('renvoie null sans revenu', () => {
     expect(savingsRate({ income: 0, sharedExpenses: 0, personalExpenses: 0, savings: 300, remaining: -300 })).toBeNull();
+  });
+});
+
+describe('épargne prévue portée par les comptes', () => {
+  const people = [
+    { id: 'p1', name: 'Alex' },
+    { id: 'p2', name: 'Sam' },
+  ];
+  const accounts: Account[] = [
+    { id: 'la', name: 'Livret A', type: 'savings', ownerId: 'p1', monthlyContribution: 200 },
+    { id: 'pea', name: 'PEA', type: 'pea', ownerId: 'p2', monthlyContribution: 150 },
+    { id: 'cc', name: 'Compte courant', type: 'current', ownerId: 'p2' },
+    { id: 'old', name: 'Ancien livret', type: 'savings', ownerId: 'p1', monthlyContribution: 50, closedFrom: '2026-06' },
+  ];
+  const salary: BudgetLine = { id: 'b1', kind: 'income', label: 'Salaire', amount: 2000, owner: 'p1', split: 'equal', firstShare: 0.5 };
+
+  it('fait une ligne par compte ouvert avec un versement, au nom de son titulaire', () => {
+    expect(accountSavingLines(accounts, '2026-12')).toEqual([
+      { id: 'compte:la', kind: 'saving', label: 'Livret A', amount: 200, owner: 'p1', split: 'equal', firstShare: 0.5 },
+      { id: 'compte:pea', kind: 'saving', label: 'PEA', amount: 150, owner: 'p2', split: 'equal', firstShare: 0.5 },
+    ]);
+    // Avant sa clôture, l'ancien livret comptait encore.
+    expect(accountSavingLines(accounts, '2026-05').map((line) => line.id)).toContain('compte:old');
+  });
+
+  it('compte les versements dans l’épargne prévue et le reste libre', () => {
+    const summary = budgetSummary(budgetLines({ budget: [salary], accounts }, '2026-12'), people);
+    expect(summary.household).toMatchObject({ income: 2000, savings: 350, remaining: 1650 });
+    expect(summary.people.map((person) => person.savings)).toEqual([200, 150]);
+  });
+
+  it('garde les anciennes lignes d’épargne tant qu’elles ne sont pas réglées', () => {
+    const legacy: BudgetLine = { id: 'b2', kind: 'saving', label: 'PEE', amount: 100, owner: 'p1', split: 'equal', firstShare: 0.5 };
+    expect(legacySavings({ budget: [salary, legacy], accounts }, '2026-12')).toEqual([{ line: legacy, coveredBy: null }]);
+    const summary = budgetSummary(budgetLines({ budget: [salary, legacy], accounts }, '2026-12'), people);
+    expect(summary.household.savings).toBe(450);
+  });
+
+  it('ne compte pas deux fois une ligne qui double le versement d’un compte', () => {
+    // Même titulaire, même nom (aux majuscules, accents et espaces près) : c'est le même versement.
+    const twin: BudgetLine = { id: 'b3', kind: 'saving', label: ' livret  a ', amount: 400, owner: 'p1', split: 'equal', firstShare: 0.5 };
+    const [found] = legacySavings({ budget: [twin], accounts }, '2026-12');
+    expect(found?.coveredBy?.id).toBe('la');
+    expect(budgetSummary(budgetLines({ budget: [salary, twin], accounts }, '2026-12'), people).household.savings).toBe(350);
+    // Autre titulaire : ce n'est pas le même compte, la ligne compte.
+    const other = { ...twin, owner: 'p2' };
+    expect(budgetSummary(budgetLines({ budget: [salary, other], accounts }, '2026-12'), people).household.savings).toBe(750);
+    // Compte sans versement : la ligne compte encore.
+    const noContribution = accounts.map((account) => (account.id === 'la' ? { ...account, monthlyContribution: undefined } : account));
+    expect(legacySavings({ budget: [twin], accounts: noContribution }, '2026-12')[0]?.coveredBy).toBeNull();
   });
 });

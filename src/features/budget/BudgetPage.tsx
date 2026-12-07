@@ -4,15 +4,17 @@ import { useApp } from '../../app/AppContext';
 import { PageHead } from '../../components/forms';
 import { Icon } from '../../components/Icon';
 import { EmptyState } from '../../components/States';
-import { budgetSummary, lineShares, savingsRate, type BudgetSummary, type BudgetTotals } from '../../domain/budget';
+import { budgetLines, budgetSummary, lineShares, savingsRate, type BudgetSummary, type BudgetTotals } from '../../domain/budget';
 import { formatEuroCents, formatShare } from '../../domain/money';
+import { monthOf } from '../../domain/month';
 import { SHARED, type BudgetKind, type BudgetLine, type Person } from '../../domain/types';
 import { BudgetLineForm } from './BudgetLineForm';
+import { PlannedSavingsCard, type SavingsEditing } from './PlannedSavingsCard';
 import { splitRuleName } from './budgetDraft';
 import './budget.css';
 
-/** Ce qui est ouvert : la modification d'une ligne, ou l'ajout d'une ligne d'une nature donnée. */
-type Editing = { line: string } | { add: BudgetKind } | null;
+/** Ce qui est ouvert : la modification d'une ligne, l'ajout d'une ligne d'une nature donnée, ou un versement prévu. */
+type Editing = { line: string } | { add: BudgetKind } | SavingsEditing | null;
 
 interface SectionInfo {
   kind: BudgetKind;
@@ -37,19 +39,14 @@ const SECTIONS: readonly SectionInfo[] = [
     empty: 'Aucune dépense pour l’instant : loyer, courses, énergie, Internet…',
     add: 'Ajouter une dépense',
   },
-  {
-    kind: 'saving',
-    title: 'Épargne prévue',
-    sharedTitle: 'Épargne commune',
-    empty: 'Aucune épargne prévue pour l’instant : livrets, assurance-vie, épargne salariale…',
-    add: 'Ajouter une épargne',
-  },
 ];
 
 export function BudgetPage() {
-  const { data, canWrite } = useApp();
+  const { data, canWrite, today } = useApp();
   const people = useMemo(() => data.settings?.people ?? [], [data.settings]);
-  const summary = useMemo(() => budgetSummary(data.budget, people), [data.budget, people]);
+  // L'épargne prévue vient des versements des comptes : budgetLines les ajoute aux lignes du budget.
+  const lines = useMemo(() => budgetLines(data, monthOf(today)), [data, today]);
+  const summary = useMemo(() => budgetSummary(lines, people), [lines, people]);
   const [editing, setEditing] = useState<Editing>(null);
 
   return (
@@ -58,7 +55,7 @@ export function BudgetPage() {
         title="Budget"
         intro="Un mois type : ce qui rentre, ce qui sort et ce que vous mettez de côté. Chaque ligne commune est partagée selon sa règle."
       />
-      {data.budget.length === 0 ? (
+      {lines.length === 0 ? (
         <EmptyState title="Votre budget est vide">
           {canWrite
             ? 'Ajoutez d’abord vos revenus, puis vos dépenses au fil de l’eau. Pour chaque dépense commune, choisissez le partage : au prorata des revenus, moitié-moitié ou des parts choisies.'
@@ -78,6 +75,11 @@ export function BudgetPage() {
           onEditingChange={canWrite ? setEditing : undefined}
         />
       ))}
+      <PlannedSavingsCard
+        people={people}
+        editing={editing !== null && !('line' in editing) && !('add' in editing) ? editing : null}
+        onEditingChange={canWrite ? setEditing : undefined}
+      />
     </div>
   );
 }

@@ -2,9 +2,9 @@
 // Claude ne voit que ce texte (il ne se souvient de rien et n'a pas accès à Internet) : tout y est,
 // les consignes, les chiffres et la forme de la réponse. La réponse est vérifiée dans analysis.ts.
 // Ne sont jamais envoyés : les adresses e-mail, les noms de banque, les identifiants des personnes.
-import { budgetSummary } from './budget';
+import { budgetLines, budgetSummary } from './budget';
 import { toHousehold } from './household';
-import { addMonths, type MonthKey } from './month';
+import { addMonths, type MonthKey, monthOf } from './month';
 import { accountRowsAt, isLocked, latestMonth, liquidityOf, netWorthSeries, previousRecordedMonth } from './networth';
 import { goalProjections, type GoalStatus } from './projection';
 import { ACCOUNT_TYPE_NAMES, DEFAULT_PROFILE, LIQUIDITY_LABELS, RISK_LABELS, type AnalysisTone, type AppData } from './types';
@@ -81,7 +81,7 @@ export function buildAnalysisRequest(
   const profile = data.settings?.profile ?? DEFAULT_PROFILE;
   const nameOf = (personId: string) => people.find((person) => person.id === personId)?.name ?? 'inconnu';
   const rows = accountRowsAt(household, month);
-  const budget = budgetSummary(data.budget, people);
+  const budget = budgetSummary(budgetLines(data, monthOf(today)), people);
   const firstHistoryMonth = addMonths(month, -(HISTORY_MONTHS - 1));
   const previous = data.analyses.filter((record) => record.month < month).at(-1);
 

@@ -1,7 +1,90 @@
 // Budget d'un mois type : revenus, dépenses et épargne prévue, et la part de chaque personne.
 // Une ligne commune se partage selon sa règle : au prorata des revenus, à parts égales, ou selon une part choisie.
-// Décisions : docs/DECISIONS.md (« Étape 6 : le budget »).
-import { SHARED, type BudgetLine, type Person } from './types';
+// L'épargne prévue vient du versement mensuel de chaque compte (une seule source, voir accountSavingLines).
+// Décisions : docs/DECISIONS.md (« Étape 6 : le budget », « V1, lot 3 »).
+import type { MonthKey } from './month';
+import { isClosedAt } from './networth';
+import { SHARED, type Account, type BudgetLine, type Person } from './types';
+
+/** Début de l'identifiant des lignes tirées des comptes : elles ne sont jamais enregistrées dans le budget. */
+export const ACCOUNT_LINE_PREFIX = 'compte:';
+
+/**
+ * L'épargne prévue du mois type : une ligne par compte ouvert qui a un versement mensuel prévu.
+ * Le versement appartient au titulaire du compte.
+ */
+export function accountSavingLines(accounts: readonly Account[], month: MonthKey): BudgetLine[] {
+  const lines: BudgetLine[] = [];
+  for (const account of accounts) {
+    const amount = account.monthlyContribution ?? 0;
+    if (amount > 0 && !isClosedAt(account, month)) {
+      lines.push({
+        id: ACCOUNT_LINE_PREFIX + account.id,
+        kind: 'saving',
+        label: account.name,
+        amount,
+        owner: account.ownerId,
+        split: 'equal',
+        firstShare: 0.5,
+      });
+    }
+  }
+  return lines;
+}
+
+/** Nom comparable : sans majuscules, accents ni espaces en trop (« Livret  a » = « livret A »). */
+function comparableName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Le compte qui porte déjà une ancienne ligne d'épargne : même titulaire, même nom, et un versement prévu.
+ * La ligne est alors un doublon du versement du compte, et elle n'est plus comptée.
+ */
+export function coveringAccount(line: BudgetLine, accounts: readonly Account[], month: MonthKey): Account | null {
+  const name = comparableName(line.label);
+  return (
+    accounts.find(
+      (account) =>
+        account.ownerId === line.owner &&
+        (account.monthlyContribution ?? 0) > 0 &&
+        !isClosedAt(account, month) &&
+        comparableName(account.name) === name,
+    ) ?? null
+  );
+}
+
+/** Une ancienne ligne d'épargne du budget, et le compte qui la porte déjà (null : elle compte encore). */
+export interface LegacySaving {
+  line: BudgetLine;
+  coveredBy: Account | null;
+}
+
+/** Les anciennes lignes d'épargne saisies dans le budget, d'avant le versement porté par le compte. */
+export function legacySavings(
+  data: { budget: readonly BudgetLine[]; accounts: readonly Account[] },
+  month: MonthKey,
+): LegacySaving[] {
+  return data.budget
+    .filter((line) => line.kind === 'saving')
+    .map((line) => ({ line, coveredBy: coveringAccount(line, data.accounts, month) }));
+}
+
+/**
+ * Toutes les lignes du mois type : celles du budget, plus l'épargne prévue des comptes.
+ * Une ancienne ligne d'épargne reste comptée tant qu'elle n'est pas réglée (rattachée à un compte ou supprimée),
+ * sauf si elle fait doublon avec le versement d'un compte (coveringAccount) : rien ne disparaît en silence,
+ * et rien n'est compté deux fois.
+ */
+export function budgetLines(data: { budget: readonly BudgetLine[]; accounts: readonly Account[] }, month: MonthKey): BudgetLine[] {
+  const kept = data.budget.filter((line) => line.kind !== 'saving' || coveringAccount(line, data.accounts, month) === null);
+  return [...kept, ...accountSavingLines(data.accounts, month)];
+}
 
 /** Les montants d'un mois type, pour une personne ou pour le foyer. */
 export interface BudgetTotals {

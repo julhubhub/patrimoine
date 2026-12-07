@@ -142,8 +142,8 @@ export function AccountForm({ account, onDone }: AccountFormProps) {
             error={errors.contribution}
             hint={
               isInvestedType(draft.type)
-                ? 'Pré-remplit « versé ce mois-ci » dans le bilan. En euros.'
-                : 'Sert aux projections. En euros.'
+                ? 'Compte dans l’épargne prévue du Budget et pré-remplit « versé ce mois-ci » dans le bilan. En euros.'
+                : 'Compte dans l’épargne prévue du Budget et dans les projections. En euros.'
             }
           >
             {(control) => (

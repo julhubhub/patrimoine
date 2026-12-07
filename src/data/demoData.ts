@@ -47,7 +47,14 @@ const plans: DemoPlan[] = [
     swing: 0.25,
   },
   {
-    account: { id: 'alex-livret-a', name: 'Livret A', type: 'savings', ownerId: 'alex', institution: 'Banque Bleue' },
+    account: {
+      id: 'alex-livret-a',
+      name: 'Livret A',
+      type: 'savings',
+      ownerId: 'alex',
+      institution: 'Banque Bleue',
+      monthlyContribution: 180,
+    },
     from: '2025-01',
     start: 9000,
     monthly: 180,
@@ -206,10 +213,6 @@ const budget: BudgetLine[] = [
   { id: 'telephone-alex', kind: 'expense', label: 'Téléphone', amount: 15, owner: 'alex', split: 'equal', firstShare: 0.5 },
   { id: 'transport-sam', kind: 'expense', label: 'Transports', amount: 45, owner: 'sam', split: 'equal', firstShare: 0.5 },
   { id: 'mutuelle-sam', kind: 'expense', label: 'Mutuelle', amount: 35, owner: 'sam', split: 'equal', firstShare: 0.5 },
-  { id: 'epargne-alex', kind: 'saving', label: 'Livret A', amount: 180, owner: 'alex', split: 'equal', firstShare: 0.5 },
-  { id: 'pee-alex', kind: 'saving', label: 'Plan d’actions salarié', amount: 350, owner: 'alex', split: 'equal', firstShare: 0.5 },
-  { id: 'pea-sam', kind: 'saving', label: 'PEA', amount: 150, owner: 'sam', split: 'equal', firstShare: 0.5 },
-  { id: 'av-sam', kind: 'saving', label: 'Assurance-vie', amount: 100, owner: 'sam', split: 'equal', firstShare: 0.5 },
 ];
 
 const goals: Goal[] = [

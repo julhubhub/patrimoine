@@ -51,15 +51,15 @@ const months: MonthRecord[] = [
   ),
 ];
 
-// Revenus 5 000 €, dépenses 1 500 € (Alex 900 €, Sam 600 €), épargne prévue 600 € (12 %), reste 2 900 €.
+// Revenus 5 000 €, dépenses 1 500 € (Alex 900 €, Sam 600 €), reste 2 900 €.
+// Épargne prévue 600 € (12 %) : versements des comptes (plan 200 €, PEA 100 €) et une ancienne ligne du budget (300 €).
 const budget: BudgetLine[] = [
   { id: 'r-alex', kind: 'income', label: 'Salaire', amount: 3000, owner: 'alex', split: 'equal', firstShare: 0.5 },
   { id: 'r-sam', kind: 'income', label: 'Salaire', amount: 2000, owner: 'sam', split: 'equal', firstShare: 0.5 },
   { id: 'loyer', kind: 'expense', label: 'Loyer', amount: 1000, owner: 'shared', split: 'income', firstShare: 0.5 },
   { id: 'courses', kind: 'expense', label: 'Courses', amount: 400, owner: 'shared', split: 'equal', firstShare: 0.5 },
   { id: 'sport', kind: 'expense', label: 'Sport', amount: 100, owner: 'alex', split: 'equal', firstShare: 0.5 },
-  { id: 'e-alex', kind: 'saving', label: 'Livret A', amount: 400, owner: 'alex', split: 'equal', firstShare: 0.5 },
-  { id: 'e-sam', kind: 'saving', label: 'PEA', amount: 200, owner: 'sam', split: 'equal', firstShare: 0.5 },
+  { id: 'e-alex', kind: 'saving', label: 'Livret A', amount: 300, owner: 'alex', split: 'equal', firstShare: 0.5 },
 ];
 
 const BALANCED: Profile = { risk: 'balanced', emergencyMonths: 4, notes: '' };
@@ -160,7 +160,7 @@ describe('adviceReport', () => {
     });
 
     it('signale une épargne prévue sous 10 % des revenus', () => {
-      const low = budget.map((line) => (line.id === 'e-alex' ? { ...line, amount: 200 } : line));
+      const low = budget.map((line) => (line.id === 'e-alex' ? { ...line, amount: 100 } : line));
       expect(find(adviceReport(makeData({ budget: low }), TODAY), 'budget')).toMatchObject({
         status: 'low',
         tone: 'watch',
@@ -201,7 +201,7 @@ describe('adviceReport', () => {
     });
 
     it('signale une épargne réelle sous 90 % de l’épargne prévue', () => {
-      const more = budget.map((line) => (line.id === 'e-alex' ? { ...line, amount: 600 } : line));
+      const more = budget.map((line) => (line.id === 'e-alex' ? { ...line, amount: 500 } : line));
       expect(find(adviceReport(makeData({ budget: more }), TODAY), 'savings-trend')).toMatchObject({
         status: 'below',
         tone: 'watch',
@@ -225,7 +225,8 @@ describe('adviceReport', () => {
 
     it('n’est pas calculée sans épargne prévue', () => {
       const none = budget.filter((line) => line.kind !== 'saving');
-      expect(find(adviceReport(makeData({ budget: none }), TODAY), 'savings-trend')).toBeUndefined();
+      const noContribution = accounts.map(({ monthlyContribution: _unused, ...account }) => account);
+      expect(find(adviceReport(makeData({ budget: none, accounts: noContribution }), TODAY), 'savings-trend')).toBeUndefined();
     });
   });
 

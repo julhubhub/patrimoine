@@ -154,3 +154,17 @@
   display: grid;
   gap: 10px;
 }
+
+/* Carte « Épargne prévue » : phrase d'explication, puis les anciennes lignes à régler, séparées par un filet. */
+.savings-intro {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.legacy-savings {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}

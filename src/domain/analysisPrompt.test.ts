@@ -120,10 +120,10 @@ describe('buildAnalysisRequest', () => {
   it('transmet le budget, les objectifs et les conseils calculés', () => {
     const facts = factsOf(buildAnalysisRequest(household(), TODAY, findings)?.prompt ?? '');
     expect(facts.budget_mensuel_prevu).toEqual({
-      foyer: { revenus: 2000, depenses: 900, epargne_prevue: 300, reste_libre: 800 },
+      foyer: { revenus: 2000, depenses: 900, epargne_prevue: 400, reste_libre: 700 },
       par_personne: [
         { prenom: 'Alex', revenus: 2000, depenses: 450, epargne_prevue: 300, reste_libre: 1250 },
-        { prenom: 'Sam', revenus: 0, depenses: 450, epargne_prevue: 0, reste_libre: -450 },
+        { prenom: 'Sam', revenus: 0, depenses: 450, epargne_prevue: 100, reste_libre: -550 },
       ],
     });
     expect(facts.objectifs).toEqual([

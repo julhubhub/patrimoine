@@ -179,7 +179,9 @@ export function BudgetLineForm({ line, kind, onDone }: BudgetLineFormProps) {
               value={draft.kind}
               onChange={(event) => update('kind', event.target.value as BudgetKind)}
             >
-              {(Object.keys(KIND_NAMES) as BudgetKind[]).map((option) => (
+              {(Object.keys(KIND_NAMES) as BudgetKind[])
+                .filter((option) => option !== 'saving' || line?.kind === 'saving')
+                .map((option) => (
                 <option key={option} value={option}>
                   {KIND_NAMES[option]}
                 </option>
