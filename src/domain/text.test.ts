@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ofName } from './text';
+import { joinNames, ofName } from './text';
+
+describe('joinNames', () => {
+  it('relie les prénoms par des virgules, puis « et »', () => {
+    expect(joinNames([])).toBe('');
+    expect(joinNames(['Alex'])).toBe('Alex');
+    expect(joinNames(['Alex', 'Sam'])).toBe('Alex et Sam');
+    expect(joinNames(['Alex', 'Sam', 'Charlie'])).toBe('Alex, Sam et Charlie');
+  });
+});
 
 describe('ofName', () => {
   it('élide devant une voyelle, un accent ou un h', () => {

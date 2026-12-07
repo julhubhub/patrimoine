@@ -41,7 +41,7 @@
 - `src/app/` : cadre de l'application (onglets, adresse `#/écran`, bandeaux, contexte partagé `useApp()`).
 - `src/components/` : morceaux d'interface partagés (formulaires, icônes, choix en pastilles, états chargement / vide / erreur).
 - `src/theme/` : apparence. `themes.css` (couleurs des 4 thèmes), `appearance.ts` (lecture, enregistrement et application du choix), `AppearanceMenu.tsx` (bouton « Apparence » de la barre du haut).
-- `src/features/<écran>/` : les écrans, avec leur CSS : `dashboard/` (Synthèse), `checkin/` (Bilan du mois), `budget/` (Budget : lignes du mois type et leur partage ; `budgetDraft.ts` lit et vérifie le formulaire), `onboarding/` (premier lancement), `settings/` (Réglages : comptes, import, personnes, profil, effacement), `import/` (panneau d'import, utilisé par le premier lancement et les Réglages).
+- `src/features/<écran>/` : les écrans, avec leur CSS : `dashboard/` (Synthèse), `checkin/` (Bilan du mois), `budget/` (Budget : lignes du mois type et leur partage ; `budgetDraft.ts` lit et vérifie le formulaire), `advice/` (Conseils : `adviceText.ts` écrit les phrases des règles de `src/domain/advice.ts`), `onboarding/` (premier lancement), `settings/` (Réglages : comptes, import, personnes, profil, effacement), `import/` (panneau d'import, utilisé par le premier lancement et les Réglages).
 - `scripts/` : outils de publication (`artifact-page.ts` transforme la page, testée ; `build-artifact.mjs` l'applique au build).
 - `private/` : vraies données (exports de l'Excel…). Ignoré par Git, jamais publié.
 - `docs/DECISIONS.md` : journal des décisions. `PROGRESS.md` : avancement.
@@ -53,6 +53,7 @@
 - Écritures : toujours par `useApp().actions`, avec `useSaveAction` et `SaveStatus` pour afficher l'échec (jamais d'échec silencieux). Sans droit d'écriture (`canWrite` faux), masquer les boutons et montrer une version en lecture.
 - Formulaires : `Field` relie libellé, aide et erreur ; montants saisis lus avec `parseAmountInput` ; mois choisis avec `MonthSelect`.
 - Un nouveau champ enregistré passe par `codec.ts` (lecture vérifiée et écriture), avec un test.
+- Conseils : une règle = un constat chiffré dans `src/domain/advice.ts` (seuil dans `ADVICE_THRESHOLDS`, test dans `advice.test.ts`) + ses phrases dans `src/features/advice/adviceText.ts` + une ligne dans `ruleExplanations`. Jamais de taux (Livret A…) ni de chiffre de marché écrit en dur : ils changent, et la page n'a pas accès à Internet.
 - Développement et tests avec des données fictives uniquement.
 - Couleurs : uniquement les variables de `src/theme/themes.css` (clair et sombre avec `light-dark()`). Toute nouvelle couleur de graphique passe d'abord le validateur du skill `dataviz`, avec les vraies paires de couleurs voisines et le fond de chaque thème (`--surface`).
 - Nouveau thème : un bloc `[data-palette='…']` dans `themes.css` avec exactement les mêmes variables que les autres, et une entrée dans `PALETTES` (`appearance.ts`). `themes.test.ts` vérifie la présence du bloc, la liste des variables et les contrastes.

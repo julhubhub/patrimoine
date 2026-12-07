@@ -61,9 +61,16 @@ const shortMonthFormatter = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC',
 });
 
+const monthNameFormatter = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'UTC' });
+
 /** « 2025-01 » → « janvier 2025 ». */
 export function formatMonthLong(month: MonthKey): string {
   return longMonthFormatter.format(toDate(month));
+}
+
+/** « 2025-01 » → « janvier » (quand l'année est claire, dans une liste de mois proches). */
+export function formatMonthName(month: MonthKey): string {
+  return monthNameFormatter.format(toDate(month));
 }
 
 /** « 2025-01 » → « janv. 25 » (pour les axes des graphiques). */

@@ -1,0 +1,121 @@
+/* Écran « Conseils ». Couleurs des pastilles : paires déjà vérifiées par themes.test.ts
+   (--on-accent sur --accent, --ink sur --surface-2, --good sur --good-bg). */
+
+.advice-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Pastille de ton : toujours une icône et un mot, jamais la couleur seule. */
+.advice-tone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.advice-tone.tone-act {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.advice-tone.tone-watch {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.advice-tone.tone-good {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.advice-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.advice-card {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.advice-card > p,
+.advice-why {
+  max-width: 72ch;
+}
+
+.advice-why summary {
+  width: fit-content;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.advice-why p {
+  margin-top: 6px;
+}
+
+.advice-why summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.advice-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.advice-action {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.advice-missing {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.advice-missing li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.advice-missing li > span {
+  flex: 1 1 260px;
+}
+
+.advice-rules summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.advice-rules summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.advice-rules ul {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-left: 20px;
+}

@@ -1,17 +1,27 @@
+import { useMemo } from 'react';
 import { useApp } from '../../app/AppContext';
 import { routeHref } from '../../app/routes';
 import { PageHead } from '../../components/forms';
 import { Icon } from '../../components/Icon';
 import { EmptyState } from '../../components/States';
+import { adviceReport } from '../../domain/advice';
 import { defaultCheckinMonth } from '../../domain/checkin';
 import { formatMonthLong } from '../../domain/month';
 import { latestMonth } from '../../domain/networth';
+import { adviceCard } from '../advice/adviceText';
 import { Dashboard } from './Dashboard';
 
 /** Écran « Synthèse » : le tableau de bord du patrimoine. */
 export function SynthesePage() {
   const { data, household, canWrite, today } = useApp();
   const hasAccounts = data.accounts.length > 0;
+  // Les conseils « à faire » sont rappelés ici, pour ne pas dépendre d'une visite de l'onglet Conseils.
+  const urgentTitles = useMemo(() => {
+    const people = data.settings?.people ?? [];
+    return adviceReport(data, today)
+      .findings.filter((finding) => finding.tone === 'act')
+      .map((finding) => adviceCard(finding, people).title);
+  }, [data, today]);
 
   if (latestMonth(household) === null) {
     let action = null;
@@ -53,6 +63,18 @@ export function SynthesePage() {
           </p>
           <a className="btn btn-primary btn-small" href={routeHref('bilan')}>
             Faire le bilan
+          </a>
+        </section>
+      )}
+      {urgentTitles.length > 0 && (
+        <section className="card reminder" aria-label="Conseils à faire">
+          <Icon name="conseils" size={22} />
+          <p className="reminder-text">
+            <strong>{urgentTitles.length === 1 ? '1 conseil à faire' : `${urgentTitles.length} conseils à faire`} :</strong>{' '}
+            <span className="muted">{urgentTitles.join(' ; ')}.</span>
+          </p>
+          <a className="btn btn-secondary btn-small" href={routeHref('conseils')}>
+            Voir les conseils
           </a>
         </section>
       )}

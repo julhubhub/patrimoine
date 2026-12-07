@@ -1,4 +1,5 @@
 import { PageHead } from '../components/forms';
+import { AdvicePage } from '../features/advice/AdvicePage';
 import { BudgetPage } from '../features/budget/BudgetPage';
 import { CheckinPage } from '../features/checkin/CheckinPage';
 import { SynthesePage } from '../features/dashboard/SynthesePage';
@@ -19,7 +20,7 @@ export function PageContent({ route }: { route: Route }) {
     case 'objectifs':
       return <Upcoming title="Objectifs" />;
     case 'conseils':
-      return <Upcoming title="Conseils" />;
+      return <AdvicePage />;
   }
 }
 
