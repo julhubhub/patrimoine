@@ -13,7 +13,7 @@ Les étapes 5b, 5c, 4, 6, 5d, 7 et 5e sont terminées :
 - l'onglet Conseils propose l'avis de Claude, enregistré mois après mois ;
 - un bouton en forme d'œil masque tous les montants, pour montrer l'écran à quelqu'un.
 
-Elle n'est pas encore en ligne, ce sera l'étape 5f.
+Elle est en ligne depuis le 2026-12-07 (étape 5f) : la vraie page démarre vide, et Julien y importe son Excel lui-même.
 
 Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 1. 5c, le bilan du mois ✓ ;
@@ -22,7 +22,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 4. 5d, les conseils calculés ✓ ;
 5. 7, les objectifs ✓ ;
 6. 5e, l'analyse de Claude ✓ ;
-7. 5f, la mise en ligne.
+7. 5f, la mise en ligne ✓ (publiée ; reste l'essai réel par Julien et Elea).
 
 | # | Étape | État |
 |---|---|---|
@@ -30,7 +30,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 2 | Préparation du projet | Terminée |
 | 3 | Tableau de bord façon Finary | Terminée |
 | 4 | Import de l'historique Excel | Terminée. L'import du vrai fichier se fera dans la page, après la mise en ligne. |
-| 5 | Bilan mensuel et conseils | 5a thèmes ✓ · 5b vraies données ✓ · 5c bilan du mois ✓ · 5d conseils calculés ✓ · 5e avis de Claude ✓ · 5f mise en ligne sur la page Vkrg4mhqu8Ei41Sqoymbrn |
+| 5 | Bilan mensuel et conseils | 5a thèmes ✓ · 5b vraies données ✓ · 5c bilan du mois ✓ · 5d conseils calculés ✓ · 5e avis de Claude ✓ · 5f mise en ligne ✓ (publiée le 2026-12-07) |
 | 6 | Budget modulaire | Terminée |
 | 7 | Objectifs et projections | Terminée |
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
@@ -97,21 +97,21 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Apparence : 4 thèmes, chacun en clair et en sombre, retenus sur chaque appareil.
 
 **Liens**
-- Démonstration publiée (privée) : https://claude.ai/artifact/3rUbZGbrhk12bGVXYAkyRz
-- Future vraie application : https://claude.ai/artifact/Vkrg4mhqu8Ei41Sqoymbrn
+- Vraie application (version 2, publiée le 2026-12-07, capacités base, utilisateur sans profil, Claude) : https://claude.ai/artifact/Vkrg4mhqu8Ei41Sqoymbrn
+- Démonstration (version 3, toutes les étapes) : https://claude.ai/artifact/3rUbZGbrhk12bGVXYAkyRz
 
 ## Problèmes connus et points ouverts
-- La vraie version n'a pas encore été essayée dans le vrai visualiseur Claude, impossible depuis la session. Ce sera fait à la mise en ligne (5f).
+- La vraie version n'a pas encore été essayée dans le vrai visualiseur Claude (impossible depuis la session) : premier lancement, import du vrai Excel, bilan, premier avis de Claude, bouton œil, sur ordinateur et téléphone.
+- La base de la page garde les valeurs fictives du test de partage (collection `sharing_test`) : l'application ne la lit pas, elle est sans effet.
 - Elea ne peut pas encore écrire : il faut lui envoyer une invitation « Éditeur ».
-- La démonstration publiée ne montre pas encore les étapes 5b, 5c, 4, 6, 5d, 7 et 5e. Elle sera republiée à la mise en ligne.
 - Conseils, à confirmer par Julien : les seuils (repères courants, pas des règles officielles), dont les 5 et 8 ans des objectifs.
 - Objectifs, à confirmer par Julien : l'objectif « Épargne de précaution » et la règle de précaution des conseils (mois de dépenses des Réglages) sont indépendants et peuvent viser des montants différents ; un compte lié à deux objectifs est seulement signalé ; les objectifs « trimestriels » se font avec une date proche (pas d'objectif qui se répète).
 - Import, hypothèses à confirmer par Julien : la dernière colonne de l'Excel (« Capital décembre 2026 ») est lue comme le solde de fin novembre (modifiable dans l'aperçu) ; la caution, sans titulaire, est partagée en deux moitiés.
 - Import, confort : sur téléphone, l'aperçu est long (un choix « Type » par compte).
 - Budget, à confirmer par Julien : « parts choisies » fixe la part de la première personne des Réglages ; le prorata se calcule sur tous les revenus personnels saisis (primes comprises) ; le virement mensuel entre vous n'est pas calculé.
-- Avis de Claude : pas encore essayé avec le vrai Claude (impossible hors de claude.ai) ; à faire à la mise en ligne, en relisant la qualité du premier avis. Le compte gratuit d'Elea a une limite d'utilisation.
+- Avis de Claude : pas encore essayé avec le vrai Claude ; relire la qualité du premier avis. Le compte gratuit d'Elea a une limite d'utilisation.
 - Le fichier JavaScript pèse 801 kB (238 kB compressé), et Vite avertit au-delà de 500 kB. C'est acceptable pour un usage à deux.
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Étape 5f, la mise en ligne : publier la vraie application sur la page Vkrg4mhqu8Ei41Sqoymbrn (capacités base, utilisateur et Claude), l'essayer dans Claude (premier lancement, import du vrai Excel, premier avis de Claude), inviter Elea comme « Éditeur », puis republier la démonstration.
+Julien ouvre la vraie page dans Claude : saisie des prénoms ou import de l'Excel (Réglages → Import), vérification de l'aperçu, premier avis de Claude, puis invitation d'Elea comme « Éditeur ». Me signaler tout écart avec ce qui est attendu.
