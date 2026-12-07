@@ -26,7 +26,7 @@
 
 ## Commandes
 - `npm run dev` : lance le site en local sur http://localhost:5173
-- États à vérifier dans le navigateur : ajouter à l'adresse `?demo=new` (premier lancement), `?demo=empty` (aucun compte), `?demo=readonly` (lecture seule), `?demo=error` (erreur de chargement) ou `?demo=slow` (chargement de 2 secondes). Les écrans : `#/bilan`, `#/budget`, `#/objectifs`, `#/conseils`, `#/reglages`.
+- États à vérifier dans le navigateur : ajouter à l'adresse `?demo=new` (premier lancement), `?demo=empty` (personnes seulement : ni compte ni budget), `?demo=readonly` (lecture seule), `?demo=error` (erreur de chargement) ou `?demo=slow` (chargement de 2 secondes). Les écrans : `#/bilan`, `#/budget`, `#/objectifs`, `#/conseils`, `#/reglages`.
 - `npm run check` : types + tests + build. À lancer après chaque changement de code.
 - `npm test`, `npm run typecheck`, `npm run build` séparément si besoin.
 - `npm run build:artifact` : build puis page au format Claude dans `dist-artifact/` (recréé à chaque fois). Contrôle local : `npm run preview -- --outDir dist-artifact`, puis ouvrir `/local-check.html` (la page dans le squelette ajouté par Claude). Hors de Claude, cette version affiche « Cette page doit être ouverte depuis claude.ai… » : c'est normal. Pour l'essayer en local avec une fausse base (gardée dans le navigateur), ouvrir `/fake-claude.html` ; options `?access=read` (écritures refusées) et `?failWrites=unavailable` (base en panne). Après l'essai, vider la clé `fake-claude-db` du localStorage.
@@ -41,14 +41,14 @@
 - `src/app/` : cadre de l'application (onglets, adresse `#/écran`, bandeaux, contexte partagé `useApp()`).
 - `src/components/` : morceaux d'interface partagés (formulaires, icônes, choix en pastilles, états chargement / vide / erreur).
 - `src/theme/` : apparence. `themes.css` (couleurs des 4 thèmes), `appearance.ts` (lecture, enregistrement et application du choix), `AppearanceMenu.tsx` (bouton « Apparence » de la barre du haut).
-- `src/features/<écran>/` : les écrans, avec leur CSS : `dashboard/` (Synthèse), `checkin/` (Bilan du mois), `onboarding/` (premier lancement), `settings/` (Réglages : comptes, import, personnes, profil, effacement), `import/` (panneau d'import, utilisé par le premier lancement et les Réglages).
+- `src/features/<écran>/` : les écrans, avec leur CSS : `dashboard/` (Synthèse), `checkin/` (Bilan du mois), `budget/` (Budget : lignes du mois type et leur partage ; `budgetDraft.ts` lit et vérifie le formulaire), `onboarding/` (premier lancement), `settings/` (Réglages : comptes, import, personnes, profil, effacement), `import/` (panneau d'import, utilisé par le premier lancement et les Réglages).
 - `scripts/` : outils de publication (`artifact-page.ts` transforme la page, testée ; `build-artifact.mjs` l'applique au build).
 - `private/` : vraies données (exports de l'Excel…). Ignoré par Git, jamais publié.
 - `docs/DECISIONS.md` : journal des décisions. `PROGRESS.md` : avancement.
 
 ## Conventions
 - Code et noms en anglais ; commentaires, documentation et messages de commit en français.
-- Montants en euros (nombres) ; affichage avec `formatEuro` (`src/domain/money.ts`).
+- Montants en euros (nombres) ; affichage avec `formatEuro` (`src/domain/money.ts`), ou `formatEuroCents` quand les centimes comptent (budget : « 9,99 € »). Les sommes et partages du budget se calculent en centimes entiers (`src/domain/budget.ts`).
 - Les données lues dans la base sont du texte non fiable : affichage par React uniquement, jamais `dangerouslySetInnerHTML`.
 - Écritures : toujours par `useApp().actions`, avec `useSaveAction` et `SaveStatus` pour afficher l'échec (jamais d'échec silencieux). Sans droit d'écriture (`canWrite` faux), masquer les boutons et montrer une version en lecture.
 - Formulaires : `Field` relie libellé, aide et erreur ; montants saisis lus avec `parseAmountInput` ; mois choisis avec `MonthSelect`.
@@ -77,3 +77,6 @@
 - Écritures en série (import, effacement) : les réglages (`settings`) sont écrits en dernier et effacés en dernier, car leur présence fait passer de l'accueil à l'application. Écrits plus tôt, l'écran d'accueil disparaîtrait en plein import.
 - Styles utilisés par plusieurs écrans (`.progress-block`, `.table-view`, `.data-table`) : dans `src/app/app.css`, pas dans le CSS d'un écran.
 - Changer seulement l'ancre (`#/…`) ne recharge pas la page : pour vérifier que des données sont bien relues, recharger vraiment (`location.reload()`).
+- Le CSS d'un écran peut être chargé avant `app.css` : à spécificité égale, la règle d'`app.css` l'emporte (ex. `.data-table`). Dans le CSS de l'écran, doubler la classe (`.data-table.budget-table`).
+- Un fichier `.tsx` qui exporte autre chose que des composants empêche la mise à jour à chaud de Vite (la page entière se recharge) : mettre les fonctions utilitaires dans un `.ts` voisin (ex. `budgetDraft.ts`).
+- Arrêter une tâche de fond `vite preview` ne tue pas toujours le processus Node : le port reste pris (« Port 4173 is already in use »). Le retrouver avec `netstat -ano | findstr :4173`, vérifier sa ligne de commande, puis l'arrêter.

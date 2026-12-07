@@ -1,0 +1,156 @@
+/* Écran « Budget ». */
+
+.budget-hero {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.budget-hero-label {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Les montants restent dans la police du texte (voir les pièges de CLAUDE.md). */
+.budget-hero-figure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(36px, 5vw, 44px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.budget-hero-note {
+  max-width: 60ch;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Sur un petit écran, le tableau défile dans sa carte plutôt que d'élargir la page. */
+.budget-table-wrap {
+  overflow-x: auto;
+}
+
+.budget-table td {
+  white-space: nowrap;
+}
+
+/*
+ * Téléphone : texte et marges resserrés pour que les trois colonnes de montants tiennent dans la carte.
+ * Double classe : le style commun de `.data-table` (app.css) peut être chargé après ce fichier.
+ */
+@media (max-width: 480px) {
+  .data-table.budget-table {
+    font-size: 13px;
+  }
+
+  .data-table.budget-table th,
+  .data-table.budget-table td {
+    padding-inline: 3px;
+  }
+
+  .data-table.budget-table :is(th, td):first-child {
+    padding-left: 0;
+  }
+}
+
+.budget-table .is-total th,
+.budget-table .is-total td {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.budget-notes {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.budget-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.budget-note .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.budget-section .card-title:focus-visible,
+.budget-item .form-title:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.budget-groups {
+  display: grid;
+  gap: 18px;
+}
+
+.budget-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Nom et montant sur la première ligne ; le détail du partage dessous, sur toute la largeur. */
+.budget-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.budget-item:last-child {
+  border-bottom: 0;
+}
+
+.budget-item.is-editing {
+  display: block;
+  margin: 8px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.budget-item-name {
+  min-width: 0;
+  font-weight: 500;
+}
+
+.budget-item-meta {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.budget-item-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.budget-item-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.budget-split-options {
+  display: grid;
+  gap: 10px;
+}

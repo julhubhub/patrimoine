@@ -41,7 +41,7 @@ describe('createDemoStore', () => {
     if (empty.status !== 'ready' || fresh.status !== 'ready') {
       throw new Error('données attendues');
     }
-    expect(decodeAppData(empty.raw).data).toMatchObject({ accounts: [], months: [] });
+    expect(decodeAppData(empty.raw).data).toMatchObject({ accounts: [], months: [], budget: [] });
     expect(decodeAppData(empty.raw).data.settings).not.toBeNull();
     expect(decodeAppData(fresh.raw).data.settings).toBeNull();
   });

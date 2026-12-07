@@ -3,6 +3,7 @@ import {
   formatAmountInput,
   formatCompactEuro,
   formatEuro,
+  formatEuroCents,
   formatShare,
   formatSignedEuro,
   formatSignedPercent,
@@ -12,6 +13,24 @@ import {
 // Intl.NumberFormat en français utilise des espaces insécables (U+202F, U+00A0)
 // et parfois le vrai signe moins (U+2212) : on les normalise pour des attentes lisibles.
 const normalize = (text: string) => text.replace(/[  ]/g, ' ').replace(/−/g, '-');
+
+describe('formatEuroCents', () => {
+  it('affiche les centimes seulement quand le montant n’est pas rond', () => {
+    expect(normalize(formatEuroCents(9.99))).toBe('9,99 €');
+    expect(normalize(formatEuroCents(42.5))).toBe('42,50 €');
+    expect(normalize(formatEuroCents(1250))).toBe('1 250 €');
+  });
+
+  it('arrondit au centime et garde le signe moins', () => {
+    expect(normalize(formatEuroCents(1002.6000000000001))).toBe('1 002,60 €');
+    expect(normalize(formatEuroCents(-120.5))).toBe('-120,50 €');
+    expect(normalize(formatEuroCents(-0.001))).toBe('0 €');
+  });
+
+  it('refuse une valeur qui n’est pas un nombre fini', () => {
+    expect(() => formatEuroCents(Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
+});
 
 describe('formatEuro', () => {
   it('formate un montant à la française, arrondi à l’euro', () => {

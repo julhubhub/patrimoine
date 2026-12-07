@@ -8,6 +8,14 @@ const euroFormatter = new Intl.NumberFormat('fr-FR', {
   signDisplay: 'negative',
 });
 
+const euroCentsFormatter = new Intl.NumberFormat('fr-FR', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  signDisplay: 'negative',
+});
+
 // « exceptZero » : un signe + ou - devant toute valeur non nulle, pour afficher une variation.
 const signedEuroFormatter = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
@@ -44,6 +52,16 @@ function assertFinite(value: number, what: string): void {
 export function formatEuro(amount: number): string {
   assertFinite(amount, 'Montant');
   return euroFormatter.format(amount);
+}
+
+/**
+ * Formate un montant au centime près, sans centimes s'il est rond (ex. « 9,99 € », « 1 250 € »).
+ * Pour le budget, où les parts de chacun doivent retomber exactement sur le total.
+ */
+export function formatEuroCents(amount: number): string {
+  assertFinite(amount, 'Montant');
+  const cents = Math.round(amount * 100);
+  return cents % 100 === 0 ? euroFormatter.format(cents / 100) : euroCentsFormatter.format(cents / 100);
 }
 
 /** Formate une variation en euros avec son signe (ex. « +1 234 € », « -850 € », « 0 € »). */

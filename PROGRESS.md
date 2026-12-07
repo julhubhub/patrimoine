@@ -3,17 +3,18 @@
 _Dernière mise à jour : 2026-12-07_
 
 ## Où on en est
-Les étapes 5b, 5c et 4 sont terminées :
+Les étapes 5b, 5c, 4 et 6 sont terminées :
 - l'application lit et écrit ses vraies données dans la base de la page ;
 - le bilan du mois fonctionne ;
-- l'historique Excel s'importe directement dans la page.
+- l'historique Excel s'importe directement dans la page ;
+- le budget modulaire fonctionne, avec le partage de chaque ligne commune.
 
 Elle n'est pas encore en ligne, ce sera l'étape 5f.
 
 Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 1. 5c, le bilan du mois ✓ ;
 2. 4, l'import de l'Excel ✓ ;
-3. 6, le budget ;
+3. 6, le budget ✓ ;
 4. 5d, les conseils calculés ;
 5. 7, les objectifs ;
 6. 5e, l'analyse de Claude ;
@@ -25,13 +26,13 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 2 | Préparation du projet | Terminée |
 | 3 | Tableau de bord façon Finary | Terminée |
 | 4 | Import de l'historique Excel | Terminée. L'import du vrai fichier se fera dans la page, après la mise en ligne. |
-| 5 | Bilan mensuel et conseils | 5a thèmes ✓ · 5b vraies données ✓ · 5c bilan du mois ✓ · 5d conseils calculés · 5e analyse de Claude · 5f mise en ligne sur la page Vkrg4mhqu8Ei41Sqoymbrn |
-| 6 | Budget modulaire | **Prochaine.** L'onglet existe et affiche « Bientôt ici ». |
+| 5 | Bilan mensuel et conseils | 5a thèmes ✓ · 5b vraies données ✓ · 5c bilan du mois ✓ · 5d conseils calculés (**prochaine**) · 5e analyse de Claude · 5f mise en ligne sur la page Vkrg4mhqu8Ei41Sqoymbrn |
+| 6 | Budget modulaire | Terminée |
 | 7 | Objectifs et projections | À faire. L'onglet existe. |
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 196 tests sur 196, build OK.
+- `npm run check` : types OK, 235 tests sur 235, build OK.
 
 **Données**
 - Six collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses.
@@ -41,31 +42,20 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 **Écrans**
 - Onglets : Synthèse, Bilan, Budget, Objectifs, Conseils. Sur téléphone, ils forment une barre en bas de l'écran.
 - Premier lancement : saisie des prénoms, ou import de l'Excel.
-- Bilan du mois :
-  - le mois proposé est le mois précédent jusqu'au 24, puis le mois en cours ;
-  - les comptes et livrets sont pré-remplis ; les placements sont à saisir, et leur versement prévu s'ajoute alors tout seul ;
-  - le résultat du mois se met à jour pendant la saisie : variation, argent mis de côté, effet des marchés ;
-  - un rappel « Bilan à faire » s'affiche sur la Synthèse.
-- Import de l'Excel (premier lancement et Réglages) :
-  - le fichier est lu dans le navigateur ; seuls les comptes et les soldes sont écrits, dans la base de la page ;
-  - un aperçu précède l'écriture : personnes, comptes avec leur type (modifiable) et leur date de déblocage, premier et dernier total, total de chaque mois, remarques (cases vides, colonnes ignorées) ;
-  - réimporter le même fichier ne crée aucun doublon ; un import interrompu se termine en le relançant.
-- Réglages :
-  - les comptes de chaque personne : établissement, versement prévu, date de déblocage, actions de l'employeur, clôture ;
-  - l'import de l'Excel ;
-  - les personnes ;
-  - le profil pour les conseils ;
-  - « Effacer toutes les données », à confirmer en écrivant EFFACER.
+- Bilan du mois : mois proposé selon la règle du 25, comptes pré-remplis, placements à saisir, résultat en direct (variation, argent mis de côté, effet des marchés), rappel sur la Synthèse.
+- Import de l'Excel (premier lancement et Réglages) : lecture dans le navigateur, aperçu avant toute écriture, aucun doublon en cas de réimport.
+- Budget :
+  - un mois type en trois cartes : revenus, dépenses, épargne prévue ; chaque ligne est ajoutée, modifiée ou supprimée sur place, avec des noms proposés (loyer, énergie, Internet, assurance habitation, mutuelle, abonnements, voiture…) ;
+  - chaque ligne revient à une personne ou est commune ; une ligne commune se partage au prorata des revenus, moitié-moitié ou en parts choisies, et affiche la part de chacun au centime près ;
+  - résumé en haut : reste libre du foyer, puis un tableau par personne et pour le foyer (revenus, dépenses communes et personnelles, épargne prévue, reste libre, taux d'épargne) ;
+  - sans revenu saisi : pas de faux dépassement, une invitation à saisir les revenus, et le prorata devient un partage à parts égales, signalé.
+- Réglages : comptes, import, personnes, profil pour les conseils, « Effacer toutes les données » (à confirmer en écrivant EFFACER).
 
-**Vérifié**
-- Vrai fichier Excel, lu en local par un script, sans rien enregistrer : personnes, comptes, mois, types et date de blocage reconnus ; les totaux du premier et du dernier mois correspondent à l'Excel.
-- Navigateur, avec un fichier fictif (2026-12-07) :
-  - premier lancement sur téléphone : aperçu, fichier invalide refusé avec un message, import puis Synthèse ;
-  - Réglages : réimport sans doublon, effacement (mauvais mot refusé, puis retour à l'accueil) ;
-  - démo sur ordinateur : comptes déjà présents reconnus, changement de personne qui recalcule l'aperçu ;
-  - lecture seule : ni import ni effacement ;
-  - vraie version avec une fausse base Claude : base en panne (message clair, ce qui est écrit est gardé), puis import réussi et données relues après un vrai rechargement.
-- Étapes précédentes (2026-12-06 et 07) : démo sur téléphone et ordinateur dans tous les états, vraie version avec la fausse base (premier lancement, rechargement, écriture refusée), bilan du mois (variation en direct, montant illisible, versement manquant, lecture seule, nouveau foyer).
+**Vérifié dans le navigateur (budget, 2026-12-07)**
+- Démo sur ordinateur et sur téléphone : chiffres du résumé recalculés à la main, aucun défilement horizontal de la page.
+- Parcours : modifier une part (60 → 70 %), formulaire vide refusé avec un message par champ, ajout avec la touche Entrée, suppression avec confirmation (« Garder la ligne » ramène le clavier sur « Supprimer »), lecture seule sans aucun bouton, budget vide puis première dépense sans revenu (« — » au lieu d'un faux dépassement).
+- Vraie version avec une fausse base Claude : ligne enregistrée puis relue après un vrai rechargement ; base en panne : message clair, saisie gardée.
+- Étapes précédentes : premier lancement, rechargement, écriture refusée, bilan du mois, import (fichier fictif ; vrai fichier lu en local sans rien enregistrer).
 - Le couple fictif ne figure pas dans la vraie version (contrôlé dans le fichier construit).
 
 **Autres acquis**
@@ -78,13 +68,12 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 ## Problèmes connus et points ouverts
 - La vraie version n'a pas encore été essayée dans le vrai visualiseur Claude, impossible depuis la session. Ce sera fait à la mise en ligne (5f).
 - Elea ne peut pas encore écrire : il faut lui envoyer une invitation « Éditeur ».
-- La démonstration publiée ne montre pas encore les étapes 5b, 5c et 4. Elle sera republiée avec les étapes suivantes.
-- Import, hypothèses à confirmer par Julien :
-  - la dernière colonne de l'Excel (« Capital décembre 2026 ») est lue comme le solde de fin novembre, car décembre n'est pas terminé. Le choix se change dans l'aperçu ;
-  - la caution, sans titulaire, est partagée en deux moitiés.
-- Import, confort : sur téléphone, l'aperçu est long (un choix « Type » par compte). Piste : replier les comptes dont le type est sûr. Le format du champ « Bloqué jusqu'au » suit la langue du navigateur.
-- Le fichier JavaScript pèse 722 kB (214 kB compressé), et Vite avertit au-delà de 500 kB. C'est acceptable pour un usage à deux.
+- La démonstration publiée ne montre pas encore les étapes 5b, 5c, 4 et 6. Elle sera republiée à la mise en ligne.
+- Import, hypothèses à confirmer par Julien : la dernière colonne de l'Excel (« Capital décembre 2026 ») est lue comme le solde de fin novembre (modifiable dans l'aperçu) ; la caution, sans titulaire, est partagée en deux moitiés.
+- Import, confort : sur téléphone, l'aperçu est long (un choix « Type » par compte).
+- Budget, à confirmer par Julien : « parts choisies » fixe la part de la première personne des Réglages ; le prorata se calcule sur tous les revenus personnels saisis (primes comprises) ; le virement mensuel entre vous n'est pas calculé (il faudrait savoir qui paie chaque ligne).
+- Le fichier JavaScript pèse 737 kB (218 kB compressé), et Vite avertit au-delà de 500 kB. C'est acceptable pour un usage à deux.
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Étape 6, le budget modulaire : des lignes de revenus, de charges et d'enveloppes, chacune avec sa règle de partage (moitié-moitié, au prorata des revenus ou une seule personne).
+Étape 5d, les conseils calculés : des règles simples et testées (épargne de précaution comparée aux dépenses du budget, taux d'épargne, place des actions de l'employeur, argent bloqué, absence de PEA), affichées dans l'onglet Conseils avec leur explication.

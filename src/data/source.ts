@@ -9,7 +9,8 @@ import type { DocStore } from './store';
 
 /**
  * Variantes de démonstration, choisies avec « ?demo=… » dans l'adresse, pour essayer chaque état :
- * normal, empty (aucun compte), new (premier lancement), error, slow (2 s), readonly (lecture seule).
+ * normal, empty (personnes seulement : ni compte ni budget), new (premier lancement), error, slow (2 s),
+ * readonly (lecture seule).
  */
 export type DemoVariant = 'normal' | 'empty' | 'new' | 'error' | 'slow' | 'readonly';
 
@@ -25,7 +26,7 @@ function demoRaw(variant: DemoVariant): RawData {
     return emptyRaw();
   }
   if (variant === 'empty') {
-    return encodeAppData({ ...demoData, accounts: [], months: [], goals: [], analyses: [] });
+    return encodeAppData({ ...demoData, accounts: [], months: [], budget: [], goals: [], analyses: [] });
   }
   return encodeAppData(demoData);
 }
