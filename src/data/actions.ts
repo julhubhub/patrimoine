@@ -42,9 +42,37 @@ export interface Actions {
   writeAll(writes: readonly PendingWrite[], onProgress?: (done: number, total: number) => void): Promise<void>;
 }
 
-/** Les suppressions qui vident toute la base. */
+/**
+ * Les suppressions qui vident toute la base. Les réglages partent en dernier : tant qu'ils existent, l'écran
+ * reste affiché et montre l'avancement ; leur disparition ramène au premier lancement.
+ */
 export function eraseAllWrites(raw: RawData): PendingWrite[] {
-  return COLLECTIONS.flatMap((collection) => [...raw[collection].keys()].map((id) => ({ collection, id, body: null })));
+  return [...COLLECTIONS]
+    .reverse()
+    .flatMap((collection) => [...raw[collection].keys()].map((id) => ({ collection, id, body: null })));
+}
+
+/** Ce qu'un import enregistre (voir src/import/plan.ts). */
+export interface ImportContent {
+  settings: HouseholdSettings | null;
+  accounts: readonly Account[];
+  months: readonly MonthRecord[];
+}
+
+/**
+ * Les écritures d'un import : les comptes, puis les bilans qui les citent, puis les réglages (nouvelles personnes).
+ * Les réglages en dernier : au premier lancement, leur arrivée fait passer au tableau de bord, qui ne doit
+ * s'afficher qu'une fois tout enregistré. Si l'import s'arrête en route, le relancer complète ce qui manque :
+ * les identifiants des personnes et des comptes importés sont les mêmes d'un import à l'autre.
+ */
+export function importWrites(content: ImportContent): PendingWrite[] {
+  const settings: PendingWrite[] =
+    content.settings === null ? [] : [{ collection: 'settings', id: SETTINGS_ID, body: encodeSettings(content.settings) }];
+  return [
+    ...content.accounts.map((account): PendingWrite => ({ collection: 'accounts', id: account.id, body: encodeAccount(account) })),
+    ...content.months.map((record): PendingWrite => ({ collection: 'months', id: record.month, body: encodeMonth(record) })),
+    ...settings,
+  ];
 }
 
 export function createActions(store: DocStore): Actions {

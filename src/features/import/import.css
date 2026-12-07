@@ -1,0 +1,162 @@
+/* Import de l'historique Excel (premier lancement et Réglages). */
+
+.import {
+  display: grid;
+  gap: 14px;
+}
+
+.import-file {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+/* Le vrai champ « fichier » est masqué visuellement : le bouton est son libellé, et montre le focus clavier. */
+.file-button {
+  cursor: pointer;
+}
+
+.file-button:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.import-preview {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.import-preview > .form-title:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.import-fields {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.import-choice {
+  display: grid;
+  gap: 10px;
+}
+
+.import-accounts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.import-account:last-child {
+  border-bottom: 0;
+}
+
+.import-account-name {
+  font-weight: 500;
+}
+
+.import-account-meta {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.import-account-balance {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  text-align: right;
+}
+
+.import-account-fields,
+.import-account-known {
+  grid-column: 1 / -1;
+}
+
+.import-account-fields {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.import-account-known {
+  font-size: 13.5px;
+}
+
+/* Sur grand écran, des listes de choix à leur largeur utile plutôt que sur toute la carte. */
+@media (min-width: 600px) {
+  .import-account-fields {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 280px));
+  }
+}
+
+.import-totals {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.import-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+}
+
+.import-total dd {
+  margin: 0;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.import-notes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.import-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.import-note .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.import-note.is-strong .icon {
+  color: var(--ink);
+}
+
+.import-done {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.import-done .save-ok:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

@@ -44,7 +44,8 @@ export function App({ initialAppearance }: { initialAppearance: Appearance }) {
   }, [state, decoded, sample, today]);
 
   const isSetUp = context !== null && context.data.settings !== null;
-  useFocusOnNavigation(route.page);
+  // L'écran affiché : rien pendant le chargement, l'accueil tant que le foyer n'existe pas, sinon l'écran demandé.
+  useFocusOnNavigation(context === null ? null : isSetUp ? route.page : 'bienvenue');
 
   return (
     <>
@@ -117,15 +118,23 @@ function useSample(): ClaudeSample | null {
   return sample;
 }
 
-/** Après un changement d'écran : retour en haut, et le titre du nouvel écran reçoit le focus (lecteurs d'écran). */
-function useFocusOnNavigation(page: string) {
-  const first = useRef(true);
+/**
+ * Après un changement d'écran : retour en haut, et le titre du nouvel écran reçoit le focus (lecteurs d'écran).
+ * Vaut aussi pour le passage de l'accueil au tableau de bord (fin d'un import) et l'inverse (tout effacer).
+ * Le premier écran affiché après le chargement ne déplace rien.
+ */
+function useFocusOnNavigation(screen: string | null) {
+  const previous = useRef<string | null>(null);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
+    if (screen === null) {
+      return;
+    }
+    const before = previous.current;
+    previous.current = screen;
+    if (before === null || before === screen) {
       return;
     }
     window.scrollTo(0, 0);
     document.getElementById('page-title')?.focus();
-  }, [page]);
+  }, [screen]);
 }

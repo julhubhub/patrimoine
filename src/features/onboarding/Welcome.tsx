@@ -1,14 +1,19 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useApp } from '../../app/AppContext';
 import { routeHref } from '../../app/routes';
 import { Field, SaveStatus, useSaveAction } from '../../components/forms';
 import { TEXT_LIMITS } from '../../data/codec';
 import { newId } from '../../data/ids';
 import { DEFAULT_PROFILE, type Person } from '../../domain/types';
+import { ImportPanel } from '../import/ImportPanel';
 
-/** Premier lancement : les prénoms du foyer. Les comptes s'ajoutent ensuite (Réglages, ou import de l'Excel). */
+/**
+ * Premier lancement : les prénoms du foyer, puis les comptes (Réglages) ; ou bien l'import du fichier Excel,
+ * qui crée d'un coup les personnes, les comptes et l'historique.
+ */
 export function Welcome() {
   const { canWrite } = useApp();
+  const importTitleId = useId();
   return (
     <div className="welcome">
       <section className="card">
@@ -28,6 +33,22 @@ export function Welcome() {
           </p>
         )}
       </section>
+      {canWrite && (
+        <section className="card" aria-labelledby={importTitleId}>
+          <h2 id={importTitleId} className="card-title">
+            Vous avez déjà un fichier Excel ?
+          </h2>
+          <p>
+            Choisissez-le : les personnes, les comptes et tout l’historique des soldes sont repris d’un coup. Vous
+            vérifiez l’aperçu avant d’importer.
+          </p>
+          <ImportPanel
+            onImported={() => {
+              window.location.hash = routeHref('synthese');
+            }}
+          />
+        </section>
+      )}
     </div>
   );
 }

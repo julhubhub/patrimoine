@@ -30,16 +30,18 @@
 - `npm run check` : types + tests + build. À lancer après chaque changement de code.
 - `npm test`, `npm run typecheck`, `npm run build` séparément si besoin.
 - `npm run build:artifact` : build puis page au format Claude dans `dist-artifact/` (recréé à chaque fois). Contrôle local : `npm run preview -- --outDir dist-artifact`, puis ouvrir `/local-check.html` (la page dans le squelette ajouté par Claude). Hors de Claude, cette version affiche « Cette page doit être ouverte depuis claude.ai… » : c'est normal. Pour l'essayer en local avec une fausse base (gardée dans le navigateur), ouvrir `/fake-claude.html` ; options `?access=read` (écritures refusées) et `?failWrites=unavailable` (base en panne). Après l'essai, vider la clé `fake-claude-db` du localStorage.
+- Essayer l'import dans un navigateur piloté : remplir le champ fichier avec un `DataTransfer`, puis envoyer l'événement `change` (`bubbles: true`). Fichier fictif uniquement.
 - `npm run build:demo` / `npm run build:artifact:demo` : la même chose avec le couple fictif (`dist-demo/`, `dist-artifact-demo/`).
 - Ajouter une dépendance (après accord) : `npm install <paquet> --before=<date d'il y a 2 semaines>`, pour écarter les versions publiées trop récemment.
 
 ## Structure
 - `src/domain/` : calculs et règles métier, en fonctions pures, chacune testée dans un fichier `*.test.ts` voisin.
 - `src/data/` : accès aux données. `source.ts` choisit la source (base de la page dans la version publiée, couple fictif ailleurs) ; `claudeStore.ts` lit et écrit la base de la page, `memoryStore.ts` la remplace en démonstration ; `codec.ts` vérifie chaque document lu ; `actions.ts` regroupe toutes les écritures ; `demoData.ts` décrit le couple fictif Alex et Sam.
+- `src/import/` : import de l'historique Excel, en fonctions pures testées. `zip.ts` et `xlsx.ts` lisent le fichier sans bibliothèque ; `history.ts` repère la feuille d'historique, ses colonnes de mois et ses comptes ; `plan.ts` prépare l'aperçu et les écritures. `testing.ts` fabrique de petits classeurs pour les tests.
 - `src/app/` : cadre de l'application (onglets, adresse `#/écran`, bandeaux, contexte partagé `useApp()`).
 - `src/components/` : morceaux d'interface partagés (formulaires, icônes, choix en pastilles, états chargement / vide / erreur).
 - `src/theme/` : apparence. `themes.css` (couleurs des 4 thèmes), `appearance.ts` (lecture, enregistrement et application du choix), `AppearanceMenu.tsx` (bouton « Apparence » de la barre du haut).
-- `src/features/<écran>/` : les écrans, avec leur CSS : `dashboard/` (Synthèse), `checkin/` (Bilan du mois), `onboarding/` (premier lancement), `settings/` (Réglages : comptes, personnes, profil).
+- `src/features/<écran>/` : les écrans, avec leur CSS : `dashboard/` (Synthèse), `checkin/` (Bilan du mois), `onboarding/` (premier lancement), `settings/` (Réglages : comptes, import, personnes, profil, effacement), `import/` (panneau d'import, utilisé par le premier lancement et les Réglages).
 - `scripts/` : outils de publication (`artifact-page.ts` transforme la page, testée ; `build-artifact.mjs` l'applique au build).
 - `private/` : vraies données (exports de l'Excel…). Ignoré par Git, jamais publié.
 - `docs/DECISIONS.md` : journal des décisions. `PROGRESS.md` : avancement.
@@ -72,3 +74,6 @@
 - Les annotations `/* @__PURE__ */` de `demoData.ts` retirent le couple fictif de la version publiée : les garder sur tout nouvel appel en haut de ce fichier (contrôle : « Banque Bleue » absent de `dist/assets/*.js`).
 - `<input type="month">` n'existe pas partout (Firefox, Safari sur ordinateur) : utiliser `MonthSelect`.
 - La police Outfit (titres) dessine l'espace des milliers (U+202F) presque sans largeur (« 51351 € ») : les montants restent dans la police du texte (Inter).
+- Écritures en série (import, effacement) : les réglages (`settings`) sont écrits en dernier et effacés en dernier, car leur présence fait passer de l'accueil à l'application. Écrits plus tôt, l'écran d'accueil disparaîtrait en plein import.
+- Styles utilisés par plusieurs écrans (`.progress-block`, `.table-view`, `.data-table`) : dans `src/app/app.css`, pas dans le CSS d'un écran.
+- Changer seulement l'ancre (`#/…`) ne recharge pas la page : pour vérifier que des données sont bien relues, recharger vraiment (`location.reload()`).

@@ -3,7 +3,9 @@ import { useApp } from '../../app/AppContext';
 import { Icon } from '../../components/Icon';
 import { Field, PageHead, SaveStatus, useSaveAction } from '../../components/forms';
 import { SegmentedControl } from '../../components/SegmentedControl';
+import { eraseAllWrites } from '../../data/actions';
 import { TEXT_LIMITS } from '../../data/codec';
+import { writeErrorMessage } from '../../data/store';
 import { formatEuro } from '../../domain/money';
 import { formatMonthLong, monthOf } from '../../domain/month';
 import { isClosedAt } from '../../domain/networth';
@@ -16,12 +18,13 @@ import {
   type Person,
   type RiskProfile,
 } from '../../domain/types';
+import { ImportPanel } from '../import/ImportPanel';
 import { AccountForm } from './AccountForm';
 import './settings.css';
 
-/** Écran « Réglages » : les personnes, les comptes suivis et le profil utilisé par les conseils. */
+/** Écran « Réglages » : les comptes suivis, l'import de l'Excel, les personnes, le profil, l'effacement. */
 export function SettingsPage() {
-  const { data } = useApp();
+  const { data, canWrite } = useApp();
   const settings = data.settings;
   if (settings === null) {
     return null;
@@ -30,9 +33,130 @@ export function SettingsPage() {
     <div className="stack">
       <PageHead title="Réglages" intro="Les comptes suivis, les personnes et votre profil pour les conseils." />
       <AccountsSection />
+      {canWrite && <ImportSection />}
       <PeopleSection settings={settings} />
       <ProfileSection settings={settings} />
+      {canWrite && <EraseSection />}
     </div>
+  );
+}
+
+// ——— Import de l'Excel ———
+
+function ImportSection() {
+  const titleId = useId();
+  return (
+    <section className="card" aria-labelledby={titleId}>
+      <div className="card-head">
+        <h2 id={titleId} className="card-title">
+          Importer l’historique Excel
+        </h2>
+      </div>
+      <div className="card-stack">
+        <p>
+          Reprend les soldes de chaque mois depuis votre classeur. Un compte déjà présent est complété, pas dupliqué :
+          réimporter le même fichier ne change rien.
+        </p>
+        <ImportPanel />
+      </div>
+    </section>
+  );
+}
+
+// ——— Effacer toutes les données ———
+
+const ERASE_WORD = 'EFFACER';
+
+function EraseSection() {
+  const { actions, raw } = useApp();
+  const titleId = useId();
+  const [open, setOpen] = useState(false);
+  const [word, setWord] = useState('');
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [error, setError] = useState<string | undefined>();
+  const confirmed = word.trim().toUpperCase() === ERASE_WORD;
+
+  async function erase(event: FormEvent) {
+    event.preventDefault();
+    if (!confirmed) {
+      setError(`Écrivez ${ERASE_WORD} pour confirmer.`);
+      return;
+    }
+    const writes = eraseAllWrites(raw);
+    setError(undefined);
+    setProgress({ done: 0, total: writes.length });
+    try {
+      // Les réglages sont effacés en dernier : l'écran de premier lancement s'affiche alors de lui-même.
+      await actions.writeAll(writes, (done, total) => setProgress({ done, total }));
+    } catch (failure) {
+      setProgress(null);
+      setError(writeErrorMessage(failure));
+    }
+  }
+
+  return (
+    <section className="card" aria-labelledby={titleId}>
+      <div className="card-head">
+        <h2 id={titleId} className="card-title">
+          Effacer toutes les données
+        </h2>
+      </div>
+      <p>
+        Pour repartir de zéro, par exemple avant de réimporter le fichier Excel. Tout disparaît pour vous deux :
+        personnes, comptes, bilans, budget, objectifs et analyses.
+      </p>
+      {open ? (
+        <form className="form erase-confirm" onSubmit={erase} noValidate>
+          <p>
+            <strong>C’est définitif :</strong> rien ne pourra être récupéré.
+          </p>
+          <Field label={`Pour confirmer, écrivez ${ERASE_WORD}`} error={error}>
+            {(control) => (
+              <input
+                {...control}
+                className="input input-narrow"
+                value={word}
+                autoComplete="off"
+                // Le champ vient d'apparaître après un clic sur « Effacer toutes les données… » : le curseur y va.
+                autoFocus
+                disabled={progress !== null}
+                onChange={(event) => setWord(event.target.value)}
+              />
+            )}
+          </Field>
+          {progress === null ? (
+            <div className="form-actions">
+              <button type="submit" className="btn btn-danger">
+                <Icon name="trash" size={18} />
+                Effacer définitivement
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  setOpen(false);
+                  setWord('');
+                  setError(undefined);
+                }}
+              >
+                Annuler
+              </button>
+            </div>
+          ) : (
+            <div className="progress-block">
+              <p role="status">Effacement en cours… Gardez la page ouverte.</p>
+              <progress max={progress.total} value={progress.done} aria-label="Avancement de l’effacement" />
+            </div>
+          )}
+        </form>
+      ) : (
+        <div className="card-actions">
+          <button type="button" className="btn btn-danger" onClick={() => setOpen(true)}>
+            Effacer toutes les données…
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
 

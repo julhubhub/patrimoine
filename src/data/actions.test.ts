@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeAppData, emptyRaw, encodeAppData } from './codec';
-import { createActions, eraseAllWrites } from './actions';
+import { createActions, eraseAllWrites, importWrites } from './actions';
 import { demoData } from './demoData';
 import { createMemoryStore } from './memoryStore';
 
@@ -42,11 +42,26 @@ describe('createActions', () => {
     const { actions, read } = await openStore(encodeAppData(demoData));
     const state = encodeAppData(demoData);
     const writes = eraseAllWrites(state);
+    expect(writes.at(-1)?.collection).toBe('settings');
     const progress: string[] = [];
     await actions.writeAll(writes, (done, total) => progress.push(`${done}/${total}`));
     expect(progress[0]).toBe(`0/${writes.length}`);
     expect(progress.at(-1)).toBe(`${writes.length}/${writes.length}`);
     expect(read()).toEqual(decodeAppData(emptyRaw()).data);
+  });
+
+  it('enregistre un import : comptes, puis bilans, puis réglages', async () => {
+    const { actions, read } = await openStore();
+    const content = { settings: demoData.settings, accounts: demoData.accounts, months: demoData.months };
+    const writes = importWrites(content);
+    expect(writes.map((write) => write.collection)).toEqual([
+      ...demoData.accounts.map(() => 'accounts'),
+      ...demoData.months.map(() => 'months'),
+      'settings',
+    ]);
+    await actions.writeAll(writes);
+    expect(read()).toMatchObject(content);
+    expect(importWrites({ settings: null, accounts: [], months: [] })).toEqual([]);
   });
 
   it('s’arrête à la première écriture refusée', async () => {
