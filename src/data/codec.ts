@@ -40,8 +40,8 @@ export const TEXT_LIMITS = { name: 80, label: 80, notes: 1000 } as const;
 
 const ID_PATTERN = /^[A-Za-z0-9_\-.~:@+]{1,100}$/;
 const DATE_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-// Au-delà, un montant est forcément une erreur de saisie ou un document abîmé.
-const MAX_AMOUNT = 1e10;
+/** Au-delà, un montant est forcément une erreur de saisie ou un document abîmé (il serait ignoré à la lecture). */
+export const MAX_AMOUNT = 1e10;
 
 export function emptyRaw(): RawData {
   return {

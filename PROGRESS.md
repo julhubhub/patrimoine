@@ -3,12 +3,13 @@
 _Dernière mise à jour : 2026-12-07_
 
 ## Où on en est
-Les étapes 5b, 5c, 4, 6 et 5d sont terminées :
+Les étapes 5b, 5c, 4, 6, 5d et 7 sont terminées :
 - l'application lit et écrit ses vraies données dans la base de la page ;
 - le bilan du mois fonctionne ;
 - l'historique Excel s'importe directement dans la page ;
 - le budget modulaire fonctionne, avec le partage de chaque ligne commune ;
-- l'onglet Conseils donne des conseils calculés en direct, rappelés sur la Synthèse quand il y a quelque chose à faire.
+- l'onglet Conseils donne des conseils calculés en direct, rappelés sur la Synthèse quand il y a quelque chose à faire ;
+- l'onglet Objectifs suit chaque projet avec sa projection en direct, et les conseils en tiennent compte.
 
 Elle n'est pas encore en ligne, ce sera l'étape 5f.
 
@@ -17,7 +18,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 2. 4, l'import de l'Excel ✓ ;
 3. 6, le budget ✓ ;
 4. 5d, les conseils calculés ✓ ;
-5. 7, les objectifs ;
+5. 7, les objectifs ✓ ;
 6. 5e, l'analyse de Claude ;
 7. 5f, la mise en ligne.
 
@@ -29,11 +30,11 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 4 | Import de l'historique Excel | Terminée. L'import du vrai fichier se fera dans la page, après la mise en ligne. |
 | 5 | Bilan mensuel et conseils | 5a thèmes ✓ · 5b vraies données ✓ · 5c bilan du mois ✓ · 5d conseils calculés ✓ · 5e analyse de Claude · 5f mise en ligne sur la page Vkrg4mhqu8Ei41Sqoymbrn |
 | 6 | Budget modulaire | Terminée |
-| 7 | Objectifs et projections | **Prochaine.** L'onglet existe et affiche « Bientôt ici ». |
+| 7 | Objectifs et projections | Terminée |
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 276 tests sur 276, build OK.
+- `npm run check` : types OK, 325 tests sur 325, build OK.
 
 **Données**
 - Six collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses.
@@ -46,24 +47,31 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Bilan du mois : mois proposé selon la règle du 25, comptes pré-remplis, placements à saisir, résultat en direct (variation, argent mis de côté, effet des marchés), rappel sur la Synthèse.
 - Import de l'Excel (premier lancement et Réglages) : lecture dans le navigateur, aperçu avant toute écriture, aucun doublon en cas de réimport.
 - Budget :
-  - un mois type en trois cartes : revenus, dépenses, épargne prévue ; chaque ligne est ajoutée, modifiée ou supprimée sur place, avec des noms proposés (loyer, énergie, Internet, assurance habitation, mutuelle, abonnements, voiture…) ;
+  - un mois type en trois cartes : revenus, dépenses, épargne prévue ; chaque ligne est ajoutée, modifiée ou supprimée sur place, avec des noms proposés ;
   - chaque ligne revient à une personne ou est commune ; une ligne commune se partage au prorata des revenus, moitié-moitié ou en parts choisies, et affiche la part de chacun au centime près ;
-  - résumé en haut : reste libre du foyer, puis un tableau par personne et pour le foyer (revenus, dépenses communes et personnelles, épargne prévue, reste libre, taux d'épargne) ;
-  - sans revenu saisi : pas de faux dépassement, une invitation à saisir les revenus, et le prorata devient un partage à parts égales, signalé.
+  - résumé en haut : reste libre du foyer, puis un tableau par personne et pour le foyer.
+- Objectifs :
+  - chaque objectif : nom, montant visé, mois visé, comptes liés, argent déjà mis de côté ailleurs, versement mensuel, rendement supposé (0 % par défaut) ;
+  - une carte par objectif : état (atteint, en bonne voie, en retard, date dépassée), avancement, montant prévu à la date, versement nécessaire pour tenir la date, courbe de projection et tableau des chiffres ;
+  - le formulaire montre la projection en direct pendant la saisie, avec un bouton « Verser X € par mois » ;
+  - vue d'ensemble : objectifs par état, et versements prévus comparés à l'épargne prévue au budget.
 - Conseils :
-  - sept règles chiffrées : épargne de précaution, taux d'épargne prévu, épargne réelle des derniers bilans, argent qui dort sur un compte courant, PEA de chacun, actions de l'employeur, cryptomonnaies ;
+  - neuf règles chiffrées : épargne de précaution, taux d'épargne prévu, épargne réelle des derniers bilans, argent qui dort sur un compte courant, PEA de chacun, actions de l'employeur, cryptomonnaies, avancement des objectifs, accord entre placement et date de chaque objectif (argent bloqué, bourse pour un projet à moins de 5 ans, uniquement des livrets pour un projet à 8 ans ou plus) ;
   - chaque conseil : un ton (« À faire », « À surveiller », « Au vert »), le constat, une piste, et un « Pourquoi ? » à déplier ;
-  - les informations qui manquent sont listées avec un lien (comptes, bilan, revenus, dépenses, années de naissance) ; les règles et leurs seuils sont expliqués en bas de page ;
+  - les informations qui manquent sont listées avec un lien ; les règles et leurs seuils sont expliqués en bas de page ;
   - les conseils « à faire » sont rappelés sur la Synthèse.
 - Réglages : comptes, import, personnes, profil pour les conseils, « Effacer toutes les données » (à confirmer en écrivant EFFACER).
 
-**Vérifié dans le navigateur (conseils, 2026-12-07)**
-- Démo sur ordinateur et sur téléphone, en clair et en sombre : 6 conseils aux chiffres cohérents avec la Synthèse et le budget, aucun défilement horizontal.
-- En direct : une dépense de 3 000 € ajoutée au budget fait passer les conseils à « Le budget dépasse vos revenus » et « Compléter l'épargne de précaution », et la Synthèse affiche « 2 conseils à faire », sans rechargement.
-- Démo vide (liste des informations à compléter), lecture seule, erreur de chargement, « Pourquoi ? » au clavier.
+**Vérifié dans le navigateur (objectifs, 2026-12-07)**
+- Démo sur ordinateur et sur téléphone (360 px, aucun défilement horizontal), en sombre et en clair : chiffres des 3 objectifs cohérents, projection recalculée à la main pour un cas avec rendement.
+- Formulaire : focus sur le titre à l'ouverture, bouton « Verser 656 € par mois » qui fait passer l'objectif en bonne voie, erreurs de saisie (nom vide, rendement à 80 %) signalées sans fermer le formulaire, ajout, modification, suppression avec confirmation, focus rendu au bon endroit.
+- Conseils en direct : un objectif « Mariage » lié à des actions bloquées jusqu'en 2029 déclenche « de l'argent encore bloqué à la date ».
+- Démo vide (page vide, puis ajout d'un objectif sans compte), lecture seule (aucun bouton), erreur de chargement.
+- Vraie version avec une fausse base Claude : objectif relu après un vrai rechargement (comptes liés et rendement compris), base en panne (message clair, rien d'écrit), écriture refusée (passage en lecture seule annoncé).
 
 **Vérifié lors des étapes précédentes**
-- Budget : chiffres recalculés à la main, ajout, modification, suppression, formulaire vide refusé, lecture seule, budget sans revenu ; vraie version avec une fausse base Claude (ligne relue après un vrai rechargement, base en panne avec un message clair).
+- Conseils : démo sur ordinateur et téléphone, en direct, démo vide, lecture seule, erreur, « Pourquoi ? » au clavier.
+- Budget : chiffres recalculés à la main, ajout, modification, suppression, lecture seule, budget sans revenu, vraie version avec une fausse base.
 - Premier lancement, rechargement, écriture refusée, bilan du mois, import (fichier fictif ; vrai fichier lu en local sans rien enregistrer).
 - Le couple fictif ne figure pas dans la vraie version (contrôlé dans le fichier construit).
 
@@ -77,13 +85,14 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 ## Problèmes connus et points ouverts
 - La vraie version n'a pas encore été essayée dans le vrai visualiseur Claude, impossible depuis la session. Ce sera fait à la mise en ligne (5f).
 - Elea ne peut pas encore écrire : il faut lui envoyer une invitation « Éditeur ».
-- La démonstration publiée ne montre pas encore les étapes 5b, 5c, 4, 6 et 5d. Elle sera republiée à la mise en ligne.
-- Conseils, à confirmer par Julien : les seuils (repères courants, pas des règles officielles) ; les objectifs ne sont pas encore pris en compte (étape 7).
+- La démonstration publiée ne montre pas encore les étapes 5b, 5c, 4, 6, 5d et 7. Elle sera republiée à la mise en ligne.
+- Conseils, à confirmer par Julien : les seuils (repères courants, pas des règles officielles), dont les 5 et 8 ans des objectifs.
+- Objectifs, à confirmer par Julien : l'objectif « Épargne de précaution » et la règle de précaution des conseils (mois de dépenses des Réglages) sont indépendants et peuvent viser des montants différents ; un compte lié à deux objectifs est seulement signalé ; les objectifs « trimestriels » se font avec une date proche (pas d'objectif qui se répète).
 - Import, hypothèses à confirmer par Julien : la dernière colonne de l'Excel (« Capital décembre 2026 ») est lue comme le solde de fin novembre (modifiable dans l'aperçu) ; la caution, sans titulaire, est partagée en deux moitiés.
 - Import, confort : sur téléphone, l'aperçu est long (un choix « Type » par compte).
-- Budget, à confirmer par Julien : « parts choisies » fixe la part de la première personne des Réglages ; le prorata se calcule sur tous les revenus personnels saisis (primes comprises) ; le virement mensuel entre vous n'est pas calculé (il faudrait savoir qui paie chaque ligne).
-- Le fichier JavaScript pèse 757 kB (225 kB compressé), et Vite avertit au-delà de 500 kB. C'est acceptable pour un usage à deux.
+- Budget, à confirmer par Julien : « parts choisies » fixe la part de la première personne des Réglages ; le prorata se calcule sur tous les revenus personnels saisis (primes comprises) ; le virement mensuel entre vous n'est pas calculé.
+- Le fichier JavaScript pèse 789 kB (234 kB compressé), et Vite avertit au-delà de 500 kB. C'est acceptable pour un usage à deux.
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Étape 7, les objectifs : des objectifs modulaires (montant, date, comptes liés, versement mensuel), avec leur projection en direct et un graphique, puis leur prise en compte dans les conseils.
+Étape 5e, l'analyse de Claude : un avis rédigé par Claude à partir des chiffres du mois, des conseils calculés et des objectifs, demandé depuis la page.

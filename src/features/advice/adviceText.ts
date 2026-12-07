@@ -10,13 +10,16 @@ import {
   type CurrentAccountFinding,
   type EmergencyFinding,
   type EmployerStockFinding,
+  type GoalHorizonFinding,
+  type GoalsFinding,
   type MissingInfo,
   type PeaFinding,
   type SavingsTrendFinding,
 } from '../../domain/advice';
 import { formatEuro, formatShare } from '../../domain/money';
-import { formatMonthLong, formatMonthName } from '../../domain/month';
-import { joinNames, ofName } from '../../domain/text';
+import { formatDuration, formatMonthLong, formatMonthName } from '../../domain/month';
+import type { GoalAccount, GoalProjection } from '../../domain/projection';
+import { joinNames, ofName, quote } from '../../domain/text';
 import { RISK_LABELS, type AnalysisTone, type Person, type Profile } from '../../domain/types';
 
 export interface AdviceLink {
@@ -53,6 +56,10 @@ export const TONE_LABELS: Record<AnalysisTone, string> = {
 
 const BUDGET_LINK: AdviceLink = { page: 'budget', label: 'Ouvrir le budget' };
 const SETTINGS_LINK: AdviceLink = { page: 'reglages', label: 'Ouvrir les Réglages' };
+const GOALS_LINK: AdviceLink = { page: 'objectifs', label: 'Ouvrir les objectifs' };
+
+const LIVRET_WHY =
+  'Un livret est sans risque et disponible, mais il rapporte peu, à peu près l’inflation : sur 10 ou 20 ans, l’argent qui y reste garde tout juste son pouvoir d’achat.';
 
 const decimalFormatter = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 
@@ -113,7 +120,7 @@ function emergencyCard(finding: EmergencyFinding, people: readonly Person[]): Ad
         ...base,
         title: 'Des livrets au-delà de la précaution',
         facts: `${fund} : ${formatEuro(finding.gap)} de plus que votre ${goal}.`,
-        why: 'Un livret est sans risque et disponible, mais il rapporte peu, à peu près l’inflation : sur 10 ou 20 ans, l’argent qui y reste garde tout juste son pouvoir d’achat.',
+        why: LIVRET_WHY,
         action: `Gardez ${formatEuro(finding.target)} sur les livrets. Le reste peut être placé pour le long terme, petit à petit : par exemple ${formatEuro(finding.suggestedMonthly ?? 0)} par mois pendant un an. Seulement l’argent dont vous n’aurez pas besoin avant 5 ans : celui d’un projet plus proche (achat immobilier, voiture, travaux…) reste sur des livrets.`,
       };
   }
@@ -193,6 +200,137 @@ function trendCard(finding: SavingsTrendFinding): AdviceCard {
     action: null,
     link: null,
   };
+}
+
+const GOALS_WHY =
+  'La projection part du dernier bilan et suppose que les versements prévus continuent, avec le rendement choisi pour chaque objectif : une hypothèse, jamais une garantie. Un retard n’a rien de grave : c’est le signal pour ajuster le versement, la date ou le montant.';
+
+function behindFacts({ goal, status, current, projected }: GoalProjection): string {
+  if (status === 'past') {
+    return `${quote(goal.name)} : ${formatEuro(current)} réunis sur ${formatEuro(goal.target)}, et la date visée (${formatMonthLong(goal.targetMonth)}) est passée.`;
+  }
+  return `${quote(goal.name)} : ${formatEuro(projected)} prévus fin ${formatMonthLong(goal.targetMonth)}, pour ${formatEuro(goal.target)} visés.`;
+}
+
+function behindAction({ goal, status, requiredMonthly, reachMonth }: GoalProjection): string {
+  const reach = reachMonth === null ? null : formatMonthLong(reachMonth);
+  if (status === 'past') {
+    return reach === null
+      ? `${quote(goal.name)} : choisissez une nouvelle date ou un autre montant.`
+      : `${quote(goal.name)} : choisissez une nouvelle date (au rythme prévu, le montant serait réuni en ${reach}).`;
+  }
+  const instead = goal.monthly > 0 ? ` au lieu de ${formatEuro(goal.monthly)}` : '';
+  const other = reach === null ? 'ou revoyez le montant visé' : `ou repoussez la date à ${reach}`;
+  return `${quote(goal.name)} : versez ${formatEuro(requiredMonthly ?? 0)} par mois${instead}, ${other}.`;
+}
+
+/** Un objectif atteint qui reçoit encore un versement : ce versement peut aller vers un autre objectif. */
+function redirectText(fine: readonly GoalProjection[]): string | null {
+  const done = fine.filter((item) => item.status === 'reached' && item.goal.monthly > 0);
+  const [first] = done;
+  if (first === undefined) {
+    return null;
+  }
+  if (done.length === 1) {
+    return `L’objectif ${quote(first.goal.name)} est déjà atteint : ses ${formatEuro(first.goal.monthly)} par mois peuvent aller vers un autre objectif.`;
+  }
+  const total = done.reduce((sum, item) => sum + item.goal.monthly, 0);
+  return `Les objectifs ${joinNames(done.map((item) => quote(item.goal.name)))} sont déjà atteints : leurs versements (${formatEuro(total)} par mois) peuvent aller vers d’autres objectifs.`;
+}
+
+function goalsCard({ tone, behind, fine }: GoalsFinding): AdviceCard {
+  const redirect = redirectText(fine);
+  const base = { key: 'goals', tone, why: GOALS_WHY, link: GOALS_LINK };
+  const [first] = behind;
+  if (first === undefined) {
+    const reached = fine.filter((item) => item.status === 'reached').length;
+    const onTrack = fine.length - reached;
+    const [only] = fine;
+    if (fine.length === 1 && only !== undefined) {
+      return {
+        ...base,
+        title: reached === 1 ? 'Objectif atteint' : 'Objectif en bonne voie',
+        facts:
+          reached === 1
+            ? `${quote(only.goal.name)} : le montant visé (${formatEuro(only.goal.target)}) est déjà réuni.`
+            : `${quote(only.goal.name)} : ${formatEuro(only.projected)} prévus fin ${formatMonthLong(only.goal.targetMonth)}, pour ${formatEuro(only.goal.target)} visés.`,
+        action: redirect,
+      };
+    }
+    const parts = [
+      ...(reached > 0 ? [`${reached} atteint${reached > 1 ? 's' : ''}`] : []),
+      ...(onTrack > 0 ? [`${onTrack} en bonne voie au rythme prévu`] : []),
+    ];
+    return {
+      ...base,
+      title: onTrack === 0 ? 'Objectifs atteints' : 'Objectifs en bonne voie',
+      facts: `${fine.length} objectifs : ${parts.join(', ')}.`,
+      action: redirect,
+    };
+  }
+  let title = behind.every((item) => item.status === 'late')
+    ? `${behind.length} objectifs en retard`
+    : `${behind.length} objectifs à revoir`;
+  if (behind.length === 1) {
+    title = first.status === 'past' ? `${quote(first.goal.name)} : date dépassée` : `${quote(first.goal.name)} en retard`;
+  }
+  return {
+    ...base,
+    title,
+    facts: behind.map(behindFacts).join(' '),
+    action: [...behind.map(behindAction), ...(redirect === null ? [] : [redirect])].join(' '),
+  };
+}
+
+/** « PEA (Sam) : 2 000 € », et la date de déblocage pour un compte bloqué. */
+function goalAccountText({ account, balance }: GoalAccount, people: readonly Person[], withLock: boolean): string {
+  const text = `${account.name} (${nameOf(people, account.ownerId)}) : ${formatEuro(balance)}`;
+  if (!withLock) {
+    return text;
+  }
+  return account.lockedUntil === undefined
+    ? `${text}, bloqués jusqu’à la retraite`
+    : `${text}, bloqués jusqu’en ${formatMonthLong(account.lockedUntil.slice(0, 7))}`;
+}
+
+function goalHorizonCard(finding: GoalHorizonFinding, people: readonly Person[]): AdviceCard {
+  const { goal } = finding.projection;
+  const name = quote(goal.name);
+  const locked = finding.issue === 'locked';
+  const list = finding.accounts.map((item) => goalAccountText(item, people, locked)).join(locked ? ' ; ' : ', ');
+  const base = { key: `goal-horizon-${goal.id}`, tone: finding.tone, link: GOALS_LINK };
+  switch (finding.issue) {
+    case 'locked':
+      return {
+        ...base,
+        title: `${name} : de l’argent encore bloqué à la date`,
+        facts: `${name} est prévu fin ${formatMonthLong(goal.targetMonth)}, mais une partie de son argent sera encore bloquée : ${list}.`,
+        why: 'L’épargne salariale et l’épargne retraite sont bloquées plusieurs années. Selon le plan, certains événements permettent de débloquer l’argent plus tôt (l’achat de la résidence principale, par exemple) : renseignez-vous auprès du gestionnaire.',
+        action: 'Si ce projet ne permet pas de débloquer l’argent, retirez ce compte de l’objectif ou repoussez la date.',
+      };
+    case 'market-short': {
+      const peaRule = finding.accounts.some((item) => item.account.type === 'pea')
+        ? ' En principe, un retrait d’un PEA avant ses 5 ans entraîne aussi sa clôture.'
+        : '';
+      return {
+        ...base,
+        title: `${name} : de la bourse pour un projet proche`,
+        facts: `${name} est prévu dans ${formatDuration(finding.horizon)}, et une partie de son argent suit la bourse : ${list}.`,
+        why: `La bourse peut perdre 30 % ou plus certaines années, et il faut souvent plusieurs années pour s’en remettre : à moins de ${formatDuration(ADVICE_THRESHOLDS.goalShortHorizon)} de la date, une baisse risque de ne pas avoir le temps de se rattraper.${peaRule}`,
+        action:
+          'Orientez les prochains versements de cet objectif vers un livret ou le fonds en euros d’une assurance-vie, et sécurisez petit à petit la part en bourse à l’approche de la date.',
+      };
+    }
+    case 'safe-long':
+      return {
+        ...base,
+        title: `${name} : un projet lointain placé sans risque`,
+        facts: `${name} est prévu dans ${formatDuration(finding.horizon)}, et son argent est placé sans risque : ${list}.`,
+        why: LIVRET_WHY,
+        // La dernière phrase évite un mauvais conseil si l'objectif est l'épargne de précaution elle-même.
+        action: `Pour la part dont vous n’aurez pas besoin avant ${formatDuration(ADVICE_THRESHOLDS.goalLongHorizon)}, un placement diversifié (un ETF « monde » dans un PEA, par exemple) a plus de chances de faire mieux sur la durée, avec des baisses passagères et sans garantie. L’épargne de précaution, elle, reste sur des livrets : elle doit rester disponible à tout moment.`,
+      };
+  }
 }
 
 function currentAccountCard(finding: CurrentAccountFinding): AdviceCard {
@@ -331,6 +469,10 @@ export function adviceCard(finding: AdviceFinding, people: readonly Person[]): A
       return budgetCard(finding);
     case 'savings-trend':
       return trendCard(finding);
+    case 'goals':
+      return goalsCard(finding);
+    case 'goal-horizon':
+      return goalHorizonCard(finding, people);
     case 'current-account':
       return currentAccountCard(finding);
     case 'pea':
@@ -375,6 +517,12 @@ export function missingCard(info: MissingInfo): MissingCard {
         text: `Indiquez l’année de naissance ${ofName(joinNames(info.people.map((person) => person.name)))} : l’horizon de placement en dépend.`,
         link: SETTINGS_LINK,
       };
+    case 'goals':
+      return {
+        key: 'goals',
+        text: 'Ajoutez vos objectifs (épargne de précaution, apport, mariage, voyage…) : les conseils suivront leur avancement et vérifieront que leurs placements vont avec leur date.',
+        link: GOALS_LINK,
+      };
   }
 }
 
@@ -385,6 +533,8 @@ export function ruleExplanations(profile: Profile): string[] {
     `Épargne de précaution : les livrets disponibles (Livret A, LDDS…), comparés à ${formatMonths(profile.emergencyMonths)} de dépenses du budget, l’objectif choisi dans les Réglages. Au-delà de ${decimalFormatter.format(ADVICE_THRESHOLDS.emergencySurplus)} fois cet objectif, le surplus peut être placé.`,
     `Budget : l’épargne prévue rapportée aux revenus ; sous ${formatShare(ADVICE_THRESHOLDS.lowSavingsRate)}, elle est jugée faible.`,
     `Épargne réelle : l’argent mis de côté sur les ${ADVICE_THRESHOLDS.trendMonths} derniers bilans (hors effet des marchés), comparé à l’épargne prévue ; conforme à partir de ${formatShare(ADVICE_THRESHOLDS.onTrack)}.`,
+    'Objectifs : la projection part du dernier bilan, puis ajoute chaque mois le versement prévu et le rendement supposé de l’objectif (une hypothèse que vous choisissez) ; un objectif est en retard si le montant prévu à sa date reste sous le montant visé.',
+    `Placements des objectifs : pas de bourse (PEA, compte-titres, cryptomonnaies, actions de l’employeur) pour un projet à moins de ${formatDuration(ADVICE_THRESHOLDS.goalShortHorizon)} ; signalé si de l’argent est encore bloqué à la date ; une piste pour viser mieux si un projet à ${formatDuration(ADVICE_THRESHOLDS.goalLongHorizon)} ou plus n’est placé que sans risque.`,
     'Compte courant : signalé au-delà d’un mois de revenus et d’un mois de dépenses de la personne.',
     'PEA : un par personne ; à ouvrir en priorité une fois l’épargne de précaution en place.',
     `Actions de l’employeur : à surveiller au-delà de ${formatShare(ADVICE_THRESHOLDS.employerStock)} du patrimoine.`,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { AccountAmount, EmployerStockFinding, PeaFinding } from '../../domain/advice';
-import type { Account, Person } from '../../domain/types';
+import type { AccountAmount, EmployerStockFinding, GoalHorizonFinding, PeaFinding } from '../../domain/advice';
+import type { GoalProjection } from '../../domain/projection';
+import type { Account, Goal, Person } from '../../domain/types';
 import { adviceCard, missingCard, ruleExplanations } from './adviceText';
 
 // Données fictives.
@@ -230,6 +231,122 @@ describe('adviceCard', () => {
   });
 });
 
+// Projection fictive : 600 € de côté, 150 € par mois, 1 950 € prévus fin août 2027 pour 3 000 € visés.
+function projection(goal: Partial<Goal>, changes: Partial<GoalProjection> = {}): GoalProjection {
+  return {
+    goal: {
+      id: 'voyage',
+      name: 'Voyage',
+      target: 3000,
+      targetMonth: '2027-08',
+      accountIds: [],
+      startAmount: 600,
+      monthly: 150,
+      annualRate: 0,
+      ...goal,
+    },
+    from: '2026-11',
+    accounts: [],
+    current: 600,
+    progress: 0.2,
+    months: 9,
+    projected: 1950,
+    paidIn: 1950,
+    status: 'late',
+    requiredMonthly: 267,
+    reachMonth: '2028-03',
+    series: [],
+    ...changes,
+  };
+}
+
+const precaution = projection(
+  { id: 'precaution', name: 'Précaution', target: 15000, targetMonth: '2027-06', monthly: 300 },
+  { status: 'reached', current: 15500, progress: 1, requiredMonthly: null, reachMonth: '2026-11' },
+);
+
+function horizon(changes: Partial<GoalHorizonFinding>): GoalHorizonFinding {
+  return {
+    topic: 'goal-horizon',
+    tone: 'watch',
+    issue: 'market-short',
+    projection: projection({ id: 'apport', name: 'Apport', target: 40000, targetMonth: '2030-12' }),
+    horizon: 48,
+    accounts: [amount('s-pea', 'sam', 2000, { name: 'PEA', type: 'pea' })],
+    ...changes,
+  };
+}
+
+describe('adviceCard pour les objectifs', () => {
+  it('chiffre un objectif en retard et propose un versement ou une date', () => {
+    const card = adviceCard({ topic: 'goals', tone: 'watch', behind: [projection({})], fine: [] }, people);
+    expect(plain(card.title)).toBe('« Voyage » en retard');
+    expect(plain(card.facts)).toBe('« Voyage » : 1 950 € prévus fin août 2027, pour 3 000 € visés.');
+    expect(plain(card.action)).toBe('« Voyage » : versez 267 € par mois au lieu de 150 €, ou repoussez la date à mars 2028.');
+    expect(card.link).toEqual({ page: 'objectifs', label: 'Ouvrir les objectifs' });
+  });
+
+  it('regroupe les objectifs à revoir et propose de rediriger le versement d’un objectif atteint', () => {
+    const past = projection(
+      { id: 'ancien', name: 'Ancien', targetMonth: '2026-09', monthly: 0 },
+      { status: 'past', months: 0, projected: 600, requiredMonthly: null, reachMonth: null },
+    );
+    const never = projection({ monthly: 0 }, { reachMonth: null, requiredMonthly: 267 });
+    const card = adviceCard({ topic: 'goals', tone: 'watch', behind: [past, never], fine: [precaution] }, people);
+    expect(plain(card.title)).toBe('2 objectifs à revoir');
+    expect(plain(card.facts)).toBe(
+      '« Ancien » : 600 € réunis sur 3 000 €, et la date visée (septembre 2026) est passée. « Voyage » : 1 950 € prévus fin août 2027, pour 3 000 € visés.',
+    );
+    expect(plain(card.action)).toBe(
+      '« Ancien » : choisissez une nouvelle date ou un autre montant. « Voyage » : versez 267 € par mois, ou revoyez le montant visé. L’objectif « Précaution » est déjà atteint : ses 300 € par mois peuvent aller vers un autre objectif.',
+    );
+  });
+
+  it('résume des objectifs en bonne voie', () => {
+    const onTrack = projection({}, { status: 'on-track', projected: 3150, requiredMonthly: null, reachMonth: '2027-07' });
+    const several = adviceCard({ topic: 'goals', tone: 'good', behind: [], fine: [precaution, onTrack, onTrack] }, people);
+    expect(several.title).toBe('Objectifs en bonne voie');
+    expect(several.facts).toBe('3 objectifs : 1 atteint, 2 en bonne voie au rythme prévu.');
+    const one = adviceCard({ topic: 'goals', tone: 'good', behind: [], fine: [onTrack] }, people);
+    expect(plain(one.title)).toBe('Objectif en bonne voie');
+    expect(plain(one.facts)).toBe('« Voyage » : 3 150 € prévus fin août 2027, pour 3 000 € visés.');
+    expect(one.action).toBeNull();
+  });
+
+  it('explique la bourse pour un projet proche, avec la règle du PEA', () => {
+    const card = adviceCard(horizon({}), people);
+    expect(card.key).toBe('goal-horizon-apport');
+    expect(plain(card.title)).toBe('« Apport » : de la bourse pour un projet proche');
+    expect(plain(card.facts)).toBe('« Apport » est prévu dans 4 ans, et une partie de son argent suit la bourse : PEA (Sam) : 2 000 €.');
+    expect(plain(card.why)).toContain('à moins de 5 ans de la date');
+    expect(plain(card.why)).toContain('un retrait d’un PEA avant ses 5 ans entraîne aussi sa clôture');
+  });
+
+  it('donne la date de déblocage de l’argent encore bloqué', () => {
+    const card = adviceCard(
+      horizon({
+        issue: 'locked',
+        accounts: [amount('a-plan', 'alex', 8000, { name: 'Plan d’actions', lockedUntil: '2029-03-01' })],
+      }),
+      people,
+    );
+    expect(plain(card.facts)).toBe(
+      '« Apport » est prévu fin décembre 2030, mais une partie de son argent sera encore bloquée : Plan d’actions (Alex) : 8 000 €, bloqués jusqu’en mars 2029.',
+    );
+  });
+
+  it('propose de viser mieux pour un projet lointain placé sans risque', () => {
+    const card = adviceCard(
+      horizon({ issue: 'safe-long', horizon: 157, accounts: [amount('s-ldds', 'sam', 5500, { name: 'LDDS' })] }),
+      people,
+    );
+    expect(plain(card.facts)).toBe('« Apport » est prévu dans 13 ans et 1 mois, et son argent est placé sans risque : LDDS (Sam) : 5 500 €.');
+    expect(plain(card.action)).toContain('dont vous n’aurez pas besoin avant 8 ans');
+    // Un objectif « Épargne de précaution » à date lointaine ne doit pas être poussé vers la bourse.
+    expect(plain(card.action)).toContain('L’épargne de précaution, elle, reste sur des livrets');
+  });
+});
+
 describe('missingCard', () => {
   it('nomme les personnes sans année de naissance', () => {
     expect(missingCard({ topic: 'birth-year', people: [alex, sam] })).toEqual({
@@ -245,6 +362,8 @@ describe('ruleExplanations', () => {
     const rules = ruleExplanations({ risk: 'prudent', emergencyMonths: 4, notes: '' }).map(plain);
     expect(rules[0]).toContain('comparés à 4 mois de dépenses du budget');
     expect(rules[0]).toContain('Au-delà de 1,5 fois cet objectif');
+    expect(rules.some((rule) => rule.includes('pour un projet à moins de 5 ans'))).toBe(true);
+    expect(rules.some((rule) => rule.includes('un projet à 8 ans ou plus'))).toBe(true);
     expect(rules.at(-2)).toContain('2 % du patrimoine pour un profil prudent, 5 % pour un profil équilibré et 10 % pour un profil dynamique (le vôtre : prudent)');
   });
 });

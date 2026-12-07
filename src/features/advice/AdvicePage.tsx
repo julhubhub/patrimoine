@@ -28,15 +28,15 @@ export function AdvicePage() {
   const missing = report.missing.map(missingCard);
   const intro =
     report.month === null
-      ? 'Des repères calculés à partir de vos soldes et de votre budget. Ils sont pédagogiques et ne remplacent pas un conseiller.'
-      : `D’après le bilan de fin ${formatMonthLong(report.month)} et votre budget, recalculés en direct. Des repères pédagogiques : ils ne remplacent pas un conseiller.`;
+      ? 'Des repères calculés à partir de vos soldes, de votre budget et de vos objectifs. Ils sont pédagogiques et ne remplacent pas un conseiller.'
+      : `D’après le bilan de fin ${formatMonthLong(report.month)}, votre budget et vos objectifs, recalculés en direct. Des repères pédagogiques : ils ne remplacent pas un conseiller.`;
 
   return (
     <div className="stack">
       <PageHead title="Conseils" intro={intro} />
       {cards.length === 0 ? (
         <EmptyState title="Pas encore de conseils">
-          Les conseils s’appuient sur vos soldes et votre budget : complétez d’abord les points ci-dessous.
+          Les conseils s’appuient sur vos soldes, votre budget et vos objectifs : complétez d’abord les points ci-dessous.
         </EmptyState>
       ) : (
         <>

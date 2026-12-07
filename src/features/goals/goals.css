@@ -1,0 +1,204 @@
+/* Écran « Objectifs ». Les styles des graphiques (.chart, .chart-tooltip, .line-key) sont dans dashboard.css. */
+
+.goal-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-card {
+  display: grid;
+  gap: 12px;
+}
+
+/* Double classe : la marge commune de `.card-actions` (app.css) peut être chargée après ce fichier. */
+.goal-card .card-actions.card-actions {
+  margin-top: 0;
+}
+
+.goal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.goal-card .card-title:focus-visible,
+.goal-card .form-title:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Pastille d'état : toujours une icône ou un nombre avec un libellé, jamais la couleur seule. */
+.goal-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.goal-status .icon {
+  flex: none;
+}
+
+.goal-status.status-reached,
+.goal-status.status-on-track {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.goal-status.status-late,
+.goal-status.status-past {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.goal-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-overview {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 72ch;
+  margin-top: 12px;
+}
+
+.goal-overview .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--bad);
+}
+
+.goal-target {
+  color: var(--muted);
+}
+
+.goal-progress {
+  display: grid;
+  gap: 8px;
+}
+
+.goal-progress-text {
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-progress-text strong {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* Barre d'avancement : fine, une seule couleur, sur un fond discret. */
+.goal-bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.goal-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--chart-main);
+}
+
+.goal-catchup {
+  font-weight: 500;
+}
+
+.facts.goal-figures {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Trait pointillé de la ligne d'objectif (le trait plein `.line-key` est dans dashboard.css). */
+.line-key.is-target {
+  width: 16px;
+  height: 0;
+  border-top: 2px dashed var(--muted);
+  border-radius: 0;
+  background: none;
+}
+
+/* Courbe plus basse que celle de la Synthèse : il peut y avoir plusieurs objectifs à la suite. */
+.chart.goal-chart {
+  height: 210px;
+}
+
+@media (min-width: 960px) {
+  .chart.goal-chart {
+    height: 230px;
+  }
+}
+
+/* ——— Formulaire ——— */
+
+.goal-accounts {
+  gap: 10px;
+}
+
+.goal-account-group {
+  display: grid;
+  gap: 6px;
+}
+
+.goal-account-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-account-shared {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.goal-preview {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.goal-preview-title {
+  font-size: 15px;
+  font-weight: 600;
+}

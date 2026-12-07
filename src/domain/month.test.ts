@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, formatMonthLong, formatMonthName, formatMonthShort, isMonthKey, monthOf, monthRange } from './month';
+import {
+  addMonths,
+  formatDuration,
+  formatMonthLong,
+  formatMonthName,
+  formatMonthShort,
+  isMonthKey,
+  monthOf,
+  monthRange,
+  monthsBetween,
+} from './month';
 
 describe('isMonthKey', () => {
   it('accepte un mois au format AAAA-MM', () => {
@@ -25,6 +35,30 @@ describe('addMonths', () => {
   it('refuse un mois invalide ou un nombre de mois non entier', () => {
     expect(() => addMonths('2025-13', 1)).toThrow(RangeError);
     expect(() => addMonths('2025-01', 1.5)).toThrow(RangeError);
+  });
+});
+
+describe('monthsBetween', () => {
+  it('compte les mois entre deux mois, d’une année à l’autre', () => {
+    expect(monthsBetween('2026-11', '2027-06')).toBe(7);
+    expect(monthsBetween('2026-11', '2026-11')).toBe(0);
+    expect(monthsBetween('2027-06', '2026-11')).toBe(-7);
+  });
+});
+
+describe('formatDuration', () => {
+  it('écrit une durée en mois et en années', () => {
+    expect(formatDuration(0)).toBe('0 mois');
+    expect(formatDuration(7)).toBe('7 mois');
+    expect(formatDuration(12)).toBe('1 an');
+    expect(formatDuration(13)).toBe('1 an et 1 mois');
+    expect(formatDuration(49)).toBe('4 ans et 1 mois');
+    expect(formatDuration(96)).toBe('8 ans');
+  });
+
+  it('refuse une durée négative ou non entière', () => {
+    expect(() => formatDuration(-1)).toThrow(RangeError);
+    expect(() => formatDuration(1.5)).toThrow(RangeError);
   });
 });
 

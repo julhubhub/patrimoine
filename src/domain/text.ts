@@ -8,6 +8,11 @@ export function joinNames(names: readonly string[]): string {
   return `${names.slice(0, -1).join(', ')} et ${names.at(-1) ?? ''}`;
 }
 
+/** Un nom entre guillemets français, avec des espaces insécables pour qu'ils ne restent pas seuls en bout de ligne. */
+export function quote(text: string): string {
+  return `«\u00a0${text}\u00a0»`;
+}
+
 /** « de Louis », mais « d’Emma » : élision devant une voyelle ou un h (presque toujours muet dans un prénom). */
 export function ofName(name: string): string {
   const trimmed = name.trim();

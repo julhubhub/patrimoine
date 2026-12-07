@@ -230,7 +230,7 @@ const goals: Goal[] = [
     target: 3000,
     targetMonth: '2027-08',
     accountIds: [],
-    startAmount: 600,
+    startAmount: 1800,
     monthly: 150,
     annualRate: 0,
   },

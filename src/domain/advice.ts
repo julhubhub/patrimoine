@@ -1,15 +1,17 @@
 // Conseils calculés : des règles simples et transparentes, appliquées aux chiffres du foyer
-// (dernier bilan, budget, profil). Chaque règle renvoie un constat chiffré et un ton ;
+// (dernier bilan, budget, objectifs, profil). Chaque règle renvoie un constat chiffré et un ton ;
 // les phrases affichées sont écrites dans src/features/advice/adviceText.ts.
-// Décisions : docs/DECISIONS.md (« Étape 5d : les conseils calculés »).
+// Décisions : docs/DECISIONS.md (« Étape 5d : les conseils calculés » et « Étape 7 : les objectifs »).
 import { budgetSummary, savingsRate, type BudgetSummary } from './budget';
 import { monthBreakdown } from './checkin';
 import { toHousehold } from './household';
-import { addMonths, monthOf, type MonthKey } from './month';
+import { addMonths, monthOf, monthsBetween, type MonthKey } from './month';
 import { accountRowsAt, isClosedAt, isLocked, latestMonth, type AccountRow } from './networth';
+import { goalProjections, type GoalAccount, type GoalProjection } from './projection';
 import {
   DEFAULT_PROFILE,
   type Account,
+  type AccountType,
   type AnalysisTone,
   type AppData,
   type Person,
@@ -33,6 +35,10 @@ export const ADVICE_THRESHOLDS = {
   crypto: { prudent: 0.02, balanced: 0.05, dynamic: 0.1 } as Readonly<Record<RiskProfile, number>>,
   /** Le surplus des livrets est proposé en versements étalés sur ce nombre de mois. */
   spreadMonths: 12,
+  /** Un objectif prévu dans moins de 5 ans (60 mois) ne devrait pas dépendre de la bourse. */
+  goalShortHorizon: 60,
+  /** À partir de 8 ans (96 mois), un objectif placé seulement sans risque peut viser mieux. */
+  goalLongHorizon: 96,
 } as const;
 
 /** Un compte et son solde au dernier bilan. */
@@ -156,10 +162,40 @@ export interface CryptoFinding {
   risk: RiskProfile;
 }
 
+/** Avancement des objectifs : ceux qui sont en retard ou dont la date est passée. */
+export interface GoalsFinding {
+  topic: 'goals';
+  tone: AnalysisTone;
+  /** Objectifs en retard ou à la date passée, du plus proche au plus lointain. */
+  behind: GoalProjection[];
+  /** Objectifs atteints ou en bonne voie. */
+  fine: GoalProjection[];
+}
+
+/**
+ * Placements d'un objectif mal accordés à sa date :
+ * argent encore bloqué à la date (locked), bourse pour un projet proche (market-short),
+ * ou seulement des placements sans risque pour un projet lointain (safe-long).
+ */
+export type GoalHorizonIssue = 'locked' | 'market-short' | 'safe-long';
+
+export interface GoalHorizonFinding {
+  topic: 'goal-horizon';
+  tone: AnalysisTone;
+  issue: GoalHorizonIssue;
+  projection: GoalProjection;
+  /** Nombre de mois d'ici la date visée, depuis le mois en cours. */
+  horizon: number;
+  /** Les comptes en cause, du plus gros au plus petit. */
+  accounts: GoalAccount[];
+}
+
 export type AdviceFinding =
   | EmergencyFinding
   | BudgetFinding
   | SavingsTrendFinding
+  | GoalsFinding
+  | GoalHorizonFinding
   | CurrentAccountFinding
   | PeaFinding
   | EmployerStockFinding
@@ -173,7 +209,8 @@ export type MissingInfo =
   | { topic: 'checkin' }
   | { topic: 'income' }
   | { topic: 'expenses' }
-  | { topic: 'birth-year'; people: Person[] };
+  | { topic: 'birth-year'; people: Person[] }
+  | { topic: 'goals' };
 
 export interface AdviceReport {
   /** Mois du bilan utilisé ; null s'il n'y a encore aucun solde. */
@@ -189,6 +226,8 @@ const TOPIC_ORDER: readonly AdviceTopic[] = [
   'emergency',
   'budget',
   'savings-trend',
+  'goals',
+  'goal-horizon',
   'current-account',
   'pea',
   'employer-stock',
@@ -426,6 +465,55 @@ function cryptoFinding(rows: readonly AccountRow[], positiveTotal: number, risk:
   return { topic: 'crypto', tone: status === 'high' ? 'watch' : 'good', status, accounts, total, share, limit, risk };
 }
 
+function goalsFinding(projections: readonly GoalProjection[]): GoalsFinding | null {
+  if (projections.length === 0) {
+    return null;
+  }
+  const behind = projections.filter((item) => item.status === 'late' || item.status === 'past');
+  const fine = projections.filter((item) => item.status === 'reached' || item.status === 'on-track');
+  return { topic: 'goals', tone: behind.length > 0 ? 'watch' : 'good', behind, fine };
+}
+
+// Placements dont la valeur suit la bourse : à éviter pour un projet proche.
+function isMarketAccount(account: Account): boolean {
+  return (
+    account.type === 'pea' || account.type === 'stock_account' || account.type === 'crypto' || account.employerStock === true
+  );
+}
+
+// Placements sans risque. L'assurance-vie et l'épargne salariale peuvent être l'un ou l'autre : non jugées.
+const SAFE_TYPES: readonly AccountType[] = ['current', 'savings', 'home_savings'];
+
+function goalHorizonFindings(projections: readonly GoalProjection[], now: MonthKey): GoalHorizonFinding[] {
+  const findings: GoalHorizonFinding[] = [];
+  for (const projection of projections) {
+    const { goal } = projection;
+    const horizon = monthsBetween(now, goal.targetMonth);
+    const funded = projection.accounts.filter((item) => item.balance > 0);
+    if (projection.status === 'past' || horizon < 0 || funded.length === 0) {
+      continue;
+    }
+    // Un seul constat par objectif, le plus important d'abord.
+    const locked = funded.filter((item) => isLocked(item.account, goal.targetMonth));
+    const market = funded.filter((item) => isMarketAccount(item.account));
+    let found: Pick<GoalHorizonFinding, 'issue' | 'accounts'> | null = null;
+    if (locked.length > 0) {
+      found = { issue: 'locked', accounts: locked };
+    } else if (horizon < ADVICE_THRESHOLDS.goalShortHorizon && market.length > 0) {
+      found = { issue: 'market-short', accounts: market };
+    } else if (
+      horizon >= ADVICE_THRESHOLDS.goalLongHorizon &&
+      funded.every((item) => SAFE_TYPES.includes(item.account.type))
+    ) {
+      found = { issue: 'safe-long', accounts: funded };
+    }
+    if (found !== null) {
+      findings.push({ topic: 'goal-horizon', tone: 'watch', projection, horizon, ...found });
+    }
+  }
+  return findings;
+}
+
 function missingInfo(data: AppData, people: readonly Person[], summary: BudgetSummary, hasBalances: boolean) {
   const missing: MissingInfo[] = [];
   if (data.accounts.length === 0) {
@@ -443,12 +531,16 @@ function missingInfo(data: AppData, people: readonly Person[], summary: BudgetSu
   if (withoutYear.length > 0) {
     missing.push({ topic: 'birth-year', people: withoutYear });
   }
+  if (data.goals.length === 0) {
+    missing.push({ topic: 'goals' });
+  }
   return missing;
 }
 
 /**
  * Tous les conseils calculés pour le foyer, à la date indiquée.
- * Les conseils sur le patrimoine partent du dernier bilan ; ceux sur le budget, du mois type.
+ * Les conseils sur le patrimoine partent du dernier bilan ; ceux sur le budget, du mois type ;
+ * ceux sur les objectifs, de leur projection (qui part aussi du dernier bilan).
  * Chaque règle qui manque d'informations est simplement absente, et l'information manquante est listée.
  */
 export function adviceReport(data: AppData, today: Date): AdviceReport {
@@ -465,6 +557,14 @@ export function adviceReport(data: AppData, today: Date): AdviceReport {
   if (budget !== null) {
     findings.push(budget);
   }
+
+  // Les objectifs se projettent même sans bilan, à partir de l'argent mis de côté hors comptes.
+  const projections = goalProjections(data.goals, household, today);
+  const goals = goalsFinding(projections);
+  if (goals !== null) {
+    findings.push(goals);
+  }
+  findings.push(...goalHorizonFindings(projections, now));
 
   if (month !== null) {
     const rows = accountRowsAt(household, month);

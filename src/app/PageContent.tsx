@@ -1,8 +1,8 @@
-import { PageHead } from '../components/forms';
 import { AdvicePage } from '../features/advice/AdvicePage';
 import { BudgetPage } from '../features/budget/BudgetPage';
 import { CheckinPage } from '../features/checkin/CheckinPage';
 import { SynthesePage } from '../features/dashboard/SynthesePage';
+import { GoalsPage } from '../features/goals/GoalsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import type { Route } from './routes';
 
@@ -18,20 +18,8 @@ export function PageContent({ route }: { route: Route }) {
     case 'budget':
       return <BudgetPage />;
     case 'objectifs':
-      return <Upcoming title="Objectifs" />;
+      return <GoalsPage />;
     case 'conseils':
       return <AdvicePage />;
   }
-}
-
-function Upcoming({ title }: { title: string }) {
-  return (
-    <div className="stack">
-      <PageHead title={title} />
-      <section className="card state">
-        <h2>Bientôt ici</h2>
-        <p>Cet écran arrive dans une prochaine étape.</p>
-      </section>
-    </div>
-  );
 }

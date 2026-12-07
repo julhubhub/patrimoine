@@ -33,6 +33,25 @@ export function addMonths(month: MonthKey, count: number): MonthKey {
   return fromIndex(toIndex(month) + count);
 }
 
+/** Nombre de mois de « from » à « to », négatif si « to » est avant (ex. de 2026-11 à 2027-06 : 7). */
+export function monthsBetween(from: MonthKey, to: MonthKey): number {
+  return toIndex(to) - toIndex(from);
+}
+
+/** Une durée en toutes lettres : « 7 mois », « 1 an », « 4 ans et 1 mois ». */
+export function formatDuration(months: number): string {
+  if (!Number.isInteger(months) || months < 0) {
+    throw new RangeError(`Durée invalide : ${months}`);
+  }
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  if (years === 0) {
+    return `${rest} mois`;
+  }
+  const yearText = years === 1 ? '1 an' : `${years} ans`;
+  return rest === 0 ? yearText : `${yearText} et ${rest} mois`;
+}
+
 /** Tous les mois de « start » à « end » inclus ; liste vide si « end » est avant « start ». */
 export function monthRange(start: MonthKey, end: MonthKey): MonthKey[] {
   const last = toIndex(end);

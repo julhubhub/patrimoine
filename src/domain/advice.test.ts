@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adviceReport, type AdviceFinding, type AdviceReport, type AdviceTopic } from './advice';
-import type { Account, AppData, BudgetLine, MonthRecord, Person, Profile } from './types';
+import type { Account, AppData, BudgetLine, Goal, MonthRecord, Person, Profile } from './types';
 
 // Couple fictif. Les montants sont choisis pour se vérifier à la main.
 const alex: Person = { id: 'alex', name: 'Alex', birthYear: 1999 };
@@ -90,7 +90,8 @@ describe('adviceReport', () => {
       ['savings-trend', 'good'],
       ['crypto', 'good'],
     ]);
-    expect(report.missing).toEqual([]);
+    // Aucun objectif dans ces données : c'est la seule information qui manque.
+    expect(report.missing).toEqual([{ topic: 'goals' }]);
   });
 
   describe('épargne de précaution', () => {
@@ -133,7 +134,7 @@ describe('adviceReport', () => {
     it('attend les dépenses du budget', () => {
       const report = adviceReport(makeData({ budget: budget.filter((line) => line.kind !== 'expense') }), TODAY);
       expect(find(report, 'emergency')).toBeUndefined();
-      expect(report.missing).toEqual([{ topic: 'expenses' }]);
+      expect(report.missing).toEqual([{ topic: 'expenses' }, { topic: 'goals' }]);
     });
   });
 
@@ -172,7 +173,7 @@ describe('adviceReport', () => {
     it('attend les revenus', () => {
       const report = adviceReport(makeData({ budget: budget.filter((line) => line.kind !== 'income') }), TODAY);
       expect(find(report, 'budget')).toBeUndefined();
-      expect(report.missing).toEqual([{ topic: 'income' }]);
+      expect(report.missing).toEqual([{ topic: 'income' }, { topic: 'goals' }]);
     });
   });
 
@@ -281,7 +282,7 @@ describe('adviceReport', () => {
         TODAY,
       );
       expect(find(report, 'pea')).toMatchObject({ withoutPea: [alex, { id: 'sam', name: 'Sam' }], maxAge: null });
-      expect(report.missing).toEqual([{ topic: 'birth-year', people: [{ id: 'sam', name: 'Sam' }] }]);
+      expect(report.missing).toEqual([{ topic: 'birth-year', people: [{ id: 'sam', name: 'Sam' }] }, { topic: 'goals' }]);
     });
   });
 
@@ -311,12 +312,105 @@ describe('adviceReport', () => {
     });
   });
 
+  describe('objectifs', () => {
+    function goal(changes: Partial<Goal>): Goal {
+      return {
+        id: 'g',
+        name: 'Objectif',
+        target: 10000,
+        targetMonth: '2030-12',
+        accountIds: [],
+        startAmount: 0,
+        monthly: 0,
+        annualRate: 0,
+        ...changes,
+      };
+    }
+
+    // Livrets : 15 500 € fin novembre, objectif de 15 000 € atteint.
+    const precaution = goal({
+      id: 'precaution',
+      name: 'Précaution',
+      target: 15000,
+      targetMonth: '2027-06',
+      accountIds: ['a-la', 's-ldds'],
+      monthly: 300,
+    });
+    // PEA : 2 000 € + 49 × 250 € = 14 250 € fin décembre 2030, pour 40 000 € visés.
+    const apport = goal({ id: 'apport', name: 'Apport', target: 40000, accountIds: ['s-pea'], monthly: 250 });
+
+    function horizonOf(goals: Goal[]) {
+      return adviceReport(makeData({ goals }), TODAY)
+        .findings.filter((finding) => finding.topic === 'goal-horizon')
+        .map((finding) => [finding.projection.goal.id, finding.issue, finding.horizon, finding.accounts.map((item) => item.account.id)]);
+    }
+
+    it('signale les objectifs en retard ou à la date passée', () => {
+      const ancien = goal({ id: 'ancien', name: 'Ancien', targetMonth: '2026-09', startAmount: 100 });
+      const finding = find(adviceReport(makeData({ goals: [apport, precaution, ancien] }), TODAY), 'goals');
+      expect(finding?.tone).toBe('watch');
+      expect(finding?.behind.map((item) => [item.goal.id, item.status])).toEqual([
+        ['ancien', 'past'],
+        ['apport', 'late'],
+      ]);
+      expect(finding?.behind[1]).toMatchObject({ projected: 14250, requiredMonthly: 776 });
+      expect(finding?.fine.map((item) => item.goal.id)).toEqual(['precaution']);
+    });
+
+    it('est au vert quand chaque objectif est atteint ou en bonne voie', () => {
+      const finding = find(adviceReport(makeData({ goals: [precaution, { ...apport, monthly: 800 }] }), TODAY), 'goals');
+      expect(finding?.tone).toBe('good');
+      expect(finding?.behind).toEqual([]);
+      expect(finding?.fine.map((item) => item.status)).toEqual(['reached', 'on-track']);
+    });
+
+    it('signale la bourse pour un projet à moins de 5 ans', () => {
+      // De décembre 2026 à décembre 2030 : 48 mois.
+      expect(horizonOf([apport])).toEqual([['apport', 'market-short', 48, ['s-pea']]]);
+    });
+
+    it('signale de l’argent encore bloqué à la date visée, en priorité', () => {
+      // Le plan d'actions (bloqué jusqu'en mars 2029) est aussi en bourse : un seul constat, le blocage.
+      const mariage = goal({ id: 'mariage', targetMonth: '2028-06', accountIds: ['a-plan', 'a-la'] });
+      expect(horizonOf([mariage])).toEqual([['mariage', 'locked', 18, ['a-plan']]]);
+      // Débloqué avant la date : plus de blocage, mais toujours de la bourse à moins de 5 ans.
+      expect(horizonOf([{ ...mariage, targetMonth: '2029-06' }])).toEqual([['mariage', 'market-short', 30, ['a-plan']]]);
+    });
+
+    it('propose de viser mieux pour un projet lointain placé seulement sans risque', () => {
+      const retraite = goal({ id: 'retraite', target: 100000, targetMonth: '2040-01', accountIds: ['s-ldds', 'a-cc'] });
+      expect(horizonOf([retraite])).toEqual([['retraite', 'safe-long', 157, ['s-ldds', 'a-cc']]]);
+      // 95 mois : en dessous des 8 ans, rien à dire.
+      expect(horizonOf([{ ...retraite, targetMonth: '2034-11' }])).toEqual([]);
+    });
+
+    it('ne dit rien d’un projet proche sans risque, d’un projet lointain en bourse ou d’un objectif sans compte', () => {
+      const lointain = goal({ id: 'lointain', targetMonth: '2040-01', accountIds: ['s-pea'] });
+      const voyage = goal({ id: 'voyage', targetMonth: '2027-08', startAmount: 600, monthly: 150 });
+      expect(horizonOf([precaution, lointain, voyage])).toEqual([]);
+    });
+
+    it('projette les objectifs même sans bilan', () => {
+      const voyage = goal({ id: 'voyage', target: 3000, targetMonth: '2027-08', startAmount: 1800, monthly: 150 });
+      const report = adviceReport(makeData({ months: [], goals: [voyage] }), TODAY);
+      expect(report.findings.map((finding) => [finding.topic, finding.tone])).toEqual([
+        ['budget', 'good'],
+        ['goals', 'good'],
+      ]);
+      expect(report.missing).toEqual([{ topic: 'checkin' }]);
+    });
+  });
+
   describe('informations manquantes', () => {
     it('demande les comptes, puis le premier bilan', () => {
       const empty = adviceReport(makeData({ accounts: [], months: [], budget: [] }), TODAY);
-      expect(empty).toEqual({ month: null, findings: [], missing: [{ topic: 'accounts' }, { topic: 'income' }, { topic: 'expenses' }] });
+      expect(empty).toEqual({
+        month: null,
+        findings: [],
+        missing: [{ topic: 'accounts' }, { topic: 'income' }, { topic: 'expenses' }, { topic: 'goals' }],
+      });
       const noCheckin = adviceReport(makeData({ months: [] }), TODAY);
-      expect(noCheckin.missing).toEqual([{ topic: 'checkin' }]);
+      expect(noCheckin.missing).toEqual([{ topic: 'checkin' }, { topic: 'goals' }]);
       // Sans solde, seul le budget peut être commenté.
       expect(noCheckin.findings.map((finding) => finding.topic)).toEqual(['budget']);
     });

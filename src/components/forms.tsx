@@ -73,10 +73,11 @@ interface MonthSelectProps {
   fromYear: number;
   toYear: number;
   hint?: string;
+  error?: string;
 }
 
 /** Choix d'un mois en deux listes (mois, année) : marche sur tous les navigateurs, au clavier comme au doigt. */
-export function MonthSelect({ legend, value, onChange, fromYear, toYear, hint }: MonthSelectProps) {
+export function MonthSelect({ legend, value, onChange, fromYear, toYear, hint, error }: MonthSelectProps) {
   const id = useId();
   const [yearText = '', monthText = '01'] = value.split('-');
   const year = Number(yearText);
@@ -84,13 +85,18 @@ export function MonthSelect({ legend, value, onChange, fromYear, toYear, hint }:
   for (let current = Math.min(fromYear, year); current <= Math.max(toYear, year); current += 1) {
     years.push(current);
   }
+  const hintId = hint === undefined ? undefined : `${id}-hint`;
+  const errorId = error === undefined ? undefined : `${id}-error`;
+  const describedBy = [hintId, errorId].filter((item) => item !== undefined).join(' ');
+  const invalid = error === undefined ? undefined : true;
   return (
-    <fieldset className="field month-select" aria-describedby={hint === undefined ? undefined : `${id}-hint`}>
+    <fieldset className="field month-select" aria-describedby={describedBy === '' ? undefined : describedBy}>
       <legend className="field-label">{legend}</legend>
       <div className="month-select-row">
         <select
           className="input"
           aria-label={`${legend} : mois`}
+          aria-invalid={invalid}
           value={monthText}
           onChange={(event) => onChange(`${yearText}-${event.target.value}`)}
         >
@@ -106,6 +112,7 @@ export function MonthSelect({ legend, value, onChange, fromYear, toYear, hint }:
         <select
           className="input"
           aria-label={`${legend} : année`}
+          aria-invalid={invalid}
           value={yearText}
           onChange={(event) => onChange(`${event.target.value}-${monthText}`)}
         >
@@ -117,8 +124,14 @@ export function MonthSelect({ legend, value, onChange, fromYear, toYear, hint }:
         </select>
       </div>
       {hint !== undefined && (
-        <p id={`${id}-hint`} className="field-hint">
+        <p id={hintId} className="field-hint">
           {hint}
+        </p>
+      )}
+      {error !== undefined && (
+        <p id={errorId} className="field-error">
+          <Icon name="alert" size={16} />
+          {error}
         </p>
       )}
     </fieldset>
