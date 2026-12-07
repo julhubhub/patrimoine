@@ -10,6 +10,7 @@ import { Icon } from '../../components/Icon';
 import { parseAnalysisResult } from '../../domain/analysis';
 import { buildAnalysisRequest, type WrittenFinding } from '../../domain/analysisPrompt';
 import { personName } from '../../domain/household';
+import { maskAmountsInText as mask } from '../../domain/money';
 import { formatMonthLong, type MonthKey } from '../../domain/month';
 import { VERDICT_LABELS, type AnalysisRecord } from '../../domain/types';
 import { TONE_LABELS } from './adviceText';
@@ -31,7 +32,7 @@ interface AnalysisSectionProps {
 }
 
 export function AnalysisSection({ month, findings }: AnalysisSectionProps) {
-  const { data, today, sample, canWrite, isDemo, actions } = useApp();
+  const { data, today, sample, canWrite, isDemo, actions, amountsHidden } = useApp();
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   // Avis reçu pendant cette visite : affiché tout de suite, même si l'enregistrement échoue.
   const [fresh, setFresh] = useState<AnalysisRecord | null>(null);
@@ -60,7 +61,8 @@ export function AnalysisSection({ month, findings }: AnalysisSectionProps) {
 
   async function ask() {
     const request = buildAnalysisRequest(data, today, findings);
-    if (request === null || sample === null) {
+    // Montants masqués : les constats contiendraient « ••• € » au lieu des chiffres, on n'envoie rien.
+    if (request === null || sample === null || amountsHidden) {
       return;
     }
     const current = new AbortController();
@@ -126,6 +128,7 @@ export function AnalysisSection({ month, findings }: AnalysisSectionProps) {
         canWrite={canWrite}
         available={sample !== null}
         blocked={blocked}
+        amountsHidden={amountsHidden}
         replaces={replaces}
         status={status}
         onAsk={() => void ask()}
@@ -146,10 +149,10 @@ export function AnalysisSection({ month, findings }: AnalysisSectionProps) {
             {history.map((record) => (
               <li key={record.month}>
                 <h3 className="analysis-history-title">Fin {formatMonthLong(record.month)}</h3>
-                <p>{record.result.summary}</p>
+                <p>{mask(record.result.summary)}</p>
                 {record.result.actions.length > 0 && (
                   <p className="muted">
-                    Priorités : {record.result.actions.map((action) => action.title).join(' · ')}
+                    Priorités : {mask(record.result.actions.map((action) => action.title).join(' · '))}
                   </p>
                 )}
               </li>
@@ -173,6 +176,8 @@ interface AskAreaProps {
   available: boolean;
   /** Claude a été refusé pour de bon dans cette page : le message d'erreur suffit. */
   blocked: boolean;
+  /** Montants masqués : la demande attend qu'on les réaffiche. */
+  amountsHidden: boolean;
   replaces: boolean;
   status: Status;
   onAsk: () => void;
@@ -180,7 +185,18 @@ interface AskAreaProps {
 }
 
 /** Le bouton, ou la raison pour laquelle il n'est pas là. */
-function AskArea({ month, isDemo, canWrite, available, blocked, replaces, status, onAsk, onStop }: AskAreaProps) {
+function AskArea({
+  month,
+  isDemo,
+  canWrite,
+  available,
+  blocked,
+  amountsHidden,
+  replaces,
+  status,
+  onAsk,
+  onStop,
+}: AskAreaProps) {
   if (isDemo) {
     return (
       <p className="analysis-note">
@@ -209,6 +225,14 @@ function AskArea({ month, isDemo, canWrite, available, blocked, replaces, status
     return (
       <p className="analysis-note">
         L’avis de Claude n’est disponible que dans la page ouverte sur claude.ai, avec un compte Claude connecté.
+      </p>
+    );
+  }
+  if (amountsHidden) {
+    return (
+      <p className="analysis-note">
+        Affichez les montants (bouton en forme d’œil, en haut) pour demander l’avis de Claude : il a besoin des vrais
+        chiffres.
       </p>
     );
   }
@@ -252,15 +276,15 @@ function AnalysisView({ record }: { record: AnalysisRecord }) {
       <h3 id={RESULT_TITLE_ID} className="sr-only" tabIndex={-1}>
         Avis sur le bilan de fin {formatMonthLong(record.month)}
       </h3>
-      <p className="analysis-summary">{summary}</p>
+      <p className="analysis-summary">{mask(summary)}</p>
       {actions.length > 0 && (
         <div>
           <h4 className="analysis-subtitle">Priorités</h4>
           <ol className="analysis-actions">
             {actions.map((action) => (
               <li key={action.title}>
-                <strong>{action.title}</strong>
-                {action.detail !== '' && <span> {action.detail}</span>}
+                <strong>{mask(action.title)}</strong>
+                {action.detail !== '' && <span> {mask(action.detail)}</span>}
               </li>
             ))}
           </ol>
@@ -277,8 +301,8 @@ function AnalysisView({ record }: { record: AnalysisRecord }) {
                   {TONE_LABELS[point.tone]}
                 </p>
                 <p>
-                  <strong>{point.title}</strong>
-                  {point.detail !== '' && <span> {point.detail}</span>}
+                  <strong>{mask(point.title)}</strong>
+                  {point.detail !== '' && <span> {mask(point.detail)}</span>}
                 </p>
               </li>
             ))}
@@ -294,7 +318,7 @@ function AnalysisView({ record }: { record: AnalysisRecord }) {
                 <p>
                   <strong>{row.name}</strong> <span className="analysis-verdict">{VERDICT_LABELS[row.verdict]}</span>
                 </p>
-                {row.reason !== '' && <p className="muted">{row.reason}</p>}
+                {row.reason !== '' && <p className="muted">{mask(row.reason)}</p>}
               </li>
             ))}
           </ul>

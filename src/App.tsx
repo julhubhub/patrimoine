@@ -3,6 +3,7 @@ import { AppContext, type AppContextValue } from './app/AppContext';
 import { Nav } from './app/Nav';
 import { Notices } from './app/Notices';
 import { PageContent } from './app/PageContent';
+import { loadAmountsHidden, saveAmountsHidden } from './app/privacy';
 import { routeHref, useRoute } from './app/routes';
 import { Icon } from './components/Icon';
 import { ErrorState, LoadingState } from './components/States';
@@ -11,6 +12,7 @@ import { getClaudeRuntime, type ClaudeSample } from './data/claudeRuntime';
 import { decodeAppData } from './data/codec';
 import { createAppStore } from './data/source';
 import { toHousehold } from './domain/household';
+import { setAmountsHidden } from './domain/money';
 import { Welcome } from './features/onboarding/Welcome';
 import type { Appearance } from './theme/appearance';
 import { AppearanceMenu } from './theme/AppearanceMenu';
@@ -25,6 +27,7 @@ export function App({ initialAppearance }: { initialAppearance: Appearance }) {
   const route = useRoute();
   const [today] = useState(() => new Date());
   const sample = useSample();
+  const [amountsHidden, toggleAmounts] = useAmountsHidden();
 
   const decoded = useMemo(() => (state.status === 'ready' ? decodeAppData(state.raw) : null), [state]);
   const context = useMemo<AppContextValue | null>(() => {
@@ -40,8 +43,9 @@ export function App({ initialAppearance }: { initialAppearance: Appearance }) {
       isDemo: store.kind === 'demo',
       sample,
       today,
+      amountsHidden,
     };
-  }, [state, decoded, sample, today]);
+  }, [state, decoded, sample, today, amountsHidden]);
 
   const isSetUp = context !== null && context.data.settings !== null;
   // L'écran affiché : rien pendant le chargement, l'accueil tant que le foyer n'existe pas, sinon l'écran demandé.
@@ -60,6 +64,16 @@ export function App({ initialAppearance }: { initialAppearance: Appearance }) {
                 Démo<span className="pill-detail"> · données fictives</span>
               </span>
             )}
+            <button
+              type="button"
+              className="icon-button"
+              aria-pressed={amountsHidden}
+              title={amountsHidden ? 'Afficher les montants' : 'Masquer les montants'}
+              onClick={toggleAmounts}
+            >
+              <Icon name={amountsHidden ? 'eyeOff' : 'eye'} />
+              <span className="sr-only">Masquer les montants</span>
+            </button>
             {isSetUp && (
               <a
                 className="icon-button"
@@ -75,7 +89,10 @@ export function App({ initialAppearance }: { initialAppearance: Appearance }) {
         </div>
       </header>
       {isSetUp && <Nav current={route.page} />}
-      <main className={isSetUp ? 'page has-nav' : 'page'} aria-busy={state.status === 'loading'}>
+      <main
+        className={`page${isSetUp ? ' has-nav' : ''}${amountsHidden ? ' amounts-hidden' : ''}`}
+        aria-busy={state.status === 'loading'}
+      >
         <div className="wrap">
           {state.status === 'loading' && <LoadingState />}
           {state.status === 'error' && (
@@ -84,13 +101,35 @@ export function App({ initialAppearance }: { initialAppearance: Appearance }) {
           {context !== null && decoded !== null && state.status === 'ready' && (
             <AppContext.Provider value={context}>
               <Notices outdated={state.outdated} ignored={decoded.ignored} />
-              {isSetUp ? <PageContent route={route} /> : <Welcome />}
+              {/* La clé redessine tous les écrans d'un coup quand on masque ou affiche les montants. */}
+              <div key={amountsHidden ? 'masques' : 'visibles'}>
+                {isSetUp ? <PageContent route={route} /> : <Welcome />}
+              </div>
             </AppContext.Provider>
           )}
         </div>
       </main>
     </>
   );
+}
+
+/**
+ * Bouton « œil » : masque les montants (« ••• € ») le temps de montrer l'écran à quelqu'un.
+ * Le choix est réglé avant le premier affichage, puis retenu sur cet appareil.
+ */
+function useAmountsHidden(): [boolean, () => void] {
+  const [hidden, setHidden] = useState(() => {
+    const initial = loadAmountsHidden();
+    setAmountsHidden(initial);
+    return initial;
+  });
+  const toggle = () => {
+    const next = !hidden;
+    setAmountsHidden(next);
+    saveAmountsHidden(next);
+    setHidden(next);
+  };
+  return [hidden, toggle];
 }
 
 /** L'appel à Claude n'existe que dans la page publiée (et peut être refusé) : null sinon. */

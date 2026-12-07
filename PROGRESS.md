@@ -10,7 +10,8 @@ Les étapes 5b, 5c, 4, 6, 5d, 7 et 5e sont terminées :
 - le budget modulaire fonctionne, avec le partage de chaque ligne commune ;
 - l'onglet Conseils donne des conseils calculés en direct, rappelés sur la Synthèse quand il y a quelque chose à faire ;
 - l'onglet Objectifs suit chaque projet avec sa projection en direct, et les conseils en tiennent compte ;
-- l'onglet Conseils propose l'avis de Claude, enregistré mois après mois.
+- l'onglet Conseils propose l'avis de Claude, enregistré mois après mois ;
+- un bouton en forme d'œil masque tous les montants, pour montrer l'écran à quelqu'un.
 
 Elle n'est pas encore en ligne, ce sera l'étape 5f.
 
@@ -35,7 +36,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 340 tests sur 340, build OK.
+- `npm run check` : types OK, 346 tests sur 346, build OK.
 
 **Données**
 - Six collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses.
@@ -67,7 +68,12 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
   - il est enregistré sous le mois du bilan ; les 6 avis précédents restent lisibles ;
   - attente avec bouton « Arrêter », message clair pour chaque échec (autorisation, limite d'utilisation, réponse illisible, connexion) ;
   - la démonstration montre deux avis fictifs écrits à l'avance.
+- Montants masqués : bouton en forme d'œil dans la barre du haut ; les montants deviennent « ••• € » partout (graphiques et avis de Claude compris), les champs de saisie sont brouillés, les pourcentages restent visibles ; choix retenu sur chaque appareil ; demande d'avis de Claude bloquée tant que les montants sont masqués.
 - Réglages : comptes, import, personnes, profil pour les conseils, « Effacer toutes les données » (à confirmer en écrivant EFFACER).
+
+**Vérifié dans le navigateur (montants masqués, 2026-12-07)**
+- Démo : aucun montant en clair sur les 6 écrans (textes, axes du graphique, champs du bilan brouillés), sur ordinateur et sur téléphone (360 px, aucun défilement horizontal) ; choix retenu après rechargement ; retour à l'affichage normal.
+- Vraie version avec une fausse base et un faux Claude : message « Affichez les montants… » à la place du bouton d'avis, bouton revenu une fois les montants réaffichés.
 
 **Vérifié dans le navigateur (avis de Claude, 2026-12-07)**
 - Démo : avis fictif et historique, sur ordinateur et sur téléphone (aucun défilement horizontal), en sombre et en clair.

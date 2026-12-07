@@ -20,6 +20,8 @@ export interface AppContextValue {
   sample: ClaudeSample | null;
   /** Date du jour (fixée au chargement, pour que tous les écrans parlent du même mois). */
   today: Date;
+  /** Vrai quand les montants sont masqués (bouton « œil » de la barre du haut). */
+  amountsHidden: boolean;
 }
 
 export const AppContext = createContext<AppContextValue | null>(null);

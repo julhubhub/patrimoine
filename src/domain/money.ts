@@ -48,9 +48,32 @@ function assertFinite(value: number, what: string): void {
   }
 }
 
+// Montants masqués : choisis avec le bouton « œil » de la barre du haut, le temps de montrer l'écran à quelqu'un.
+// Les textes de montants deviennent « ••• € » ; les pourcentages et les champs de saisie ne changent pas.
+// L'application règle ce choix avant d'afficher les écrans (src/app/privacy.ts).
+export const HIDDEN_AMOUNT = '••• €';
+
+let amountsHidden = false;
+
+export function setAmountsHidden(value: boolean): void {
+  amountsHidden = value;
+}
+
+// Un montant écrit dans un texte libre (l'avis de Claude) : chiffres, séparateurs, unité éventuelle, puis € ou « euros ».
+// Masquer un peu trop large (« en 2027, 500 € ») est sans danger ; un montant écrit sans € n'est pas reconnu.
+const AMOUNT_IN_TEXT = /[-+−]?\d[\d\s.,]*(?:(?:k|K|M|millions?|milliers?)\s?)?(?:€|euros?\b|EUR\b)/g;
+
+/** Texte libre où chaque montant en euros devient « ••• € » quand les montants sont masqués. */
+export function maskAmountsInText(text: string): string {
+  return amountsHidden ? text.replace(AMOUNT_IN_TEXT, HIDDEN_AMOUNT) : text;
+}
+
 /** Formate un montant en euros, arrondi à l'euro, à la française (ex. « 1 234 € »). */
 export function formatEuro(amount: number): string {
   assertFinite(amount, 'Montant');
+  if (amountsHidden) {
+    return HIDDEN_AMOUNT;
+  }
   return euroFormatter.format(amount);
 }
 
@@ -60,6 +83,9 @@ export function formatEuro(amount: number): string {
  */
 export function formatEuroCents(amount: number): string {
   assertFinite(amount, 'Montant');
+  if (amountsHidden) {
+    return HIDDEN_AMOUNT;
+  }
   const cents = Math.round(amount * 100);
   return cents % 100 === 0 ? euroFormatter.format(cents / 100) : euroCentsFormatter.format(cents / 100);
 }
@@ -67,6 +93,9 @@ export function formatEuroCents(amount: number): string {
 /** Formate une variation en euros avec son signe (ex. « +1 234 € », « -850 € », « 0 € »). */
 export function formatSignedEuro(amount: number): string {
   assertFinite(amount, 'Montant');
+  if (amountsHidden) {
+    return HIDDEN_AMOUNT;
+  }
   return signedEuroFormatter.format(amount);
 }
 
@@ -85,6 +114,9 @@ export function formatShare(ratio: number): string {
 /** Formate un montant de façon courte pour les axes des graphiques (ex. 48 250 → « 48 k € »). */
 export function formatCompactEuro(amount: number): string {
   assertFinite(amount, 'Montant');
+  if (amountsHidden) {
+    return HIDDEN_AMOUNT;
+  }
   return compactEuroFormatter.format(amount);
 }
 

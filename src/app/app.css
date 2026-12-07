@@ -527,3 +527,11 @@ textarea.input {
   border-radius: 12px;
   background: var(--surface-2);
 }
+
+/* Montants masqués (bouton « œil ») : les champs de saisie de montants sont brouillés,
+   sauf celui où l'on écrit, pour voir ce que l'on tape. */
+.amounts-hidden input[inputmode='decimal']:not(:focus),
+.amounts-hidden input[inputmode='numeric']:not(:focus) {
+  color: transparent;
+  text-shadow: 0 0 9px var(--ink);
+}
