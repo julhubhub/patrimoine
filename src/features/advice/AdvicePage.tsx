@@ -1,24 +1,20 @@
 // Écran « Conseils » : les conseils calculés par des règles simples à partir de vos chiffres.
-// L'analyse de Claude (étape 5e) viendra s'ajouter à cet écran.
+// En haut, l'avis de Claude (AnalysisSection), qui reçoit ces conseils pour les compléter.
 import { useMemo } from 'react';
 import { useApp } from '../../app/AppContext';
 import { routeHref } from '../../app/routes';
 import { PageHead } from '../../components/forms';
-import { Icon, type IconName } from '../../components/Icon';
+import { Icon } from '../../components/Icon';
 import { EmptyState } from '../../components/States';
 import { adviceReport } from '../../domain/advice';
 import { formatMonthLong } from '../../domain/month';
 import { DEFAULT_PROFILE, type AnalysisTone } from '../../domain/types';
 import { adviceCard, missingCard, ruleExplanations, TONE_LABELS, type AdviceCard } from './adviceText';
+import { AnalysisSection } from './AnalysisSection';
+import { TONE_ICONS } from './tones';
 import './advice.css';
 
 const TONES: readonly AnalysisTone[] = ['act', 'watch', 'good'];
-
-const TONE_ICONS: Record<AnalysisTone, IconName> = {
-  act: 'alert',
-  watch: 'info',
-  good: 'check',
-};
 
 export function AdvicePage() {
   const { data, today } = useApp();
@@ -34,6 +30,7 @@ export function AdvicePage() {
   return (
     <div className="stack">
       <PageHead title="Conseils" intro={intro} />
+      <AnalysisSection month={report.month} findings={cards} />
       {cards.length === 0 ? (
         <EmptyState title="Pas encore de conseils">
           Les conseils s’appuient sur vos soldes, votre budget et vos objectifs : complétez d’abord les points ci-dessous.

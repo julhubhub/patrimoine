@@ -3,13 +3,14 @@
 _Dernière mise à jour : 2026-12-07_
 
 ## Où on en est
-Les étapes 5b, 5c, 4, 6, 5d et 7 sont terminées :
+Les étapes 5b, 5c, 4, 6, 5d, 7 et 5e sont terminées :
 - l'application lit et écrit ses vraies données dans la base de la page ;
 - le bilan du mois fonctionne ;
 - l'historique Excel s'importe directement dans la page ;
 - le budget modulaire fonctionne, avec le partage de chaque ligne commune ;
 - l'onglet Conseils donne des conseils calculés en direct, rappelés sur la Synthèse quand il y a quelque chose à faire ;
-- l'onglet Objectifs suit chaque projet avec sa projection en direct, et les conseils en tiennent compte.
+- l'onglet Objectifs suit chaque projet avec sa projection en direct, et les conseils en tiennent compte ;
+- l'onglet Conseils propose l'avis de Claude, enregistré mois après mois.
 
 Elle n'est pas encore en ligne, ce sera l'étape 5f.
 
@@ -19,7 +20,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 3. 6, le budget ✓ ;
 4. 5d, les conseils calculés ✓ ;
 5. 7, les objectifs ✓ ;
-6. 5e, l'analyse de Claude ;
+6. 5e, l'analyse de Claude ✓ ;
 7. 5f, la mise en ligne.
 
 | # | Étape | État |
@@ -28,13 +29,13 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 2 | Préparation du projet | Terminée |
 | 3 | Tableau de bord façon Finary | Terminée |
 | 4 | Import de l'historique Excel | Terminée. L'import du vrai fichier se fera dans la page, après la mise en ligne. |
-| 5 | Bilan mensuel et conseils | 5a thèmes ✓ · 5b vraies données ✓ · 5c bilan du mois ✓ · 5d conseils calculés ✓ · 5e analyse de Claude · 5f mise en ligne sur la page Vkrg4mhqu8Ei41Sqoymbrn |
+| 5 | Bilan mensuel et conseils | 5a thèmes ✓ · 5b vraies données ✓ · 5c bilan du mois ✓ · 5d conseils calculés ✓ · 5e avis de Claude ✓ · 5f mise en ligne sur la page Vkrg4mhqu8Ei41Sqoymbrn |
 | 6 | Budget modulaire | Terminée |
 | 7 | Objectifs et projections | Terminée |
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 325 tests sur 325, build OK.
+- `npm run check` : types OK, 340 tests sur 340, build OK.
 
 **Données**
 - Six collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses.
@@ -60,7 +61,18 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
   - chaque conseil : un ton (« À faire », « À surveiller », « Au vert »), le constat, une piste, et un « Pourquoi ? » à déplier ;
   - les informations qui manquent sont listées avec un lien ; les règles et leurs seuils sont expliqués en bas de page ;
   - les conseils « à faire » sont rappelés sur la Synthèse.
+- Avis de Claude (en haut des Conseils) :
+  - un bouton envoie à Claude les chiffres du dernier bilan, le budget, les objectifs, les conseils calculés et l'avis précédent (prénoms et âges, sans nom de banque), sur le compte Claude de la personne qui clique ;
+  - l'avis : un résumé, les priorités, les constats de Claude et un avis par placement (à garder, à renforcer, à surveiller, à alléger), avec un rappel que ce n'est pas un conseil réglementé ;
+  - il est enregistré sous le mois du bilan ; les 6 avis précédents restent lisibles ;
+  - attente avec bouton « Arrêter », message clair pour chaque échec (autorisation, limite d'utilisation, réponse illisible, connexion) ;
+  - la démonstration montre deux avis fictifs écrits à l'avance.
 - Réglages : comptes, import, personnes, profil pour les conseils, « Effacer toutes les données » (à confirmer en écrivant EFFACER).
+
+**Vérifié dans le navigateur (avis de Claude, 2026-12-07)**
+- Démo : avis fictif et historique, sur ordinateur et sur téléphone (aucun défilement horizontal), en sombre et en clair.
+- Vraie version avec une fausse base et un faux Claude : sans bilan (invitation à faire le bilan), demande (attente, avis affiché, clavier placé sur l'avis, avis enregistré), demande envoyée sans nom de banque ni identifiant de personne, relecture après un vrai rechargement, « Arrêter » (rien d'écrit, aucun message d'erreur), limite d'utilisation (bouton gardé), autorisation refusée (bouton retiré), réponse illisible, Claude indisponible.
+- Ce test a révélé un bug de l'étape 5b, corrigé : l'outil d'appel à Claude était mal gardé en mémoire par React, et Claude n'aurait jamais pu être appelé dans la page publiée.
 
 **Vérifié dans le navigateur (objectifs, 2026-12-07)**
 - Démo sur ordinateur et sur téléphone (360 px, aucun défilement horizontal), en sombre et en clair : chiffres des 3 objectifs cohérents, projection recalculée à la main pour un cas avec rendement.
@@ -85,14 +97,15 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 ## Problèmes connus et points ouverts
 - La vraie version n'a pas encore été essayée dans le vrai visualiseur Claude, impossible depuis la session. Ce sera fait à la mise en ligne (5f).
 - Elea ne peut pas encore écrire : il faut lui envoyer une invitation « Éditeur ».
-- La démonstration publiée ne montre pas encore les étapes 5b, 5c, 4, 6, 5d et 7. Elle sera republiée à la mise en ligne.
+- La démonstration publiée ne montre pas encore les étapes 5b, 5c, 4, 6, 5d, 7 et 5e. Elle sera republiée à la mise en ligne.
 - Conseils, à confirmer par Julien : les seuils (repères courants, pas des règles officielles), dont les 5 et 8 ans des objectifs.
 - Objectifs, à confirmer par Julien : l'objectif « Épargne de précaution » et la règle de précaution des conseils (mois de dépenses des Réglages) sont indépendants et peuvent viser des montants différents ; un compte lié à deux objectifs est seulement signalé ; les objectifs « trimestriels » se font avec une date proche (pas d'objectif qui se répète).
 - Import, hypothèses à confirmer par Julien : la dernière colonne de l'Excel (« Capital décembre 2026 ») est lue comme le solde de fin novembre (modifiable dans l'aperçu) ; la caution, sans titulaire, est partagée en deux moitiés.
 - Import, confort : sur téléphone, l'aperçu est long (un choix « Type » par compte).
 - Budget, à confirmer par Julien : « parts choisies » fixe la part de la première personne des Réglages ; le prorata se calcule sur tous les revenus personnels saisis (primes comprises) ; le virement mensuel entre vous n'est pas calculé.
-- Le fichier JavaScript pèse 789 kB (234 kB compressé), et Vite avertit au-delà de 500 kB. C'est acceptable pour un usage à deux.
+- Avis de Claude : pas encore essayé avec le vrai Claude (impossible hors de claude.ai) ; à faire à la mise en ligne, en relisant la qualité du premier avis. Le compte gratuit d'Elea a une limite d'utilisation.
+- Le fichier JavaScript pèse 801 kB (238 kB compressé), et Vite avertit au-delà de 500 kB. C'est acceptable pour un usage à deux.
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Étape 5e, l'analyse de Claude : un avis rédigé par Claude à partir des chiffres du mois, des conseils calculés et des objectifs, demandé depuis la page.
+Étape 5f, la mise en ligne : publier la vraie application sur la page Vkrg4mhqu8Ei41Sqoymbrn (capacités base, utilisateur et Claude), l'essayer dans Claude (premier lancement, import du vrai Excel, premier avis de Claude), inviter Elea comme « Éditeur », puis republier la démonstration.

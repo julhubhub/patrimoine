@@ -106,7 +106,8 @@ function useSample(): ClaudeSample | null {
       .then(
         (value) => {
           if (active) {
-            setSample(value);
+            // `sample` est une fonction : React l'appellerait comme une mise à jour si on la passait telle quelle.
+            setSample(() => value);
           }
         },
         (error: unknown) => console.error('Appel à Claude indisponible.', error),

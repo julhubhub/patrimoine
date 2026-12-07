@@ -1,8 +1,11 @@
-// Fausse version des outils de la page Claude (base de données et droits), pour essayer en local
-// la vraie version de l'application (dist-artifact/fake-claude.html). Jamais publiée.
+// Fausse version des outils de la page Claude (base de données, droits et appel à Claude), pour essayer
+// en local la vraie version de l'application (dist-artifact/fake-claude.html). Jamais publiée.
 // Les données sont gardées dans le navigateur (localStorage, clé « fake-claude-db »).
 // Options dans l'adresse : ?access=read (droit inconnu, écritures refusées comme en lecture seule),
-// ?failWrites=<code> (chaque écriture échoue avec ce code, par exemple unavailable).
+// ?failWrites=<code> (chaque écriture échoue avec ce code, par exemple unavailable),
+// ?sample=off (Claude indisponible), ?sample=garbage (réponse illisible),
+// ?sampleError=<code> (l'appel à Claude échoue avec ce code, par exemple rate_limited).
+// Le faux Claude répond en 2 secondes un avis fictif ; la demande reçue est lisible dans window.__fakeSampleInput.
 (() => {
   const KEY = 'fake-claude-db';
   let store = {};
@@ -67,7 +70,38 @@
       return access === 'read' ? null : true;
     },
   };
+  const sampleMode = params.get('sample');
+  const sampleError = params.get('sampleError');
+  // Avis fictif : un verdict « à garder » pour chaque compte présenté dans la demande.
+  const fakeAnswer = (input) => {
+    const ids = [...input.matchAll(/"id": "([^"]+)"/g)].map((match) => match[1]);
+    return {
+      summary: 'Avis fictif du faux Claude local : vos chiffres ont bien été reçus.',
+      points: [{ title: 'Constat fictif', detail: 'Ce texte vient du faux Claude.', tone: 'watch' }],
+      verdicts: ids.map((accountId) => ({ accountId, verdict: 'keep', reason: 'Verdict fictif.' })),
+      actions: [{ title: 'Priorité fictive', detail: 'À remplacer par le vrai Claude.' }],
+    };
+  };
+  const json = (input, options = {}) =>
+    new Promise((resolve, reject) => {
+      window.__fakeSampleInput = input;
+      const timer = setTimeout(() => {
+        if (sampleError) reject({ code: sampleError, message: 'fake sample failure' });
+        else resolve(sampleMode === 'garbage' ? { reponse: 'sans résumé' } : fakeAnswer(input));
+      }, 2000);
+      options.signal?.addEventListener('abort', () => {
+        clearTimeout(timer);
+        reject({ code: 'cancelled', message: 'aborted' });
+      });
+    });
+  const sample = Object.assign(
+    (input, options) => json(input, options).then((value) => ({ text: JSON.stringify(value), truncated: false })),
+    { json },
+  );
   window.claude = {
-    use: (name) => wait(20).then(() => (name === 'db' ? db : name === 'user' ? user : null)),
+    use: (name) =>
+      wait(20).then(() =>
+        name === 'db' ? db : name === 'user' ? user : name === 'sample' && sampleMode !== 'off' ? sample : null,
+      ),
   };
 })();

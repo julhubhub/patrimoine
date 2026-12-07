@@ -119,3 +119,150 @@
   margin: 12px 0 0;
   padding-left: 20px;
 }
+
+/* ——— L'avis de Claude ——— */
+
+.analysis {
+  display: grid;
+  gap: 14px;
+}
+
+.analysis-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.analysis-head .card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.analysis-head .icon {
+  color: var(--accent);
+}
+
+.analysis-body {
+  display: grid;
+  gap: 14px;
+  max-width: 72ch;
+}
+
+.analysis-body h3:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.analysis-summary {
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.analysis-subtitle {
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.analysis-actions {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.analysis-details summary,
+.analysis-history summary {
+  width: fit-content;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.analysis-details summary:focus-visible,
+.analysis-history summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.analysis-points,
+.analysis-verdicts,
+.analysis-history ul {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.analysis-points li {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+/* Verdict d'un placement : un mot dans une pastille neutre (le mot porte le sens, pas la couleur). */
+.analysis-verdict {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.analysis-note,
+.analysis-disclaimer {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.analysis-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.analysis-hint {
+  flex: 1 1 280px;
+  font-size: 14px;
+}
+
+.analysis-waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: analysis-spin 0.9s linear infinite;
+}
+
+@keyframes analysis-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+.analysis-history-title {
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}

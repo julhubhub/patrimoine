@@ -1,7 +1,16 @@
 // Données fictives d'un couple imaginaire (Alex et Sam), pour développer et tester sans vraies données.
 // Les montants sont inventés et calculés par des formules : ils ne décrivent personne.
 import { addMonths, monthRange, type MonthKey } from '../domain/month';
-import { isInvestedType, type Account, type AppData, type BudgetLine, type Goal, type MonthRecord, type Person } from '../domain/types';
+import {
+  isInvestedType,
+  type Account,
+  type AnalysisRecord,
+  type AppData,
+  type BudgetLine,
+  type Goal,
+  type MonthRecord,
+  type Person,
+} from '../domain/types';
 
 const LAST_MONTH: MonthKey = '2026-11';
 // Les versements ne sont connus que pour les derniers mois, comme après un import de l'historique.
@@ -236,6 +245,69 @@ const goals: Goal[] = [
   },
 ];
 
+// Deux avis de Claude écrits à l'avance (la démonstration n'appelle jamais Claude).
+const analyses: AnalysisRecord[] = [
+  {
+    month: '2026-10',
+    createdAt: '2026-11-02T18:00:00.000Z',
+    result: {
+      summary:
+        'Un mois régulier : vos versements suivent le budget et l’épargne de précaution est presque complète. Le point à travailler reste la part des actions de l’employeur, qui grossit vite.',
+      points: [],
+      verdicts: [],
+      actions: [
+        { title: 'Finir l’épargne de précaution', detail: '' },
+        { title: 'Limiter les actions de l’employeur', detail: '' },
+      ],
+    },
+  },
+  {
+    month: '2026-11',
+    createdAt: '2026-12-01T19:30:00.000Z',
+    result: {
+      summary:
+        'Votre épargne de précaution est désormais complète, et c’est la bonne nouvelle du mois. Vous mettez de côté environ un quart de vos revenus, un très bon rythme à votre âge. Le principal déséquilibre est la place des actions de l’employeur d’Alex. L’apport pour l’achat prend du retard : c’est le projet à revoir en priorité.',
+      points: [
+        {
+          title: 'Précaution complète',
+          detail: 'Les livrets couvrent plus de quatre mois de dépenses. Le surplus peut servir vos projets.',
+          tone: 'good',
+        },
+        {
+          title: 'Trop d’actions d’une seule entreprise',
+          detail:
+            'Si l’entreprise traverse une mauvaise passe, Alex peut perdre en même temps une partie de son épargne et la sécurité de son emploi.',
+          tone: 'watch',
+        },
+        {
+          title: 'Apport en retard',
+          detail: 'Au rythme actuel, l’apport sera prêt plusieurs années après la date visée.',
+          tone: 'act',
+        },
+      ],
+      verdicts: [
+        { accountId: 'alex-livret-a', verdict: 'keep', reason: 'Votre réserve disponible : à garder telle quelle.' },
+        {
+          accountId: 'alex-pee',
+          verdict: 'reduce',
+          reason: 'Vendez une partie à chaque déblocage pour diversifier, sans arrêter de profiter de l’abondement.',
+        },
+        { accountId: 'sam-pea', verdict: 'strengthen', reason: 'Le bon support pour le long terme, à alimenter chaque mois.' },
+      ],
+      actions: [
+        {
+          title: 'Revoir l’apport',
+          detail: 'Augmentez le versement mensuel de l’objectif, ou repoussez sa date dans l’onglet Objectifs.',
+        },
+        {
+          title: 'Ouvrir un PEA pour Alex',
+          detail: 'Même avec un petit versement, pour faire courir ses 5 ans d’ancienneté.',
+        },
+      ],
+    },
+  },
+];
+
 /** Le foyer fictif de démonstration, au complet. */
 export const demoData: AppData = {
   settings: {
@@ -250,5 +322,5 @@ export const demoData: AppData = {
   months: /* @__PURE__ */ buildMonths(),
   budget,
   goals,
-  analyses: [],
+  analyses,
 };
