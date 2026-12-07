@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { SegmentedControl, type SegmentOption } from '../../components/SegmentedControl';
-import { EmptyState } from '../../components/States';
 import { seriesForPeriod, summarize, type Period } from '../../domain/networth';
 import type { Household } from '../../domain/types';
 import { AccountsCard } from './AccountsCard';
@@ -17,7 +16,7 @@ const PERIOD_OPTIONS: readonly SegmentOption<Period>[] = [
   { value: 'all', label: 'Tout' },
 ];
 
-/** Tableau de bord : patrimoine total, évolution, répartition et comptes. */
+/** Tableau de bord : patrimoine total, évolution, répartition et comptes. Le foyer a au moins un solde. */
 export function Dashboard({ household }: { household: Household }) {
   const [ownerChoice, setOwnerChoice] = useState(HOUSEHOLD);
   const [period, setPeriod] = useState<Period>('year');
@@ -25,7 +24,8 @@ export function Dashboard({ household }: { household: Household }) {
   const summary = useMemo(() => summarize(household, owner), [household, owner]);
 
   if (summary === null) {
-    return <EmptyState />;
+    // L'écran Synthèse n'affiche le tableau de bord qu'avec au moins un solde.
+    return null;
   }
 
   const ownerOptions: SegmentOption<string>[] = [

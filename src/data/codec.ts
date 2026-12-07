@@ -1,0 +1,395 @@
+// Lecture et écriture des documents de la base de la page.
+// Tout ce qui vient de la base est non fiable (une autre version de la page, ou une autre personne, a pu l'écrire) :
+// chaque document est vérifié champ par champ. Un document illisible est ignoré et compté, sans casser l'écran.
+// Organisation de la base : docs/DECISIONS.md (« Données dans la base de la page »).
+import { parseAnalysisResult } from '../domain/analysis';
+import { isMonthKey } from '../domain/month';
+import {
+  ACCOUNT_TYPES,
+  DEFAULT_PROFILE,
+  SHARED,
+  type Account,
+  type AnalysisRecord,
+  type AppData,
+  type BudgetKind,
+  type BudgetLine,
+  type Goal,
+  type HouseholdSettings,
+  type MonthRecord,
+  type Person,
+  type Profile,
+  type RiskProfile,
+  type SplitRule,
+} from '../domain/types';
+
+/** Les collections de la base. */
+export const COLLECTIONS = ['settings', 'accounts', 'months', 'budget', 'goals', 'analyses'] as const;
+export type CollectionName = (typeof COLLECTIONS)[number];
+
+/** Identifiant du seul document de la collection « settings ». */
+export const SETTINGS_ID = 'household';
+
+/** Contenu d'un document : un objet JSON. */
+export type DocBody = Record<string, unknown>;
+
+/** Les documents bruts de chaque collection : identifiant → contenu. */
+export type RawData = Readonly<Record<CollectionName, ReadonlyMap<string, unknown>>>;
+
+/** Longueurs maximales des textes saisis. */
+export const TEXT_LIMITS = { name: 80, label: 80, notes: 1000 } as const;
+
+const ID_PATTERN = /^[A-Za-z0-9_\-.~:@+]{1,100}$/;
+const DATE_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+// Au-delà, un montant est forcément une erreur de saisie ou un document abîmé.
+const MAX_AMOUNT = 1e10;
+
+export function emptyRaw(): RawData {
+  return {
+    settings: new Map(),
+    accounts: new Map(),
+    months: new Map(),
+    budget: new Map(),
+    goals: new Map(),
+    analyses: new Map(),
+  };
+}
+
+/** Vrai si le texte peut servir d'identifiant de document dans la base. */
+export function isDocId(value: unknown): value is string {
+  return typeof value === 'string' && ID_PATTERN.test(value) && value !== '.' && value !== '..';
+}
+
+/** Vrai pour une date « AAAA-MM-JJ ». */
+export function isDateKey(value: unknown): value is string {
+  return typeof value === 'string' && DATE_PATTERN.test(value);
+}
+
+function isRecord(value: unknown): value is DocBody {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readText(value: unknown, max: number): string | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const text = value.trim();
+  return text !== '' && text.length <= max ? text : undefined;
+}
+
+function readAmount(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= MAX_AMOUNT ? value : undefined;
+}
+
+function readAmountMap(value: unknown): Record<string, number> | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const amounts: Record<string, number> = {};
+  for (const [key, raw] of Object.entries(value)) {
+    const amount = readAmount(raw);
+    if (!isDocId(key) || amount === undefined) {
+      return undefined;
+    }
+    amounts[key] = amount;
+  }
+  return amounts;
+}
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T | undefined {
+  return allowed.find((option) => option === value);
+}
+
+// Retire les champs absents : la base n'accepte que du JSON.
+function compact(body: Record<string, unknown>): DocBody {
+  return Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined));
+}
+
+// ——— Réglages du foyer ———
+
+const RISKS: readonly RiskProfile[] = ['prudent', 'balanced', 'dynamic'];
+
+function decodePerson(value: unknown): Person | undefined {
+  if (!isRecord(value) || !isDocId(value.id)) {
+    return undefined;
+  }
+  const name = readText(value.name, TEXT_LIMITS.name);
+  if (name === undefined) {
+    return undefined;
+  }
+  const birthYear = value.birthYear;
+  const validYear =
+    typeof birthYear === 'number' && Number.isInteger(birthYear) && birthYear >= 1900 && birthYear <= 2100;
+  return validYear ? { id: value.id, name, birthYear } : { id: value.id, name };
+}
+
+function decodeProfile(value: unknown): Profile {
+  // Chaque champ abîmé reprend sa valeur par défaut : le profil n'est jamais bloquant.
+  if (!isRecord(value)) {
+    return DEFAULT_PROFILE;
+  }
+  const months = value.emergencyMonths;
+  return {
+    risk: oneOf(value.risk, RISKS) ?? DEFAULT_PROFILE.risk,
+    emergencyMonths:
+      typeof months === 'number' && Number.isFinite(months) && months >= 0 && months <= 24
+        ? months
+        : DEFAULT_PROFILE.emergencyMonths,
+    notes: typeof value.notes === 'string' ? value.notes.slice(0, TEXT_LIMITS.notes) : '',
+  };
+}
+
+export function decodeSettings(body: unknown): HouseholdSettings | null {
+  if (!isRecord(body) || !Array.isArray(body.people)) {
+    return null;
+  }
+  const people = body.people.map(decodePerson);
+  const valid = people.filter((person): person is Person => person !== undefined);
+  // Personne illisible ou en double : les comptes ne sauraient plus à qui ils appartiennent.
+  if (valid.length === 0 || valid.length !== people.length || new Set(valid.map((p) => p.id)).size !== valid.length) {
+    return null;
+  }
+  return { people: valid, profile: decodeProfile(body.profile) };
+}
+
+export function encodeSettings(settings: HouseholdSettings): DocBody {
+  return {
+    people: settings.people.map((person) => compact({ id: person.id, name: person.name, birthYear: person.birthYear })),
+    profile: { ...settings.profile },
+  };
+}
+
+// ——— Comptes ———
+
+export function decodeAccount(id: string, body: unknown): Account | null {
+  if (!isDocId(id) || !isRecord(body)) {
+    return null;
+  }
+  const name = readText(body.name, TEXT_LIMITS.name);
+  const type = oneOf(body.type, ACCOUNT_TYPES);
+  if (name === undefined || type === undefined || !isDocId(body.ownerId)) {
+    return null;
+  }
+  const account: Account = { id, name, type, ownerId: body.ownerId };
+  const institution = readText(body.institution, TEXT_LIMITS.name);
+  if (institution !== undefined) {
+    account.institution = institution;
+  }
+  if (isDateKey(body.lockedUntil)) {
+    account.lockedUntil = body.lockedUntil;
+  }
+  if (typeof body.closedFrom === 'string' && isMonthKey(body.closedFrom)) {
+    account.closedFrom = body.closedFrom;
+  }
+  const monthly = readAmount(body.monthlyContribution);
+  if (monthly !== undefined && monthly > 0) {
+    account.monthlyContribution = monthly;
+  }
+  if (body.employerStock === true) {
+    account.employerStock = true;
+  }
+  return account;
+}
+
+export function encodeAccount(account: Account): DocBody {
+  return compact({
+    name: account.name,
+    type: account.type,
+    ownerId: account.ownerId,
+    institution: account.institution,
+    lockedUntil: account.lockedUntil,
+    closedFrom: account.closedFrom,
+    monthlyContribution: account.monthlyContribution,
+    employerStock: account.employerStock === true ? true : undefined,
+  });
+}
+
+// ——— Bilans mensuels ———
+
+export function decodeMonth(id: string, body: unknown): MonthRecord | null {
+  if (!isMonthKey(id) || !isRecord(body)) {
+    return null;
+  }
+  const balances = readAmountMap(body.balances);
+  if (balances === undefined) {
+    return null;
+  }
+  const record: MonthRecord = {
+    month: id,
+    balances,
+    savedAt: typeof body.savedAt === 'string' ? body.savedAt : '',
+    source: body.source === 'import' ? 'import' : 'checkin',
+  };
+  const contributions = readAmountMap(body.contributions);
+  if (contributions !== undefined) {
+    record.contributions = contributions;
+  }
+  return record;
+}
+
+export function encodeMonth(record: MonthRecord): DocBody {
+  return compact({
+    balances: { ...record.balances },
+    contributions: record.contributions === undefined ? undefined : { ...record.contributions },
+    savedAt: record.savedAt,
+    source: record.source,
+  });
+}
+
+// ——— Budget ———
+
+const BUDGET_KINDS: readonly BudgetKind[] = ['income', 'expense', 'saving'];
+const SPLIT_RULES: readonly SplitRule[] = ['income', 'equal', 'custom'];
+
+export function decodeBudgetLine(id: string, body: unknown): BudgetLine | null {
+  if (!isDocId(id) || !isRecord(body)) {
+    return null;
+  }
+  const kind = oneOf(body.kind, BUDGET_KINDS);
+  const label = readText(body.label, TEXT_LIMITS.label);
+  const amount = readAmount(body.amount);
+  const owner = body.owner === SHARED ? SHARED : isDocId(body.owner) ? body.owner : undefined;
+  if (kind === undefined || label === undefined || amount === undefined || amount < 0 || owner === undefined) {
+    return null;
+  }
+  const share = body.firstShare;
+  return {
+    id,
+    kind,
+    label,
+    amount,
+    owner,
+    split: oneOf(body.split, SPLIT_RULES) ?? 'equal',
+    firstShare: typeof share === 'number' && share >= 0 && share <= 1 ? share : 0.5,
+  };
+}
+
+export function encodeBudgetLine(line: BudgetLine): DocBody {
+  return {
+    kind: line.kind,
+    label: line.label,
+    amount: line.amount,
+    owner: line.owner,
+    split: line.split,
+    firstShare: line.firstShare,
+  };
+}
+
+// ——— Objectifs ———
+
+export function decodeGoal(id: string, body: unknown): Goal | null {
+  if (!isDocId(id) || !isRecord(body)) {
+    return null;
+  }
+  const name = readText(body.name, TEXT_LIMITS.name);
+  const target = readAmount(body.target);
+  const targetMonth = typeof body.targetMonth === 'string' && isMonthKey(body.targetMonth) ? body.targetMonth : null;
+  if (name === undefined || target === undefined || target <= 0 || targetMonth === null) {
+    return null;
+  }
+  const rate = body.annualRate;
+  return {
+    id,
+    name,
+    target,
+    targetMonth,
+    accountIds: Array.isArray(body.accountIds) ? body.accountIds.filter(isDocId) : [],
+    startAmount: Math.max(readAmount(body.startAmount) ?? 0, 0),
+    monthly: Math.max(readAmount(body.monthly) ?? 0, 0),
+    // Rendement supposé entre -50 % et +50 % par an : au-delà, c'est une erreur.
+    annualRate: typeof rate === 'number' && Number.isFinite(rate) && Math.abs(rate) <= 0.5 ? rate : 0,
+  };
+}
+
+export function encodeGoal(goal: Goal): DocBody {
+  return {
+    name: goal.name,
+    target: goal.target,
+    targetMonth: goal.targetMonth,
+    accountIds: [...goal.accountIds],
+    startAmount: goal.startAmount,
+    monthly: goal.monthly,
+    annualRate: goal.annualRate,
+  };
+}
+
+// ——— Analyses de Claude ———
+
+export function decodeAnalysis(id: string, body: unknown): AnalysisRecord | null {
+  if (!isMonthKey(id) || !isRecord(body)) {
+    return null;
+  }
+  const result = parseAnalysisResult(body.result);
+  if (result === null) {
+    return null;
+  }
+  return { month: id, createdAt: typeof body.createdAt === 'string' ? body.createdAt : '', result };
+}
+
+export function encodeAnalysis(record: AnalysisRecord): DocBody {
+  return { createdAt: record.createdAt, result: JSON.parse(JSON.stringify(record.result)) as unknown };
+}
+
+// ——— Ensemble ———
+
+export interface DecodedData {
+  data: AppData;
+  /** Nombre de documents illisibles, ignorés. */
+  ignored: number;
+}
+
+function decodeAll<T>(docs: ReadonlyMap<string, unknown>, decode: (id: string, body: unknown) => T | null) {
+  const items: T[] = [];
+  let ignored = 0;
+  for (const [id, body] of docs) {
+    const item = decode(id, body);
+    if (item === null) {
+      ignored += 1;
+    } else {
+      items.push(item);
+    }
+  }
+  return { items, ignored };
+}
+
+/** Transforme les documents bruts en données de l'application, en écartant ce qui est illisible. */
+export function decodeAppData(raw: RawData): DecodedData {
+  let ignored = 0;
+  let settings: HouseholdSettings | null = null;
+  for (const [id, body] of raw.settings) {
+    const decoded = id === SETTINGS_ID ? decodeSettings(body) : null;
+    if (decoded === null) {
+      ignored += 1;
+    } else {
+      settings = decoded;
+    }
+  }
+  const accounts = decodeAll(raw.accounts, decodeAccount);
+  const months = decodeAll(raw.months, decodeMonth);
+  const budget = decodeAll(raw.budget, decodeBudgetLine);
+  const goals = decodeAll(raw.goals, decodeGoal);
+  const analyses = decodeAll(raw.analyses, decodeAnalysis);
+  ignored += accounts.ignored + months.ignored + budget.ignored + goals.ignored + analyses.ignored;
+  return {
+    data: {
+      settings,
+      accounts: accounts.items,
+      months: months.items.sort((a, b) => (a.month < b.month ? -1 : 1)),
+      budget: budget.items,
+      goals: goals.items,
+      analyses: analyses.items.sort((a, b) => (a.month < b.month ? -1 : 1)),
+    },
+    ignored,
+  };
+}
+
+/** L'inverse : les documents à écrire pour enregistrer ces données (données de démonstration, tests). */
+export function encodeAppData(data: AppData): RawData {
+  return {
+    settings: new Map(data.settings === null ? [] : [[SETTINGS_ID, encodeSettings(data.settings)]]),
+    accounts: new Map(data.accounts.map((account) => [account.id, encodeAccount(account)])),
+    months: new Map(data.months.map((record) => [record.month, encodeMonth(record)])),
+    budget: new Map(data.budget.map((line) => [line.id, encodeBudgetLine(line)])),
+    goals: new Map(data.goals.map((goal) => [goal.id, encodeGoal(goal)])),
+    analyses: new Map(data.analyses.map((record) => [record.month, encodeAnalysis(record)])),
+  };
+}

@@ -1,9 +1,10 @@
-// Les trois états d'un écran qui attend des données : chargement, rien à afficher, erreur.
+// Les états d'un écran qui attend des données : chargement, rien à afficher, erreur.
+import type { ReactNode } from 'react';
 
 export function LoadingState() {
   return (
     <div className="dashboard" role="status">
-      <span className="sr-only">Chargement de vos comptes…</span>
+      <span className="sr-only">Chargement de vos données…</span>
       <div className="skeleton skeleton-filters" />
       <div className="skeleton skeleton-hero" />
       <div className="dashboard-grid">
@@ -14,18 +15,27 @@ export function LoadingState() {
   );
 }
 
-export function EmptyState() {
+interface EmptyStateProps {
+  title: string;
+  children: ReactNode;
+  /** Boutons ou liens pour sortir de l'état vide. */
+  actions?: ReactNode;
+}
+
+export function EmptyState({ title, children, actions }: EmptyStateProps) {
   return (
-    <section className="card state" aria-labelledby="empty-title">
-      <h2 id="empty-title">Aucun compte pour l'instant</h2>
-      <p>Vos comptes, leur évolution et leur répartition apparaîtront ici après votre premier bilan mensuel.</p>
+    <section className="card state" aria-label={title}>
+      <h2>{title}</h2>
+      <p>{children}</p>
+      {actions !== undefined && <div className="state-actions">{actions}</div>}
     </section>
   );
 }
 
 interface ErrorStateProps {
   message: string;
-  onRetry: () => void;
+  /** Absent : réessayer ne servirait à rien (la page l'explique dans le message). */
+  onRetry?: () => void;
 }
 
 export function ErrorState({ message, onRetry }: ErrorStateProps) {
@@ -33,9 +43,13 @@ export function ErrorState({ message, onRetry }: ErrorStateProps) {
     <section className="card state" role="alert" aria-labelledby="error-title">
       <h2 id="error-title">Impossible de charger vos données</h2>
       <p>{message}</p>
-      <button type="button" className="button" onClick={onRetry}>
-        Réessayer
-      </button>
+      {onRetry !== undefined && (
+        <div className="state-actions">
+          <button type="button" className="btn btn-primary" onClick={onRetry}>
+            Réessayer
+          </button>
+        </div>
+      )}
     </section>
   );
 }

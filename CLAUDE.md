@@ -12,8 +12,8 @@
 - Données dans la base de l'artefact (capacité `db`), identité avec `user`, avis de Claude avec `sample`. Documentation : skill `artifact-capabilities`.
 - Partage : invitation par e-mail au niveau « Éditeur », le seul qui permet à une personne extérieure d'écrire dans la base. Jamais « Toute personne disposant du lien ».
 - Publier ou republier la page exige l'accord de Julien.
-- Aperçu du tableau de bord avec données fictives (privé) : https://claude.ai/artifact/3rUbZGbrhk12bGVXYAkyRz
-- Publier : `npm run build:artifact` écrit `dist-artifact/` (pour un autre titre : `npm run build`, puis `node scripts/build-artifact.mjs --title "…"`) ; copier `index.html` et `assets/` dans le dossier de travail de Claude (l'outil de publication refuse les fichiers du dossier du projet) ; publier `index.html` avec le script en `files` et retirer l'ancien script (`null`) lors d'une mise à jour. Avant : relire `index.html` en entier, inventorier les modules du script (build avec `--sourcemap` dans un dossier temporaire) et y chercher des données privées.
+- Démonstration avec le couple fictif (privée) : https://claude.ai/artifact/3rUbZGbrhk12bGVXYAkyRz
+- Publier : `npm run build:artifact` (vraie application, base de la page) écrit `dist-artifact/` ; `npm run build:artifact:demo` (démonstration) écrit `dist-artifact-demo/`. Pour un autre titre : construire, puis `node scripts/build-artifact.mjs [--demo] --title "…"`. Copier `index.html` et `assets/` dans le dossier de travail de Claude (l'outil de publication refuse les fichiers du dossier du projet) ; publier `index.html` avec le script en `files` et retirer l'ancien script (`null`) lors d'une mise à jour. Capacités de la vraie application : `{db:{}, user:{}, sample:{}}`. Avant : relire `index.html` en entier, inventorier les modules du script (build avec `--sourcemap` dans un dossier temporaire) et y chercher des données privées.
 
 ## Autorisations accordées par Julien
 - Commit et envoi (push) sur GitHub (`origin`, branche `main`) autorisés à la fin d'une étape dont toutes les vérifications passent (accord du 2026-12-06). Le message de commit figure toujours dans le bilan.
@@ -26,18 +26,20 @@
 
 ## Commandes
 - `npm run dev` : lance le site en local sur http://localhost:5173
-- États à vérifier dans le navigateur : ajouter `?demo=empty` (aucun compte), `?demo=error` (erreur de chargement) ou `?demo=slow` (chargement de 2 secondes) à l'adresse.
+- États à vérifier dans le navigateur : ajouter à l'adresse `?demo=new` (premier lancement), `?demo=empty` (aucun compte), `?demo=readonly` (lecture seule), `?demo=error` (erreur de chargement) ou `?demo=slow` (chargement de 2 secondes). Les écrans : `#/bilan`, `#/budget`, `#/objectifs`, `#/conseils`, `#/reglages`.
 - `npm run check` : types + tests + build. À lancer après chaque changement de code.
 - `npm test`, `npm run typecheck`, `npm run build` séparément si besoin.
-- `npm run build:artifact` : build puis page au format Claude dans `dist-artifact/` (recréé à chaque fois). Contrôle local : `npm run preview -- --outDir dist-artifact`, puis ouvrir `/local-check.html` (la page dans le squelette ajouté par Claude).
+- `npm run build:artifact` : build puis page au format Claude dans `dist-artifact/` (recréé à chaque fois). Contrôle local : `npm run preview -- --outDir dist-artifact`, puis ouvrir `/local-check.html` (la page dans le squelette ajouté par Claude). Hors de Claude, cette version affiche « Cette page doit être ouverte depuis claude.ai… » : c'est normal. Pour l'essayer en local avec une fausse base (gardée dans le navigateur), ouvrir `/fake-claude.html` ; options `?access=read` (écritures refusées) et `?failWrites=unavailable` (base en panne). Après l'essai, vider la clé `fake-claude-db` du localStorage.
+- `npm run build:demo` / `npm run build:artifact:demo` : la même chose avec le couple fictif (`dist-demo/`, `dist-artifact-demo/`).
 - Ajouter une dépendance (après accord) : `npm install <paquet> --before=<date d'il y a 2 semaines>`, pour écarter les versions publiées trop récemment.
 
 ## Structure
 - `src/domain/` : calculs et règles métier, en fonctions pures, chacune testée dans un fichier `*.test.ts` voisin.
-- `src/data/` : accès aux données. `repository.ts` est le point d'entrée unique (aujourd'hui les données fictives, la base de l'artefact à l'étape 5b) ; `demoData.ts` décrit le couple fictif Alex et Sam.
-- `src/components/` : morceaux d'interface partagés (choix en pastilles, états chargement / vide / erreur).
+- `src/data/` : accès aux données. `source.ts` choisit la source (base de la page dans la version publiée, couple fictif ailleurs) ; `claudeStore.ts` lit et écrit la base de la page, `memoryStore.ts` la remplace en démonstration ; `codec.ts` vérifie chaque document lu ; `actions.ts` regroupe toutes les écritures ; `demoData.ts` décrit le couple fictif Alex et Sam.
+- `src/app/` : cadre de l'application (onglets, adresse `#/écran`, bandeaux, contexte partagé `useApp()`).
+- `src/components/` : morceaux d'interface partagés (formulaires, icônes, choix en pastilles, états chargement / vide / erreur).
 - `src/theme/` : apparence. `themes.css` (couleurs des 4 thèmes), `appearance.ts` (lecture, enregistrement et application du choix), `AppearanceMenu.tsx` (bouton « Apparence » de la barre du haut).
-- `src/features/<écran>/` : les écrans, avec leur CSS. Aujourd'hui `dashboard/` (patrimoine, courbe, répartition, comptes).
+- `src/features/<écran>/` : les écrans, avec leur CSS : `dashboard/` (Synthèse), `onboarding/` (premier lancement), `settings/` (Réglages : comptes, personnes, profil).
 - `scripts/` : outils de publication (`artifact-page.ts` transforme la page, testée ; `build-artifact.mjs` l'applique au build).
 - `private/` : vraies données (exports de l'Excel…). Ignoré par Git, jamais publié.
 - `docs/DECISIONS.md` : journal des décisions. `PROGRESS.md` : avancement.
@@ -46,6 +48,9 @@
 - Code et noms en anglais ; commentaires, documentation et messages de commit en français.
 - Montants en euros (nombres) ; affichage avec `formatEuro` (`src/domain/money.ts`).
 - Les données lues dans la base sont du texte non fiable : affichage par React uniquement, jamais `dangerouslySetInnerHTML`.
+- Écritures : toujours par `useApp().actions`, avec `useSaveAction` et `SaveStatus` pour afficher l'échec (jamais d'échec silencieux). Sans droit d'écriture (`canWrite` faux), masquer les boutons et montrer une version en lecture.
+- Formulaires : `Field` relie libellé, aide et erreur ; montants saisis lus avec `parseAmountInput` ; mois choisis avec `MonthSelect`.
+- Un nouveau champ enregistré passe par `codec.ts` (lecture vérifiée et écriture), avec un test.
 - Développement et tests avec des données fictives uniquement.
 - Couleurs : uniquement les variables de `src/theme/themes.css` (clair et sombre avec `light-dark()`). Toute nouvelle couleur de graphique passe d'abord le validateur du skill `dataviz`, avec les vraies paires de couleurs voisines et le fond de chaque thème (`--surface`).
 - Nouveau thème : un bloc `[data-palette='…']` dans `themes.css` avec exactement les mêmes variables que les autres, et une entrée dans `PALETTES` (`appearance.ts`). `themes.test.ts` vérifie la présence du bloc, la liste des variables et les contrastes.
@@ -63,3 +68,6 @@
 - `data-theme` sur la racine appartient au visualiseur Claude (clair / sombre imposé). Nos réglages passent par `data-palette` et `data-mode` ; les règles `data-mode` restent après les règles `data-theme` dans `themes.css` pour l'emporter.
 - Vitest remplace les fichiers CSS par du vide : pour lire un CSS dans un test, l'ajouter à `test.css.include` (`vite.config.ts`) et l'importer avec `?raw`.
 - Le panneau « Apparence » se place par rapport à `.topbar .wrap` (en `position: relative`) : ne pas retirer cette propriété.
+- Base de la page : `update` échoue sur un document qui n'existe pas encore ; on écrit toujours avec `set` (document complet). `claude.use(…)` ne répond jamais pendant le tout premier passage du script : prévoir l'attente.
+- Les annotations `/* @__PURE__ */` de `demoData.ts` retirent le couple fictif de la version publiée : les garder sur tout nouvel appel en haut de ce fichier (contrôle : « Banque Bleue » absent de `dist/assets/*.js`).
+- `<input type="month">` n'existe pas partout (Firefox, Safari sur ordinateur) : utiliser `MonthSelect`.

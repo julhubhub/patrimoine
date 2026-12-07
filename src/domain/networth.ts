@@ -124,7 +124,7 @@ function valuesAt(
 ): AccountValue[] {
   const values: AccountValue[] = [];
   for (const account of accounts) {
-    if (!matchesOwner(account, owner)) {
+    if (!matchesOwner(account, owner) || isClosedAt(account, month)) {
       continue;
     }
     const snapshot = latestAtOrBefore(index.get(account.id) ?? [], month);
@@ -261,9 +261,20 @@ export function totalsByOwner(people: readonly Person[], values: readonly Accoun
   }));
 }
 
-/** Vrai si l'argent du compte est encore bloqué à la fin du mois indiqué. */
+/** Vrai si le compte est clôturé à ce mois-là : il ne compte plus dans le patrimoine. */
+export function isClosedAt(account: Account, month: MonthKey): boolean {
+  return account.closedFrom !== undefined && month >= account.closedFrom;
+}
+
+/**
+ * Vrai si l'argent du compte est encore bloqué à la fin du mois indiqué :
+ * avant sa date de déblocage, ou épargne retraite sans date (bloquée jusqu'à la retraite).
+ */
 export function isLocked(account: Account, month: MonthKey): boolean {
-  return account.lockedUntil !== undefined && account.lockedUntil.slice(0, 7) > month;
+  if (account.lockedUntil !== undefined) {
+    return account.lockedUntil.slice(0, 7) > month;
+  }
+  return account.type === 'retirement';
 }
 
 /** Sépare l'argent disponible de l'argent bloqué, à la fin du mois indiqué. */
@@ -273,9 +284,9 @@ export function availabilityOf(values: readonly AccountValue[], month: MonthKey)
   let nextUnlock: string | null = null;
   for (const value of values) {
     const { lockedUntil } = value.account;
-    if (lockedUntil !== undefined && isLocked(value.account, month)) {
+    if (isLocked(value.account, month)) {
       locked += value.balance;
-      if (nextUnlock === null || lockedUntil < nextUnlock) {
+      if (lockedUntil !== undefined && (nextUnlock === null || lockedUntil < nextUnlock)) {
         nextUnlock = lockedUntil;
       }
     } else {

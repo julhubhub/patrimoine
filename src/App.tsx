@@ -1,69 +1,131 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { AppContext, type AppContextValue } from './app/AppContext';
+import { Nav } from './app/Nav';
+import { Notices } from './app/Notices';
+import { PageContent } from './app/PageContent';
+import { routeHref, useRoute } from './app/routes';
+import { Icon } from './components/Icon';
 import { ErrorState, LoadingState } from './components/States';
-import { getRepository } from './data/repository';
-import type { Household } from './domain/types';
-import { Dashboard } from './features/dashboard/Dashboard';
+import { createActions } from './data/actions';
+import { getClaudeRuntime, type ClaudeSample } from './data/claudeRuntime';
+import { decodeAppData } from './data/codec';
+import { createAppStore } from './data/source';
+import { toHousehold } from './domain/household';
+import { Welcome } from './features/onboarding/Welcome';
 import type { Appearance } from './theme/appearance';
 import { AppearanceMenu } from './theme/AppearanceMenu';
+import './app/app.css';
 
-type LoadState =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; household: Household };
-
-const repository = getRepository();
+// Une seule source de données pour toute la visite : base de la page Claude, ou démonstration.
+const store = createAppStore();
+const actions = createActions(store);
 
 export function App({ initialAppearance }: { initialAppearance: Appearance }) {
-  const [state, setState] = useState<LoadState>({ status: 'loading' });
-  // Chaque nouvel essai relance le chargement.
-  const [attempt, setAttempt] = useState(0);
+  const state = useSyncExternalStore(store.subscribe, store.getState);
+  const route = useRoute();
+  const [today] = useState(() => new Date());
+  const sample = useSample();
 
-  useEffect(() => {
-    let cancelled = false;
-    repository.load().then(
-      (household) => {
-        if (!cancelled) {
-          setState({ status: 'ready', household });
-        }
-      },
-      (error: unknown) => {
-        if (!cancelled) {
-          setState({ status: 'error', message: error instanceof Error ? error.message : String(error) });
-        }
-      },
-    );
-    return () => {
-      cancelled = true;
+  const decoded = useMemo(() => (state.status === 'ready' ? decodeAppData(state.raw) : null), [state]);
+  const context = useMemo<AppContextValue | null>(() => {
+    if (state.status !== 'ready' || decoded === null) {
+      return null;
+    }
+    return {
+      data: decoded.data,
+      household: toHousehold(decoded.data),
+      raw: state.raw,
+      actions,
+      canWrite: state.access !== 'read',
+      isDemo: store.kind === 'demo',
+      sample,
+      today,
     };
-  }, [attempt]);
+  }, [state, decoded, sample, today]);
 
-  const retry = () => {
-    setState({ status: 'loading' });
-    setAttempt((count) => count + 1);
-  };
+  const isSetUp = context !== null && context.data.settings !== null;
+  useFocusOnNavigation(route.page);
 
   return (
     <>
       <header className="topbar">
         <div className="wrap">
-          <h1 className="brand">Notre patrimoine</h1>
+          <a className="brand" href={routeHref('synthese')}>
+            Notre patrimoine
+          </a>
           <div className="topbar-actions">
-            {repository.isDemo && (
+            {store.kind === 'demo' && (
               <span className="pill">
                 Démo<span className="pill-detail"> · données fictives</span>
               </span>
+            )}
+            {isSetUp && (
+              <a
+                className="icon-button"
+                href={routeHref('reglages')}
+                aria-current={route.page === 'reglages' ? 'page' : undefined}
+              >
+                <Icon name="reglages" />
+                <span className="sr-only">Réglages</span>
+              </a>
             )}
             <AppearanceMenu initial={initialAppearance} />
           </div>
         </div>
       </header>
-      <main className="page" aria-busy={state.status === 'loading'}>
+      {isSetUp && <Nav current={route.page} />}
+      <main className={isSetUp ? 'page has-nav' : 'page'} aria-busy={state.status === 'loading'}>
         <div className="wrap">
           {state.status === 'loading' && <LoadingState />}
-          {state.status === 'error' && <ErrorState message={state.message} onRetry={retry} />}
-          {state.status === 'ready' && <Dashboard household={state.household} />}
+          {state.status === 'error' && (
+            <ErrorState message={state.message} onRetry={state.canRetry ? () => store.retry() : undefined} />
+          )}
+          {context !== null && decoded !== null && state.status === 'ready' && (
+            <AppContext.Provider value={context}>
+              <Notices outdated={state.outdated} ignored={decoded.ignored} />
+              {isSetUp ? <PageContent route={route} /> : <Welcome />}
+            </AppContext.Provider>
+          )}
         </div>
       </main>
     </>
   );
+}
+
+/** L'appel à Claude n'existe que dans la page publiée (et peut être refusé) : null sinon. */
+function useSample(): ClaudeSample | null {
+  const [sample, setSample] = useState<ClaudeSample | null>(null);
+  useEffect(() => {
+    if (store.kind !== 'claude') {
+      return;
+    }
+    let active = true;
+    getClaudeRuntime()
+      ?.use('sample')
+      .then(
+        (value) => {
+          if (active) {
+            setSample(value);
+          }
+        },
+        (error: unknown) => console.error('Appel à Claude indisponible.', error),
+      );
+    return () => {
+      active = false;
+    };
+  }, []);
+  return sample;
+}
+
+/** Après un changement d'écran : retour en haut, et le titre du nouvel écran reçoit le focus (lecteurs d'écran). */
+function useFocusOnNavigation(page: string) {
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+    document.getElementById('page-title')?.focus();
+  }, [page]);
 }

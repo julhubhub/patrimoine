@@ -3,6 +3,7 @@ import {
   accountRowsAt,
   availabilityOf,
   groupByType,
+  isClosedAt,
   isLocked,
   latestMonth,
   netWorthSeries,
@@ -192,6 +193,44 @@ describe('isLocked et availabilityOf', () => {
       locked: 3300,
       nextUnlock: '2026-03-01',
     });
+  });
+
+  it('bloque l’épargne retraite sans date jusqu’à la retraite', () => {
+    const per = { id: 'r1', name: 'PER', type: 'retirement' as const, ownerId: 'p1' };
+    expect(isLocked(per, '2026-03')).toBe(true);
+    // Avec une date, c'est la date qui compte.
+    expect(isLocked({ ...per, lockedUntil: '2026-01-01' }, '2026-03')).toBe(false);
+    const withPer: Household = {
+      ...household,
+      accounts: [...household.accounts, per],
+      snapshots: [...household.snapshots, { accountId: 'r1', month: '2026-03', balance: 700 }],
+    };
+    // Bloqué, mais sans date de déblocage à annoncer.
+    expect(availabilityOf(accountRowsAt(withPer, '2026-03'), '2026-03')).toEqual({
+      available: 4400,
+      locked: 700,
+      nextUnlock: null,
+    });
+  });
+});
+
+describe('isClosedAt', () => {
+  const closed: Household = {
+    ...household,
+    accounts: household.accounts.map((account) =>
+      account.id === 'a2' ? { ...account, closedFrom: '2026-03' } : account,
+    ),
+  };
+
+  it('compte le compte jusqu’au mois précédant sa clôture', () => {
+    expect(isClosedAt(closed.accounts[1]!, '2026-02')).toBe(false);
+    expect(isClosedAt(closed.accounts[1]!, '2026-03')).toBe(true);
+    expect(accountRowsAt(closed, '2026-02').map((row) => row.account.id)).toContain('a2');
+  });
+
+  it('ne reprend plus son dernier solde après la clôture', () => {
+    expect(accountRowsAt(closed, '2026-03').map((row) => row.account.id)).not.toContain('a2');
+    expect(netWorthSeries(closed).at(-1)).toEqual({ month: '2026-03', total: 2300 });
   });
 });
 

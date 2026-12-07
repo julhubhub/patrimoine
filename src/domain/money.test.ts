@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatCompactEuro, formatEuro, formatShare, formatSignedEuro, formatSignedPercent } from './money';
+import {
+  formatAmountInput,
+  formatCompactEuro,
+  formatEuro,
+  formatShare,
+  formatSignedEuro,
+  formatSignedPercent,
+  parseAmountInput,
+} from './money';
 
 // Intl.NumberFormat en français utilise des espaces insécables (U+202F, U+00A0)
 // et parfois le vrai signe moins (U+2212) : on les normalise pour des attentes lisibles.
@@ -61,5 +69,30 @@ describe('valeurs invalides', () => {
     expect(() => formatSignedPercent(Number.NaN)).toThrow(RangeError);
     expect(() => formatShare(Number.NaN)).toThrow(RangeError);
     expect(() => formatCompactEuro(Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe('parseAmountInput', () => {
+  it('lit les montants saisis à la française ou à l’anglaise', () => {
+    expect(parseAmountInput('1 234,56')).toBe(1234.56);
+    expect(parseAmountInput('1234.5')).toBe(1234.5);
+    expect(parseAmountInput(' 1 234 € ')).toBe(1234);
+    expect(parseAmountInput('-50')).toBe(-50);
+    expect(parseAmountInput('0')).toBe(0);
+  });
+
+  it('refuse ce qui n’est pas un montant', () => {
+    expect(parseAmountInput('')).toBeNull();
+    expect(parseAmountInput('douze')).toBeNull();
+    expect(parseAmountInput('1,2,3')).toBeNull();
+    expect(parseAmountInput('12,345')).toBeNull();
+  });
+});
+
+describe('formatAmountInput', () => {
+  it('prépare un montant pour un champ de saisie, que parseAmountInput relit', () => {
+    expect(formatAmountInput(1234.5)).toBe('1234,5');
+    expect(formatAmountInput(-80)).toBe('-80');
+    expect(parseAmountInput(formatAmountInput(9876.54))).toBe(9876.54);
   });
 });

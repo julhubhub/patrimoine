@@ -70,3 +70,8 @@ export function formatMonthLong(month: MonthKey): string {
 export function formatMonthShort(month: MonthKey): string {
   return shortMonthFormatter.format(toDate(month));
 }
+
+/** Le mois d'une date, à l'heure locale (ex. 6 décembre 2026 → « 2026-12 »). */
+export function monthOf(date: Date): MonthKey {
+  return `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}

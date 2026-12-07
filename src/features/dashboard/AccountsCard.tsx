@@ -65,8 +65,13 @@ function AccountItem({ row, month, ownerName }: AccountItemProps) {
     details.push(ownerName);
   }
   // Tournures sans « de » devant le mois, pour éviter « de octobre » au lieu de « d'octobre ».
-  if (row.account.lockedUntil !== undefined && isLocked(row.account, month)) {
-    details.push(`Déblocage en ${formatMonthLong(row.account.lockedUntil.slice(0, 7))}`);
+  if (isLocked(row.account, month)) {
+    const { lockedUntil } = row.account;
+    details.push(
+      lockedUntil === undefined
+        ? 'Bloqué jusqu’à la retraite'
+        : `Déblocage en ${formatMonthLong(lockedUntil.slice(0, 7))}`,
+    );
   }
   if (row.isStale) {
     details.push(`Non mis à jour depuis ${formatMonthLong(row.asOf)}`);

@@ -1,11 +1,13 @@
-// Modèle de données du patrimoine : personnes, comptes et relevés mensuels.
-// Décision et raisons : docs/DECISIONS.md (« Modèle de données du patrimoine »).
+// Modèle de données : personnes, comptes, bilans mensuels, budget, objectifs et analyses.
+// Décisions et raisons : docs/DECISIONS.md (« Modèle de données du patrimoine » et « Données dans la base de la page »).
 import type { MonthKey } from './month';
 
 /** Une personne du foyer. Son nom est une donnée : jamais écrit en dur dans le code. */
 export interface Person {
   id: string;
   name: string;
+  /** Année de naissance, pour adapter les conseils (facultative). */
+  birthYear?: number;
 }
 
 /** Les familles de comptes. */
@@ -24,7 +26,7 @@ export const ACCOUNT_TYPES = [
 
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
-/** Nom affiché pour chaque famille de comptes. */
+/** Nom affiché pour chaque famille de comptes (titres de groupes, au pluriel). */
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   current: 'Comptes courants',
   savings: 'Livrets',
@@ -38,6 +40,38 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   other: 'Autres',
 };
 
+/** Nom d'un compte de chaque famille (au singulier), pour les listes de choix. */
+export const ACCOUNT_TYPE_NAMES: Record<AccountType, string> = {
+  current: 'Compte courant',
+  savings: 'Livret (A, LDDS, jeune…)',
+  home_savings: 'Épargne logement (PEL, CEL)',
+  employee_savings: 'Épargne salariale (PEE, actions de l’employeur)',
+  life_insurance: 'Assurance-vie',
+  pea: 'PEA',
+  stock_account: 'Compte-titres',
+  retirement: 'Épargne retraite (PER)',
+  crypto: 'Cryptomonnaies',
+  other: 'Autre (caution, prêt à un proche…)',
+};
+
+/**
+ * Placements dont la valeur bouge avec les marchés ou les intérêts crédités :
+ * le bilan demande ce qui y a été versé, pour séparer l'épargne de l'effet des marchés.
+ */
+export const INVESTED_TYPES: readonly AccountType[] = [
+  'employee_savings',
+  'life_insurance',
+  'pea',
+  'stock_account',
+  'retirement',
+  'crypto',
+];
+
+/** Vrai si l'on suit les versements de ce type de compte. */
+export function isInvestedType(type: AccountType): boolean {
+  return INVESTED_TYPES.includes(type);
+}
+
 /** Un compte ou un placement. Il appartient à une seule personne (pas de compte commun). */
 export interface Account {
   id: string;
@@ -45,8 +79,16 @@ export interface Account {
   type: AccountType;
   /** Identifiant de la personne titulaire (Person.id). */
   ownerId: string;
+  /** Banque, assureur ou courtier (facultatif). */
+  institution?: string;
   /** Date (AAAA-MM-JJ) à partir de laquelle l'argent est disponible. Absente : disponible. */
   lockedUntil?: string;
+  /** Premier mois où le compte n'existe plus (clôturé) : il ne compte plus à partir de ce mois. */
+  closedFrom?: MonthKey;
+  /** Versement mensuel prévu, en euros : pré-remplit le bilan du mois. */
+  monthlyContribution?: number;
+  /** Vrai si le compte contient surtout des actions de l'employeur (Shareplan…). */
+  employerStock?: boolean;
 }
 
 /** Le solde d'un compte à la fin d'un mois, saisi lors du bilan mensuel. */
@@ -57,9 +99,132 @@ export interface Snapshot {
   balance: number;
 }
 
-/** Toutes les données du foyer. */
+/** Les données du patrimoine utilisées par les calculs. */
 export interface Household {
   people: Person[];
   accounts: Account[];
   snapshots: Snapshot[];
+}
+
+/** Le bilan d'un mois : le solde de chaque compte et, pour les placements, ce qui y a été versé. */
+export interface MonthRecord {
+  month: MonthKey;
+  /** Solde de fin de mois, par identifiant de compte. Un compte absent n'a pas été mis à jour. */
+  balances: Record<string, number>;
+  /** Versements du mois, par compte ; absent quand ils ne sont pas connus (historique importé). */
+  contributions?: Record<string, number>;
+  /** Date et heure de l'enregistrement (format ISO). */
+  savedAt: string;
+  /** Saisi dans le bilan, ou repris de l'Excel. */
+  source: 'checkin' | 'import';
+}
+
+/** Attitude face au risque, déclarée par le foyer. */
+export type RiskProfile = 'prudent' | 'balanced' | 'dynamic';
+
+export const RISK_LABELS: Record<RiskProfile, string> = {
+  prudent: 'Prudent',
+  balanced: 'Équilibré',
+  dynamic: 'Dynamique',
+};
+
+/** Ce que les conseils doivent savoir du foyer. */
+export interface Profile {
+  risk: RiskProfile;
+  /** Objectif d'épargne de précaution, en mois de dépenses. */
+  emergencyMonths: number;
+  /** Situation et projets en quelques mots (transmis à l'analyse de Claude). */
+  notes: string;
+}
+
+export const DEFAULT_PROFILE: Profile = { risk: 'balanced', emergencyMonths: 4, notes: '' };
+
+/** Réglages du foyer : les personnes et leur profil. */
+export interface HouseholdSettings {
+  people: Person[];
+  profile: Profile;
+}
+
+/** Nature d'une ligne de budget. */
+export type BudgetKind = 'income' | 'expense' | 'saving';
+
+/** Titulaire d'une ligne commune du budget. */
+export const SHARED = 'shared';
+
+/**
+ * Partage d'une ligne commune : au prorata des revenus, moitié-moitié,
+ * ou selon une part choisie pour la première personne.
+ */
+export type SplitRule = 'income' | 'equal' | 'custom';
+
+/** Une ligne du budget mensuel. */
+export interface BudgetLine {
+  id: string;
+  kind: BudgetKind;
+  label: string;
+  /** Montant par mois, en euros. */
+  amount: number;
+  /** Identifiant de la personne, ou SHARED pour une ligne commune. */
+  owner: string;
+  /** Règle de partage (lignes communes uniquement). */
+  split: SplitRule;
+  /** Part de la première personne, entre 0 et 1, pour la règle « custom ». */
+  firstShare: number;
+}
+
+/** Un objectif d'épargne. */
+export interface Goal {
+  id: string;
+  name: string;
+  /** Montant visé, en euros. */
+  target: number;
+  /** Mois visé (AAAA-MM). */
+  targetMonth: MonthKey;
+  /** Comptes dont le solde compte pour l'objectif. */
+  accountIds: string[];
+  /** Montant déjà mis de côté hors comptes liés, en euros. */
+  startAmount: number;
+  /** Versement prévu chaque mois, en euros. */
+  monthly: number;
+  /** Rendement annuel supposé (0,03 = 3 %), une hypothèse, jamais une promesse. */
+  annualRate: number;
+}
+
+/** Ton d'un point de l'analyse. */
+export type AnalysisTone = 'good' | 'watch' | 'act';
+
+/** Verdict sur un placement. */
+export type Verdict = 'keep' | 'strengthen' | 'watch' | 'reduce';
+
+export const VERDICT_LABELS: Record<Verdict, string> = {
+  keep: 'À garder',
+  strengthen: 'À renforcer',
+  watch: 'À surveiller',
+  reduce: 'À alléger',
+};
+
+/** Ce que Claude répond, une fois vérifié. */
+export interface AnalysisResult {
+  summary: string;
+  points: { title: string; detail: string; tone: AnalysisTone }[];
+  verdicts: { accountId: string; verdict: Verdict; reason: string }[];
+  actions: { title: string; detail: string }[];
+}
+
+/** Une analyse de Claude, enregistrée pour que les deux puissent la relire. */
+export interface AnalysisRecord {
+  month: MonthKey;
+  createdAt: string;
+  result: AnalysisResult;
+}
+
+/** Tout ce que l'application enregistre. */
+export interface AppData {
+  /** Null tant que le premier lancement n'est pas fait. */
+  settings: HouseholdSettings | null;
+  accounts: Account[];
+  months: MonthRecord[];
+  budget: BudgetLine[];
+  goals: Goal[];
+  analyses: AnalysisRecord[];
 }

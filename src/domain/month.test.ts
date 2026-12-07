@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, formatMonthLong, formatMonthShort, isMonthKey, monthRange } from './month';
+import { addMonths, formatMonthLong, formatMonthShort, isMonthKey, monthOf, monthRange } from './month';
 
 describe('isMonthKey', () => {
   it('accepte un mois au format AAAA-MM', () => {
@@ -44,5 +44,12 @@ describe('formatMonthLong et formatMonthShort', () => {
     expect(formatMonthLong('2025-01')).toBe('janvier 2025');
     expect(formatMonthLong('2026-08')).toBe('août 2026');
     expect(formatMonthShort('2025-01')).toBe('janv. 25');
+  });
+});
+
+describe('monthOf', () => {
+  it('donne le mois d’une date, à l’heure locale', () => {
+    expect(monthOf(new Date(2026, 11, 6))).toBe('2026-12');
+    expect(monthOf(new Date(2027, 0, 31, 23, 59))).toBe('2027-01');
   });
 });

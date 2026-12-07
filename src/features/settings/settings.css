@@ -1,0 +1,62 @@
+/* Écran « Réglages ». */
+
+.owner-groups {
+  display: grid;
+  gap: 18px;
+}
+
+.group-title {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.settings-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-item:last-child {
+  border-bottom: 0;
+}
+
+.settings-item.is-editing {
+  display: block;
+  margin: 8px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.settings-item.is-closed .settings-item-name {
+  color: var(--muted);
+}
+
+.settings-item-name {
+  font-weight: 500;
+}
+
+.settings-item-meta {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.closing {
+  display: grid;
+  gap: 12px;
+  padding-top: 4px;
+}

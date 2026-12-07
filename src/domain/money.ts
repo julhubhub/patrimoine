@@ -69,3 +69,27 @@ export function formatCompactEuro(amount: number): string {
   assertFinite(amount, 'Montant');
   return compactEuroFormatter.format(amount);
 }
+
+/**
+ * Montant à mettre dans un champ de saisie (ex. 1234,5 → « 1234,5 »), sans séparateur de milliers.
+ * Pas d'Intl ici : il écrit parfois le signe moins typographique (U+2212), que l'on veut éviter dans un champ.
+ */
+export function formatAmountInput(amount: number): string {
+  assertFinite(amount, 'Montant');
+  return String(Math.round(amount * 100) / 100).replace('.', ',');
+}
+
+const AMOUNT_INPUT = /^-?\d+(?:[.,]\d{1,2})?$/;
+
+/**
+ * Lit un montant saisi à la française : « 1 234,56 », « 1234.56 », « 1 234 € » ou « -50 ».
+ * Renvoie null si le texte est vide ou n'est pas un montant.
+ */
+export function parseAmountInput(text: string): number | null {
+  // Espaces (y compris insécables et fines) et symbole euro ignorés ; signe moins typographique accepté.
+  const compact = text.replace(/[\s  €]/g, '').replace('−', '-');
+  if (!AMOUNT_INPUT.test(compact)) {
+    return null;
+  }
+  return Number(compact.replace(',', '.'));
+}

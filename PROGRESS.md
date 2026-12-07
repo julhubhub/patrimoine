@@ -1,36 +1,71 @@
 # Avancement — Notre patrimoine
 
-_Dernière mise à jour : 2026-12-06_
+_Dernière mise à jour : 2026-12-07_
 
 ## Où on en est
-Étape 5 en cours (validée par Julien le 2026-12-06) : 5a, le choix du thème, est terminée. L'écriture d'Elea dans la base est reportée : elle a sans doute un accès en lecture seule, à passer en « Éditeur » plus tard.
+L'étape 5b est terminée : l'application lit et écrit ses vraies données dans la base de la page. Elle n'est pas encore en ligne, ce sera l'étape 5f.
+
+Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
+1. 5c, le bilan du mois ;
+2. 4, l'import de l'Excel ;
+3. 6, le budget ;
+4. 5d, les conseils calculés ;
+5. 7, les objectifs ;
+6. 5e, l'analyse de Claude ;
+7. 5f, la mise en ligne.
 
 | # | Étape | État |
 |---|---|---|
-| 1 | Test de partage (page privée Claude) | Lecture validée par Elea. **Son enregistrement n'apparaît pas dans la base** (accès probablement en lecture seule) : à régler plus tard avec une invitation « Éditeur » |
+| 1 | Test de partage (page privée Claude) | Lecture validée par Elea. L'écriture reste à régler avec une invitation « Éditeur ». |
 | 2 | Préparation du projet | Terminée |
-| 3 | Tableau de bord façon Finary (données fictives) | Terminée, aperçu privé publié |
-| 4 | Import de l'historique Excel | Reporté après l'étape 5 ; se fera directement dans la base de la page |
-| 5 | Bilan mensuel et conseils | **En cours** : 5a thèmes ✓ · 5b vraies données dans la base · 5c bilan du mois · 5d conseils calculés · 5e analyse de Claude · 5f mise en ligne sur la page Vkrg4mhqu8Ei41Sqoymbrn |
-| 6 | Budget modulaire | À faire |
-| 7 | Objectifs et projections | À faire |
-| 8 | Conseils | Avancés dans l'étape 5 (5d et 5e) |
+| 3 | Tableau de bord façon Finary | Terminée |
+| 4 | Import de l'historique Excel | À faire, juste après 5c. L'import se fera dans la page, sans passer par GitHub. |
+| 5 | Bilan mensuel et conseils | 5a thèmes ✓ · 5b vraies données ✓ · 5c bilan du mois · 5d conseils calculés · 5e analyse de Claude · 5f mise en ligne sur la page Vkrg4mhqu8Ei41Sqoymbrn |
+| 6 | Budget modulaire | À faire. L'onglet existe et affiche « Bientôt ici ». |
+| 7 | Objectifs et projections | À faire. L'onglet existe. |
+| 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 71 tests sur 71, build OK (avec un avertissement de taille, voir plus bas).
-- Tableau de bord (données fictives) : téléphone et ordinateur, clavier, filtres, tableau « Voir les chiffres », états vide, erreur et chargement (`?demo=empty`, `error`, `slow`).
-- Bouton « Apparence » : 4 thèmes (Ardoise par défaut, Noir & or, Océan, Forêt) et mode Auto / Clair / Sombre, retenus sur chaque appareil. Vérifié le 2026-12-06 :
-  - en local : téléphone et ordinateur, clavier (flèches, Échap, Tab), clic en dehors, rechargement, navigateur qui refuse d'enregistrer ;
-  - sur la page construite : 12 combinaisons thème × mode × réglage du système × thème imposé par Claude.
-- Contrastes des 4 thèmes vérifiés automatiquement (`src/theme/themes.test.ts`).
-- `npm run build:artifact` produit la page au format Claude.
-- Aperçu privé (données fictives) : https://claude.ai/artifact/3rUbZGbrhk12bGVXYAkyRz
-- Page de test de partage, future vraie application : https://claude.ai/artifact/Vkrg4mhqu8Ei41Sqoymbrn
+- `npm run check` : types OK, 126 tests sur 126, build OK.
+
+**Données**
+- Six collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses.
+- Chaque document est vérifié à la lecture. Les écritures se font une à une, avec un message en cas d'échec.
+- La lecture seule est détectée et annoncée.
+
+**Écrans**
+- Onglets : Synthèse, Bilan, Budget, Objectifs, Conseils. Sur téléphone, ils forment une barre en bas de l'écran.
+- Premier lancement : saisie des prénoms.
+- Réglages :
+  - les comptes de chaque personne : établissement, versement prévu, date de déblocage, actions de l'employeur, clôture ;
+  - les personnes ;
+  - le profil pour les conseils.
+
+**Vérifié dans le navigateur (2026-12-06 et 07)**
+- Démo, sur téléphone et sur ordinateur : premier lancement, aucun compte, lecture seule, erreur, chargement lent.
+- Vraie version avec une fausse base Claude (`/fake-claude.html`) :
+  - premier lancement et ajout d'un compte ;
+  - rechargement : les données sont bien relues ;
+  - écriture refusée : passage en lecture seule et bandeau mis en avant.
+- Vraie version hors de Claude : un message clair s'affiche.
+- Le couple fictif ne figure plus dans la vraie version (contrôlé dans le fichier construit).
+
+**Autres acquis**
+- Apparence : 4 thèmes, chacun en clair et en sombre, retenus sur chaque appareil.
+
+**Liens**
+- Démonstration publiée (privée) : https://claude.ai/artifact/3rUbZGbrhk12bGVXYAkyRz
+- Future vraie application : https://claude.ai/artifact/Vkrg4mhqu8Ei41Sqoymbrn
 
 ## Problèmes connus et points ouverts
-- Écriture d'Elea dans la base non constatée (voir étape 1).
-- Au chargement, le texte « Chargement… » s'affiche avec le thème par défaut (Ardoise, mode de l'appareil) le temps que le script arrive. Le thème choisi s'applique ensuite.
-- Le fichier JavaScript pèse 647 kB (190 kB compressé) ; Vite avertit au-delà de 500 kB. Acceptable pour un usage à deux, à surveiller.
+- La vraie version n'a pas encore été essayée dans le vrai visualiseur Claude, impossible depuis la session. Ce sera fait à la mise en ligne (5f).
+- Elea ne peut pas encore écrire : il faut lui envoyer une invitation « Éditeur ».
+- La démonstration publiée ne montre pas encore l'étape 5b. Elle sera republiée avec les étapes suivantes.
+- Le fichier JavaScript pèse 666 kB (201 kB compressé), et Vite avertit au-delà de 500 kB. C'est acceptable pour un usage à deux.
+- Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-5b : enregistrer les vrais comptes et soldes dans la base de la page, avec un premier lancement guidé (prénoms, puis comptes). En local, tout reste sur des données fictives.
+5c, le bilan du mois :
+- soldes pré-remplis ;
+- versements du mois ;
+- part de l'effort d'épargne et part des marchés dans la variation.

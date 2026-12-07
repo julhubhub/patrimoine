@@ -2,6 +2,8 @@
 node_modules/
 dist/
 dist-artifact/
+dist-demo/
+dist-artifact-demo/
 coverage/
 *.tsbuildinfo
 *.log
