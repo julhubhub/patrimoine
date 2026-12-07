@@ -39,7 +39,7 @@
 - `src/app/` : cadre de l'application (onglets, adresse `#/écran`, bandeaux, contexte partagé `useApp()`).
 - `src/components/` : morceaux d'interface partagés (formulaires, icônes, choix en pastilles, états chargement / vide / erreur).
 - `src/theme/` : apparence. `themes.css` (couleurs des 4 thèmes), `appearance.ts` (lecture, enregistrement et application du choix), `AppearanceMenu.tsx` (bouton « Apparence » de la barre du haut).
-- `src/features/<écran>/` : les écrans, avec leur CSS : `dashboard/` (Synthèse), `onboarding/` (premier lancement), `settings/` (Réglages : comptes, personnes, profil).
+- `src/features/<écran>/` : les écrans, avec leur CSS : `dashboard/` (Synthèse), `checkin/` (Bilan du mois), `onboarding/` (premier lancement), `settings/` (Réglages : comptes, personnes, profil).
 - `scripts/` : outils de publication (`artifact-page.ts` transforme la page, testée ; `build-artifact.mjs` l'applique au build).
 - `private/` : vraies données (exports de l'Excel…). Ignoré par Git, jamais publié.
 - `docs/DECISIONS.md` : journal des décisions. `PROGRESS.md` : avancement.
@@ -71,3 +71,4 @@
 - Base de la page : `update` échoue sur un document qui n'existe pas encore ; on écrit toujours avec `set` (document complet). `claude.use(…)` ne répond jamais pendant le tout premier passage du script : prévoir l'attente.
 - Les annotations `/* @__PURE__ */` de `demoData.ts` retirent le couple fictif de la version publiée : les garder sur tout nouvel appel en haut de ce fichier (contrôle : « Banque Bleue » absent de `dist/assets/*.js`).
 - `<input type="month">` n'existe pas partout (Firefox, Safari sur ordinateur) : utiliser `MonthSelect`.
+- La police Outfit (titres) dessine l'espace des milliers (U+202F) presque sans largeur (« 51351 € ») : les montants restent dans la police du texte (Inter).

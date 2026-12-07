@@ -1,0 +1,188 @@
+/* Écran « Bilan du mois ». */
+
+.checkin-month {
+  display: grid;
+  gap: 10px;
+}
+
+.checkin-form {
+  display: grid;
+  gap: 20px;
+}
+
+.checkin-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkin-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.checkin-item:last-child {
+  border-bottom: 0;
+}
+
+.checkin-row {
+  display: grid;
+  gap: 10px;
+}
+
+/* Ordinateur : le nom du compte à gauche, les cases à droite. */
+@media (min-width: 760px) {
+  .checkin-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: start;
+  }
+}
+
+.checkin-name {
+  font-weight: 500;
+}
+
+.checkin-meta {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.checkin-fields {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 480px) {
+  .checkin-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Avertissement non bloquant : icône et texte, sans couleur d'alerte. */
+.field-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13.5px;
+}
+
+.field-warning .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.result-wait {
+  margin-top: 8px;
+}
+
+.checkin-readonly {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+/* Case de montant, avec « € » à droite. */
+.amount-input {
+  position: relative;
+}
+
+.amount-input .input {
+  padding-right: 32px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.amount-input-suffix {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+/* Résultat du mois */
+.result {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.result-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.result-row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Police du texte, comme le grand chiffre de la Synthèse : Outfit dessine l'espace des milliers presque sans largeur. */
+.result-total dd {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.result-part {
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.result-part dd {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.result-notes {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.result-notes:empty {
+  display: none;
+}
+
+.result-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.result-note .icon {
+  flex: none;
+  margin-top: 3px;
+}
+
+.result-help {
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.result-help summary {
+  width: fit-content;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.result-help summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.result-help p {
+  max-width: 68ch;
+  margin-top: 8px;
+}

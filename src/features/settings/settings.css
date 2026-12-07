@@ -5,15 +5,6 @@
   gap: 18px;
 }
 
-.group-title {
-  margin-bottom: 4px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
 .settings-list {
   margin: 0;
   padding: 0;

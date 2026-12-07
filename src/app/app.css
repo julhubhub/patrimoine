@@ -140,6 +140,16 @@
   color: var(--muted);
 }
 
+/* Titre d'un groupe de comptes (une personne), dans les réglages et le bilan. */
+.group-title {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
 .notices {
   display: grid;
   gap: 8px;
@@ -167,6 +177,23 @@
 .banner:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* Rappel en tête d'écran (bilan du mois à faire). */
+.reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.reminder > .icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.reminder-text {
+  flex: 1 1 240px;
 }
 
 .card-actions,

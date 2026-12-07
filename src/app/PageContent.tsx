@@ -1,4 +1,5 @@
 import { PageHead } from '../components/forms';
+import { CheckinPage } from '../features/checkin/CheckinPage';
 import { SynthesePage } from '../features/dashboard/SynthesePage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import type { Route } from './routes';
@@ -11,7 +12,7 @@ export function PageContent({ route }: { route: Route }) {
     case 'reglages':
       return <SettingsPage />;
     case 'bilan':
-      return <Upcoming title="Bilan du mois" />;
+      return <CheckinPage />;
     case 'budget':
       return <Upcoming title="Budget" />;
     case 'objectifs':
