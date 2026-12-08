@@ -7,6 +7,7 @@ import { routeHref } from '../../app/routes';
 import { linkViewer, personOfViewer, saveSpace, spaceOf, useRememberedSpace } from '../../app/space';
 import { SaveStatus, useSaveAction } from '../../components/forms';
 import { nextUnlock } from '../../domain/avatar';
+import { coinsOf, emptyWardrobe, nextGift, visibleItems, type WornItems } from '../../domain/shop';
 import { personDoneAt } from '../../domain/checkin';
 import type { Player } from '../../domain/game';
 import { hqOf, seasonOf, titleOf, type Hq, type Season } from '../../domain/hq';
@@ -19,6 +20,8 @@ import { PlayerAvatar } from '../adventure/PlayerAvatar';
 import { Avatar } from '../avatar/Avatar';
 import { AvatarEditor } from '../avatar/AvatarEditor';
 import { CapCard } from './CapCard';
+import { ShopPanel } from '../shop/ShopPanel';
+import { giftLabel, wornTitle } from '../shop/shopText';
 import { seasonRange, weatherOf } from './hqText';
 import { QuestBoard } from './QuestBoard';
 import { shortMonth, todoView, TRAIL_LABELS, trailTitle } from './spaceText';
@@ -32,7 +35,8 @@ export function HqPanel() {
   const board = useMemo(() => (hq === null ? null : questBoard(data, hq.game, today)), [data, hq, today]);
   const remembered = useRememberedSpace();
   const [chosen, setChosen] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
+  // Le panneau ouvert sous la carte du joueur : l'atelier de l'avatar ou la boutique.
+  const [panel, setPanel] = useState<'avatar' | 'shop' | null>(null);
   // L'espace ouvert : celui choisi ici, sinon celui de la personne reconnue, sinon le dernier choisi sur l'appareil.
   const spaceId =
     chosen !== null && people.some((person) => person.id === chosen) ? chosen : spaceOf(people, viewerId, remembered);
@@ -45,12 +49,13 @@ export function HqPanel() {
 
   function choose(id: string) {
     setChosen(id);
-    setEditing(false);
+    setPanel(null);
     saveSpace(id);
   }
 
   const viewer = personOfViewer(people, viewerId);
   const plans = new Map(hq.game.players.map((item) => [item.personId, item.plan]));
+  const wardrobe = data.wardrobes?.find((item) => item.personId === person.id) ?? emptyWardrobe(person.id);
   const todos = todosOf(data, hq.game, person.id, board.month).map((todo) => todoView(todo, person.id));
 
   return (
@@ -75,11 +80,16 @@ export function HqPanel() {
         isViewer={viewer?.id === person.id}
         combo={people.length === 2 ? hq.combo : 0}
         canWrite={canWrite}
-        editing={editing}
-        onEdit={() => setEditing((current) => !current)}
+        items={visibleItems(wardrobe, player.level)}
+        coins={Math.max(0, coinsOf(player.xp, wardrobe).balance)}
+        panel={panel}
+        onPanel={(next) => setPanel((current) => (current === next ? null : next))}
       />
-      {editing && (
-        <AvatarEditor person={person} level={player.level} position={position} onClose={() => setEditing(false)} />
+      {panel === 'avatar' && (
+        <AvatarEditor person={person} level={player.level} position={position} onClose={() => setPanel(null)} />
+      )}
+      {panel === 'shop' && (
+        <ShopPanel person={person} position={position} level={player.level} xp={player.xp} onClose={() => setPanel(null)} />
       )}
       <CapCard person={person} position={position} year={Number(board.month.slice(0, 4))} plans={plans} people={people} />
       <SeasonTrail season={seasonOf(data, hq.game, board.month, person.id)} current={board.month} />
@@ -126,11 +136,23 @@ function questNotes(data: AppData, month: MonthKey, person: Person, people: read
 }
 
 /** L'avatar de la personne, ou sa pastille tant qu'il n'est pas créé. */
-function Face({ person, level, position, size }: { person: Person; level: number; position: number; size: number }) {
+function Face({
+  person,
+  level,
+  position,
+  size,
+  items,
+}: {
+  person: Person;
+  level: number;
+  position: number;
+  size: number;
+  items?: WornItems;
+}) {
   return person.avatar === undefined ? (
     <PlayerAvatar name={person.name} position={position} size={size > 48 ? 'large' : 'small'} />
   ) : (
-    <Avatar look={person.avatar} level={level} size={size} position={position} />
+    <Avatar look={person.avatar} level={level} size={size} position={position} items={items} />
   );
 }
 
@@ -149,6 +171,7 @@ function SpaceTabs({
   viewerPersonId: string | null;
   onChange: (id: string) => void;
 }) {
+  const { data } = useApp();
   const record = hq.game.months.find((item) => item.month === month);
   return (
     <fieldset className="hq-spaces">
@@ -166,7 +189,13 @@ function SpaceTabs({
               onChange={() => onChange(person.id)}
             />
             <span className="hq-space-body">
-              <Face person={person} level={level} position={position} size={28} />
+              <Face
+                person={person}
+                level={level}
+                position={position}
+                size={28}
+                items={visibleItems(data.wardrobes?.find((item) => item.personId === person.id), level)}
+              />
               <span className="hq-space-name">
                 {person.name}
                 {person.id === viewerPersonId && <span className="hq-space-me"> · vous</span>}
@@ -232,8 +261,10 @@ function PlayerCard({
   isViewer,
   combo,
   canWrite,
-  editing,
-  onEdit,
+  items,
+  coins,
+  panel,
+  onPanel,
 }: {
   person: Person;
   player: Player;
@@ -241,25 +272,41 @@ function PlayerCard({
   isViewer: boolean;
   combo: number;
   canWrite: boolean;
-  editing: boolean;
-  onEdit: () => void;
+  items: WornItems;
+  coins: number;
+  panel: 'avatar' | 'shop' | null;
+  onPanel: (panel: 'avatar' | 'shop') => void;
 }) {
   const span = player.nextLevel - player.levelStart;
   const done = player.xp - player.levelStart;
-  const unlock = nextUnlock(player.level);
+  // Le prochain déblocage : une évolution de l'avatar ou un cadeau de la boutique, le plus proche des deux.
+  const tierUnlock = nextUnlock(player.level);
+  const gift = nextGift(player.level);
+  const unlock =
+    gift !== null && (tierUnlock === null || (gift.gift ?? 0) <= tierUnlock.level)
+      ? { level: gift.gift ?? 0, label: giftLabel(gift) }
+      : tierUnlock;
+  const title = wornTitle(items.title);
   return (
     <section className="card hq-me" aria-labelledby="hq-me-name">
       <div className="hq-me-face">
-        <Face person={person} level={player.level} position={position} size={104} />
+        <Face person={person} level={player.level} position={position} size={104} items={items} />
       </div>
       <div className="hq-me-info">
-        <p className="hq-level">Niv. {player.level}</p>
+        <p className="hq-level-row">
+          <span className="hq-level">Niv. {player.level}</span>
+          <span className="hq-coins">
+            <span aria-hidden="true">🪙</span> {coins}
+            <span className="sr-only"> pièce{coins > 1 ? 's' : ''}</span>
+          </span>
+        </p>
         <h2 id="hq-me-name" className="hq-me-name">
           {person.name}
           {isViewer && <span className="hq-space-me"> · vous</span>}
         </h2>
         <p className="muted hq-me-title">
           {titleOf(player.level)}
+          {title !== null && <> · {title}</>}
           {player.streak >= 2 && (
             <>
               {' '}
@@ -287,11 +334,26 @@ function PlayerCard({
           {done} / {span} XP
           {unlock !== null && ` · niv. ${unlock.level} : ${unlock.label}`}
         </p>
-        {canWrite && (
-          <button type="button" className="btn btn-ghost btn-small hq-me-edit" aria-expanded={editing} onClick={onEdit}>
-            {person.avatar === undefined ? 'Créer l’avatar' : 'Modifier l’avatar'}
+        <div className="hq-me-actions">
+          {canWrite && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-small hq-me-edit"
+              aria-expanded={panel === 'avatar'}
+              onClick={() => onPanel('avatar')}
+            >
+              {person.avatar === undefined ? 'Créer l’avatar' : 'Modifier l’avatar'}
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-secondary btn-small hq-me-edit"
+            aria-expanded={panel === 'shop'}
+            onClick={() => onPanel('shop')}
+          >
+            <span aria-hidden="true">🛍️</span> Boutique
           </button>
-        )}
+        </div>
       </div>
     </section>
   );

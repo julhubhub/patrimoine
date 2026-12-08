@@ -11,6 +11,18 @@ import {
   type AvatarLook,
   type HairStyle,
 } from '../../domain/avatar';
+import type { WornItems } from '../../domain/shop';
+import {
+  backgroundDeco,
+  backgroundGradient,
+  effectArt,
+  frameArt,
+  hasBackground,
+  hatArt,
+  outfitArt,
+  outfitCovers,
+  petArt,
+} from './shopArt';
 import './avatar.css';
 
 /** Éclaircit (pct > 0) ou assombrit (pct < 0) une couleur « #rrggbb ». */
@@ -118,10 +130,16 @@ interface AvatarProps {
   size: number;
   /** Rang de la personne (0 ou 1) : choisit sa couleur, comme partout ailleurs. */
   position: number;
+  /** Objets de la boutique portés (cadre, fond, tenue, coiffe, compagnon, effet). */
+  items?: WornItems;
 }
 
-export function Avatar({ look, level, size, position }: AvatarProps) {
+export function Avatar({ look, level, size, position, items = {} }: AvatarProps) {
   const clipId = useId();
+  const backgroundId = useId();
+  const background = hasBackground(items.background) ? items.background : undefined;
+  const hat = hatArt(items.hat);
+  const frame = frameArt(items.frame);
   const tier = tierOf(level);
   const accessory = wornAccessory(look, level);
   const skin = SKIN_TONES[look.skin]?.color ?? SKIN_TONES[0].color;
@@ -145,13 +163,22 @@ export function Avatar({ look, level, size, position }: AvatarProps) {
         <clipPath id={clipId}>
           <circle cx="60" cy="60" r="55" />
         </clipPath>
+        {background !== undefined && backgroundGradient(background, backgroundId)}
       </defs>
       {tier === 4 && <circle className="avatar-glow" cx="60" cy="60" r="59" />}
-      <circle className="avatar-bg" cx="60" cy="60" r="55" />
+      {background === undefined ? (
+        <circle className="avatar-bg" cx="60" cy="60" r="55" />
+      ) : (
+        <circle cx="60" cy="60" r="55" fill={`url(#${backgroundId})`} />
+      )}
       <circle className="avatar-light" cx="60" cy="38" r="34" />
       <g clipPath={`url(#${clipId})`}>
+        {background !== undefined && backgroundDeco(background)}
         {hairBack(look.hairStyle, hair)}
-        <g transform={body}>{outfit(tier, cloth, skinDark)}</g>
+        <g transform={body}>
+          {outfit(outfitCovers(items.outfit) ? 1 : tier, cloth, skinDark)}
+          {outfitArt(items.outfit, cloth)}
+        </g>
         <ellipse cx="41" cy="58" rx="3.6" ry="5" fill={skinDark} />
         <ellipse cx="79" cy="58" rx="3.6" ry="5" fill={skinDark} />
         <ellipse cx="60" cy="55" rx="19" ry="22" fill={skin} />
@@ -180,23 +207,33 @@ export function Avatar({ look, level, size, position }: AvatarProps) {
             <path d="M58 57 L62 57" stroke="#2b2230" strokeWidth="1.6" />
           </>
         )}
-        {accessory === 'headphones' && (
+        {accessory === 'headphones' && hat === null && (
           <>
             <path d="M38 58 C37 28 83 28 82 58" stroke="#2b2230" strokeWidth="4" fill="none" />
             <rect x="33" y="51" width="8" height="14" rx="3.5" fill="#ff7aa8" />
             <rect x="79" y="51" width="8" height="14" rx="3.5" fill="#ff7aa8" />
           </>
         )}
-        {accessory === 'crown' && (
+        {accessory === 'crown' && hat === null && (
           <>
             <path d="M47 29 L51 17 L56 25 L60 13 L64 25 L69 17 L73 29 Z" fill="#f2c94c" stroke="#b8862b" strokeWidth="1" />
             <circle cx="60" cy="24" r="1.8" fill="#ff7aa8" />
           </>
         )}
       </g>
-      <circle className="avatar-ring" cx="60" cy="60" r="55" fill="none" strokeWidth={tier === 1 ? 2 : 3.5} />
-      {tier === 3 && <Laurels />}
+      {frame === null ? (
+        <>
+          <circle className="avatar-ring" cx="60" cy="60" r="55" fill="none" strokeWidth={tier === 1 ? 2 : 3.5} />
+          {tier === 3 && <Laurels />}
+        </>
+      ) : (
+        frame
+      )}
+      {/* La coiffe passe au-dessus du cadre, sans être coupée par le disque. */}
+      {hat}
       {tier === 4 && <Sparkles />}
+      {effectArt(items.effect)}
+      {petArt(items.pet)}
     </svg>
   );
 }

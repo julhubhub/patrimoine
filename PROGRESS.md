@@ -6,11 +6,11 @@ _Dernière mise à jour : 2026-12-08_
 **Nouveau cap validé par Julien le 2026-12-08** (détail dans `docs/DECISIONS.md`, « Cap V2 ») :
 1. Claude qui prend position ✓ (profil d'investisseur, conseiller franc, suivi « Fait / Plus tard / Pas pour nous ») ;
 2. bases du jeu : lot 4 (« épargné / abondement / marchés ») et lien entre chaque compte claude.ai et sa personne ;
-3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (publié), b) le tableau des quêtes du mois, du trimestre et de la saison ✓ (publié), b2) XP séparée, deux espaces au QG, avatars ✓ (publié, version 8), b2bis) validé le 2026-12-08 : A — repartir au niveau 1 (Prologue) et Cap de l'année ✓ (pas encore publié), B — boutique d'avatar (pièces gagnées avec l'XP, cadres, fonds, tenues, coiffes, compagnons, titres, effets), C — ambiances de couleurs « jeu » (Nuit d'aventure, Lagon, Aurore, Néon), b3) zone de texte pour expliquer une baisse (enregistrée, transmise à Claude), c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
+3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (publié), b) le tableau des quêtes du mois, du trimestre et de la saison ✓ (publié), b2) XP séparée, deux espaces au QG, avatars ✓ (publié, version 8), b2bis) validé le 2026-12-08 : A — repartir au niveau 1 (Prologue) et Cap de l'année ✓ (publié, version 9), B — boutique d'avatar ✓ (pas encore publiée), C — ambiances de couleurs « jeu » (Nuit d'aventure, Lagon, Aurore, Néon), b3) zone de texte pour expliquer une baisse (enregistrée, transmise à Claude), c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
 4. dépenses déduites sans saisie, puis import du relevé et de l'export CSV Tricount (dépenses du couple) ;
 5. plus tard : coffres, cagnotte plaisir, défis en duo, rétrospective de saison.
 
-V1 : lots 1, 2 et 3 terminés. Vraie page en version 8 (2026-12-08) : lots 1 à 3, étape 1, Saison 1 partie 1, QG, tableau des quêtes, XP séparée, deux espaces et avatars publiés. Barème d'XP validé par Julien.
+V1 : lots 1, 2 et 3 terminés. Vraie page en version 9 (2026-12-08) : lots 1 à 3, étape 1, Saison 1 partie 1, QG, tableau des quêtes, XP séparée, deux espaces, avatars, niveau 1 et Cap de l'année publiés. Barème d'XP validé par Julien.
 
 Les étapes 5b, 5c, 4, 6, 5d, 7 et 5e sont terminées :
 - l'application lit et écrit ses vraies données dans la base de la page ;
@@ -45,10 +45,10 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 493 tests sur 493, build OK.
+- `npm run check` : types OK, 507 tests sur 507, build OK.
 
 **Données**
-- Six collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses.
+- Sept collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses, garde-robes (boutique).
 - Chaque document est vérifié à la lecture. Les écritures se font une à une, avec un message en cas d'échec.
 - La lecture seule est détectée et annoncée.
 
@@ -57,6 +57,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - QG (page d'accueil avec le jeu) : un espace par personne (onglets avec avatar et ✓ ou ⏳ selon sa partie du bilan ; « Qui êtes-vous ? » relie le compte claude.ai à sa personne, puis son espace s'ouvre directement) ; carte du joueur (avatar, niveau, titre, série, combo duo, barre d'XP, prochain déblocage, « Modifier l'avatar ») ; Cap de l'année (épargne prévue × 12 ou cap choisi, avance ou retard sur le rythme et depuis quel mois, courbe, tableau mois par mois, ligne du foyer, « Ajuster le cap ») ; frise de saison lisible (« Mois 5 sur 6 : novembre », mois abrégés, ★ ✓ – 🎁 et légende) ; « Il vous reste N actions » : ce qui manque (comptes, versements, épargne prévue, année de naissance) et les quêtes Mois / Trimestre / Saison, chacune avec un bouton à droite vers le bon écran ; patrimoine du foyer en bref ; liens vers l'Aventure et le détail.
 - XP séparée : chacun valide sa partie du bilan (écran Bilan, choix de la personne) et ne gagne l'XP du bilan, de l'épargne, de la série et des défis que pour sa partie ; « mois parfait à deux » quand les deux parties sont validées et les deux plans tenus ; les anciens bilans comptent comme faits par les deux.
 - Avatars : atelier (silhouette, 6 coiffures, cheveux, peau, tenue, accessoire) avec aperçu ; tenue et cadre évoluent aux niveaux 3, 5 et 8 ; casque au niveau 6, couronne au niveau 10.
+- Boutique (bouton sur la carte du joueur) : pièces (1 pour 10 XP, affichées à côté du niveau), 41 objets en 7 rayons (cadres, fonds, tenues, coiffes, compagnons, effets, titres), raretés, objets à niveau minimum, un cadeau par niveau de 2 à 10 (annoncé sous la barre d'XP), essayage en direct, achat, porter, retirer ; l'avatar équipé apparaît sur la carte et dans les onglets ; le titre s'affiche sous le prénom.
 - Départ du jeu (Réglages › Le jeu) : « Repartir au niveau 1 » (avec confirmation) ; seuls les bilans depuis ce mois rapportent de l'XP ; Prologue jusqu'à la fin du semestre (sans défis de saison), puis Saison 1 ; « Compter de nouveau tout l'historique » pour revenir en arrière.
 - Patrimoine (onglet, avec le jeu) : le tableau de bord du patrimoine, sorti du QG.
 - Tableau des quêtes : quêtes du mois (bilan de chacun, plan de chacun, mois parfait à deux, quête tirée des conseils, priorités de Claude, sang-froid), boss du trimestre (l'objectif le plus proche, avec ses points de vie et les dégâts du trimestre), défis de saison de chacun ; les XP gagnées apparaissent sur la carte du mois et dans « Comment gagner de l'XP ». Sur téléphone, les onglets forment une barre en bas de l'écran.
@@ -92,6 +93,10 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
   - l'album : une carte par mois, qui se rouvre ; après chaque bilan enregistré, la carte du mois s'ouvre (part de son plan atteinte, XP gagnée, détail) ;
   - l'XP se recalcule à partir des bilans, rien n'est stocké ; case « Mode sobre » dans les Réglages pour tout cacher (retenue sur chaque appareil).
 - Réglages : comptes, import, personnes, profil d'investisseur (4 niveaux de risque dont « Offensif », horizon, réaction à une baisse de 30 %, place des cryptomonnaies, « 4/5 renseignés »), « Effacer toutes les données » (à confirmer en écrivant EFFACER).
+
+**Vérifié dans le navigateur (boutique, 2026-12-08)**
+- Vraie version avec une fausse base, en clair (1 280 px) et en sombre (360 px) : Alex niveau 6, 502 pièces ; rayon Fonds (coucher de soleil « à vous », ciel étoilé « 🎁 niv. 9 », trésor « 🔒 niv. 10 ») ; achat du renard (80 pièces) : 422 pièces, document `wardrobe/p1` enregistré, renard sur la carte ; chapeau de magicien « Se débloque au niveau 7 » ; titre « Roc des marchés » acheté et affiché sous le prénom ; cadre flammes, chapeau de pirate, maillot et petits cœurs achetés ; « Ville la nuit » : « Il vous manque 13 pièces (environ 130 XP) » ; aucun défilement horizontal ; aucune erreur dans la console.
+- Pas vérifié : la boutique en lecture seule (boutons masqués par le code) ; un solde négatif après « Repartir au niveau 1 » (testé en automatique).
 
 **Vérifié dans le navigateur (niveau 1 et Cap de l'année, 2026-12-08)**
 - Vraie version avec une fausse base, à 360 px (Alex : livret 400 €/mois, +450 €/mois réels ; Sam : livret 300 €/mois, +250 €/mois ; décembre 2025 à février 2026 importés, novembre validé par Alex seulement) : avant, Alex niveau 6 et cap atteint (4 950 € sur 4 800 €) ; « Repartir au niveau 1 » enregistre `gameStart: 2026-11` ; Alex niveau 2 (son bilan de novembre seul), Sam niveau 1 ; frise « Prologue · novembre à décembre 2026 », « Mois 1 sur 2 » ; Sam « ▼ En retard de 550 € » (recalculé à la main), tableau de janvier à novembre ; foyer « 7 700 € sur 8 400 € » ; « Cette année sert d'entraînement » ; « Ajuster le cap » refuse « abc » puis enregistre 2 400 € (cap atteint) ; en sombre et en mode masqué, aucun montant visible ; aucun défilement horizontal ; aucune erreur dans la console.
@@ -149,7 +154,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Apparence : 4 thèmes, chacun en clair et en sombre, retenus sur chaque appareil.
 
 **Liens**
-- Vraie application (version 8, publiée le 2026-12-08, capacités base, utilisateur, Claude) : https://claude.ai/artifact/Vkrg4mhqu8Ei41Sqoymbrn
+- Vraie application (version 9, publiée le 2026-12-08, capacités base, utilisateur, Claude) : https://claude.ai/artifact/Vkrg4mhqu8Ei41Sqoymbrn
 - Démonstration (version 3, toutes les étapes) : https://claude.ai/artifact/3rUbZGbrhk12bGVXYAkyRz
 
 ## Problèmes connus et points ouverts
@@ -167,6 +172,6 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Publier l'étape A (avec l'accord de Julien), puis l'étape B : la boutique d'avatar. Ensuite l'étape C (ambiances), puis l'étape 4 validée : la quête « Expliquer une baisse » avec une zone de texte enregistrée (collection `notes`) et transmise à l'avis de Claude. Ensuite le pass de saison (récompenses choisies à deux).
+Publier l'étape B (avec l'accord de Julien), puis l'étape C : les ambiances de couleurs « jeu ». Ensuite l'étape 4 validée : la quête « Expliquer une baisse » avec une zone de texte enregistrée (collection `notes`) et transmise à l'avis de Claude. Ensuite le pass de saison (récompenses choisies à deux).
 
 En parallèle, Julien remplit son profil d'investisseur, règle ses anciennes lignes d'épargne au Budget, crée ses objectifs avec des comptes liés (ils deviennent les boss) et demande un nouvel avis de Claude.

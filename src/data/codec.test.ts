@@ -8,6 +8,7 @@ import {
   decodeMonth,
   decodeAnalysis,
   decodeSettings,
+  decodeWardrobe,
   emptyRaw,
   encodeAppData,
   isDateKey,
@@ -78,6 +79,7 @@ const sample: AppData = {
       annualRate: 0.02,
     },
   ],
+  wardrobes: [{ personId: 'p1', owned: ['frame-pixel', 'hat-cap'], worn: { frame: 'frame-pixel', title: 'title-squirrel' } }],
   analyses: [
     {
       month: '2026-03',
@@ -180,6 +182,17 @@ describe('documents abîmés', () => {
     ).toBeNull();
   });
 
+  it('lit une garde-robe en ignorant les objets inconnus ou mal rangés', () => {
+    expect(
+      decodeWardrobe('p1', {
+        owned: ['hat-cap', 'hat-cap', 'objet-inconnu', 42],
+        worn: { hat: 'hat-cap', frame: 'hat-cap', pet: 'pet-licorne' },
+      }),
+    ).toEqual({ personId: 'p1', owned: ['hat-cap'], worn: { hat: 'hat-cap' } });
+    expect(decodeWardrobe('p1', { owned: 'tout' })).toEqual({ personId: 'p1', owned: [], worn: {} });
+    expect(decodeWardrobe('../x', {})).toBeNull();
+  });
+
   it('ignore un départ du jeu et des caps abîmés, sans perdre les réglages', () => {
     const settings = decodeSettings({
       people: [{ id: 'p1', name: 'A' }],
@@ -240,6 +253,7 @@ describe('documents abîmés', () => {
       budget: [],
       goals: [],
       analyses: [],
+      wardrobes: [],
     });
     expect(SETTINGS_ID).toBe('household');
   });

@@ -169,3 +169,44 @@
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* Effets de la boutique : une animation douce, coupée si l'appareil demande moins d'animations. */
+.avatar-fx-glow {
+  opacity: 0.55;
+  animation: avatar-pulse 2.4s ease-in-out infinite;
+}
+
+.avatar-fx-twinkle {
+  animation: avatar-twinkle 2s ease-in-out infinite;
+}
+
+.avatar-fx-orbit {
+  transform-origin: 60px 60px;
+  animation: avatar-spin 14s linear infinite;
+}
+
+@keyframes avatar-pulse {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes avatar-twinkle {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes avatar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-fx-glow,
+  .avatar-fx-twinkle,
+  .avatar-fx-orbit {
+    animation: none;
+  }
+}

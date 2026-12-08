@@ -2,6 +2,7 @@
 // Décisions et raisons : docs/DECISIONS.md (« Modèle de données du patrimoine » et « Données dans la base de la page »).
 import type { AvatarLook } from './avatar';
 import type { MonthKey } from './month';
+import type { Wardrobe } from './shop';
 
 /** Une personne du foyer. Son nom est une donnée : jamais écrit en dur dans le code. */
 export interface Person {
@@ -342,6 +343,8 @@ export interface AnalysisRecord {
 
 /** Tout ce que l'application enregistre. */
 export interface AppData {
+  /** Garde-robes de la boutique, une par personne (absent ou vide : aucun achat). */
+  wardrobes?: Wardrobe[];
   /** Null tant que le premier lancement n'est pas fait. */
   settings: HouseholdSettings | null;
   accounts: Account[];

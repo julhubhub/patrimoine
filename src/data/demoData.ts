@@ -335,4 +335,6 @@ export const demoData: AppData = {
   budget,
   goals,
   analyses,
+  // Une garde-robe pour montrer la boutique : Alex porte un fond et un compagnon achetés.
+  wardrobes: [{ personId: 'alex', owned: ['bg-mountain', 'pet-hamster'], worn: { background: 'bg-mountain', pet: 'pet-hamster' } }],
 };

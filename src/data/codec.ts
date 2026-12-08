@@ -27,9 +27,10 @@ import {
   type Profile,
   type SplitRule,
 } from '../domain/types';
+import { SHOP_SLOTS, shopItem, type Wardrobe, type WornItems } from '../domain/shop';
 
 /** Les collections de la base. */
-export const COLLECTIONS = ['settings', 'accounts', 'months', 'budget', 'goals', 'analyses'] as const;
+export const COLLECTIONS = ['settings', 'accounts', 'months', 'budget', 'goals', 'analyses', 'wardrobe'] as const;
 export type CollectionName = (typeof COLLECTIONS)[number];
 
 /** Identifiant du seul document de la collection « settings ». */
@@ -57,6 +58,7 @@ export function emptyRaw(): RawData {
     budget: new Map(),
     goals: new Map(),
     analyses: new Map(),
+    wardrobe: new Map(),
   };
 }
 
@@ -438,6 +440,32 @@ export interface DecodedData {
   ignored: number;
 }
 
+// ——— Garde-robes (boutique de l'avatar) ———
+
+/** Une garde-robe : l'identifiant du document est celui de la personne. Les objets inconnus sont ignorés. */
+export function decodeWardrobe(id: string, body: unknown): Wardrobe | null {
+  if (!isDocId(id) || !isRecord(body)) {
+    return null;
+  }
+  const owned = Array.isArray(body.owned)
+    ? [...new Set(body.owned.filter((value): value is string => typeof value === 'string' && shopItem(value) !== undefined))]
+    : [];
+  const worn: WornItems = {};
+  if (isRecord(body.worn)) {
+    for (const slot of SHOP_SLOTS) {
+      const value = body.worn[slot];
+      if (typeof value === 'string' && shopItem(value)?.slot === slot) {
+        worn[slot] = value;
+      }
+    }
+  }
+  return { personId: id, owned, worn };
+}
+
+export function encodeWardrobe(wardrobe: Wardrobe): DocBody {
+  return { owned: [...wardrobe.owned], worn: { ...wardrobe.worn } };
+}
+
 function decodeAll<T>(docs: ReadonlyMap<string, unknown>, decode: (id: string, body: unknown) => T | null) {
   const items: T[] = [];
   let ignored = 0;
@@ -469,7 +497,8 @@ export function decodeAppData(raw: RawData): DecodedData {
   const budget = decodeAll(raw.budget, decodeBudgetLine);
   const goals = decodeAll(raw.goals, decodeGoal);
   const analyses = decodeAll(raw.analyses, decodeAnalysis);
-  ignored += accounts.ignored + months.ignored + budget.ignored + goals.ignored + analyses.ignored;
+  const wardrobes = decodeAll(raw.wardrobe, decodeWardrobe);
+  ignored += accounts.ignored + months.ignored + budget.ignored + goals.ignored + analyses.ignored + wardrobes.ignored;
   return {
     data: {
       settings,
@@ -478,6 +507,7 @@ export function decodeAppData(raw: RawData): DecodedData {
       budget: budget.items,
       goals: goals.items,
       analyses: analyses.items.sort((a, b) => (a.month < b.month ? -1 : 1)),
+      wardrobes: wardrobes.items,
     },
     ignored,
   };
@@ -492,5 +522,6 @@ export function encodeAppData(data: AppData): RawData {
     budget: new Map(data.budget.map((line) => [line.id, encodeBudgetLine(line)])),
     goals: new Map(data.goals.map((goal) => [goal.id, encodeGoal(goal)])),
     analyses: new Map(data.analyses.map((record) => [record.month, encodeAnalysis(record)])),
+    wardrobe: new Map((data.wardrobes ?? []).map((wardrobe) => [wardrobe.personId, encodeWardrobe(wardrobe)])),
   };
 }

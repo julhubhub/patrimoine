@@ -10,11 +10,13 @@ import {
   encodeGoal,
   encodeMonth,
   encodeSettings,
+  encodeWardrobe,
   SETTINGS_ID,
   type CollectionName,
   type DocBody,
   type RawData,
 } from './codec';
+import type { Wardrobe } from '../domain/shop';
 import type { DocStore } from './store';
 
 /** Une écriture à faire, pour les enregistrements en série (import, effacement). */
@@ -35,6 +37,8 @@ export interface Actions {
   saveGoal(goal: Goal): Promise<void>;
   deleteGoal(id: string): Promise<void>;
   saveAnalysis(record: AnalysisRecord): Promise<void>;
+  /** La garde-robe d'une personne (boutique de l'avatar) : un document par personne. */
+  saveWardrobe(wardrobe: Wardrobe): Promise<void>;
   /**
    * Fait les écritures une par une, dans l'ordre, en signalant l'avancement.
    * S'arrête à la première erreur (celles déjà faites restent faites).
@@ -86,6 +90,7 @@ export function createActions(store: DocStore): Actions {
     saveGoal: (goal) => store.put('goals', goal.id, encodeGoal(goal)),
     deleteGoal: (id) => store.remove('goals', id),
     saveAnalysis: (record) => store.put('analyses', record.month, encodeAnalysis(record)),
+    saveWardrobe: (wardrobe) => store.put('wardrobe', wardrobe.personId, encodeWardrobe(wardrobe)),
     async writeAll(writes, onProgress) {
       let done = 0;
       onProgress?.(done, writes.length);
