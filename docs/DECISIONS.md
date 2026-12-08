@@ -151,3 +151,6 @@
 - **Raison** : Julien voulait des avatars beaux, faciles à modifier, qui évoluent avec les niveaux et des skins.
 - **Choix technique** : dessin SVG écrit dans le code, sans dépendance ni image externe. Bibliothèque d'avatars écartée : une dépendance de plus, un style imposé, et une demande d'accord. Les couleurs de peau, cheveux et tenue sont des pigments d'illustration (identiques en clair et en sombre) ; le fond et l'anneau suivent la couleur de la personne et le thème.
 - **Limites acceptées** : aucune silhouette n'est choisie à la place de la personne (l'application ne connaît pas le genre) ; un premier jeu de coiffures et de tenues, à enrichir.
+
+## 2026-12-08 — Correction : la course contre le fantôme
+- **Correction** de l'entrée « Deux espaces au QG » : la course contre le fantôme n'est **pas** dans l'Aventure. En sortant du QG, elle n'est plus affichée nulle part (ses calculs restent dans `src/domain/hq.ts`, testés). À décider : la remettre dans l'Aventure, ou l'abandonner.
