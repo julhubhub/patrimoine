@@ -10,7 +10,7 @@ _Dernière mise à jour : 2026-12-08_
 4. dépenses déduites sans saisie, puis import du relevé et de l'export CSV Tricount (dépenses du couple) ;
 5. plus tard : coffres, cagnotte plaisir, défis en duo, rétrospective de saison.
 
-V1 : lots 1, 2 et 3 terminés. Vraie page en version 4 (2026-12-08) : lots 1 à 3 et étape 1 publiés.
+V1 : lots 1, 2 et 3 terminés. Vraie page en version 5 (2026-12-08) : lots 1 à 3, étape 1 et Saison 1 partie 1 publiés. Barème d'XP validé par Julien.
 
 Les étapes 5b, 5c, 4, 6, 5d, 7 et 5e sont terminées :
 - l'application lit et écrit ses vraies données dans la base de la page ;
@@ -129,7 +129,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Apparence : 4 thèmes, chacun en clair et en sombre, retenus sur chaque appareil.
 
 **Liens**
-- Vraie application (version 4, publiée le 2026-12-08, capacités base, utilisateur, Claude) : https://claude.ai/artifact/Vkrg4mhqu8Ei41Sqoymbrn
+- Vraie application (version 5, publiée le 2026-12-08, capacités base, utilisateur, Claude) : https://claude.ai/artifact/Vkrg4mhqu8Ei41Sqoymbrn
 - Démonstration (version 3, toutes les étapes) : https://claude.ai/artifact/3rUbZGbrhk12bGVXYAkyRz
 
 ## Problèmes connus et points ouverts
@@ -149,4 +149,4 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 ## Prochaine étape
 Saison 1, partie 2 : pactes (pari du mois, pacte de l'année), cagnotte plaisir (10 % de l'épargne au-delà du plan) et récompenses choisies pour chaque étape, enregistrés dans la base. Puis le lot 4 et le lien entre compte claude.ai et personne.
 
-En parallèle, Julien publie la partie 1 sur la vraie page (avec son accord), remplit son profil d'investisseur, règle ses anciennes lignes d'épargne au Budget et demande un nouvel avis de Claude.
+En parallèle, Julien remplit son profil d'investisseur, règle ses anciennes lignes d'épargne au Budget et demande un nouvel avis de Claude.
