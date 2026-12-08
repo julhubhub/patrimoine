@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { routeHref } from '../../app/routes';
 import { SegmentedControl, type SegmentOption } from '../../components/SegmentedControl';
 import { formatEuro, formatShare } from '../../domain/money';
-import { formatMonthLong } from '../../domain/month';
+import { addMonths, formatMonthLong, formatMonthName } from '../../domain/month';
 import { boardCounts, type QuestBoard as Board, type QuestItem } from '../../domain/questBoard';
 import { seasonRange } from './hqText';
 import { progressRatio, progressText, quarterRange, questIcon, SOURCE_LABELS, STATUS_LABELS } from './questText';
@@ -103,6 +103,12 @@ export function QuestBoard({ board, personId, peopleCount, todos, notes, canWrit
       {tab === 'season' && (
         <>
           <p className="muted hq-quest-period">Saison : {seasonRange(board.season)}</p>
+          {board.seasonQuests.length === 0 && (
+            <p className="muted">
+              Pendant le Prologue, pas encore de défis de saison : ils commencent avec la Saison 1, en{' '}
+              {formatMonthName(addMonths(board.season, 6))}.
+            </p>
+          )}
           <ul className="hq-quest-list">
             {board.seasonQuests.map((item) => (
               <QuestRow key={item.id} item={item} note={notes[item.id]} link={null} peopleCount={peopleCount} />

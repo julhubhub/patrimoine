@@ -11,13 +11,14 @@ import { personDoneAt } from '../../domain/checkin';
 import type { Player } from '../../domain/game';
 import { hqOf, seasonOf, titleOf, type Hq, type Season } from '../../domain/hq';
 import { formatEuro, formatSignedEuro } from '../../domain/money';
-import { formatMonthLong, formatMonthName, type MonthKey } from '../../domain/month';
+import { addMonths, formatMonthLong, formatMonthName, type MonthKey } from '../../domain/month';
 import { boardFor, questBoard } from '../../domain/questBoard';
 import { partProgress, todosOf } from '../../domain/todos';
 import type { AppData, Person } from '../../domain/types';
 import { PlayerAvatar } from '../adventure/PlayerAvatar';
 import { Avatar } from '../avatar/Avatar';
 import { AvatarEditor } from '../avatar/AvatarEditor';
+import { CapCard } from './CapCard';
 import { seasonRange, weatherOf } from './hqText';
 import { QuestBoard } from './QuestBoard';
 import { shortMonth, todoView, TRAIL_LABELS, trailTitle } from './spaceText';
@@ -49,6 +50,7 @@ export function HqPanel() {
   }
 
   const viewer = personOfViewer(people, viewerId);
+  const plans = new Map(hq.game.players.map((item) => [item.personId, item.plan]));
   const todos = todosOf(data, hq.game, person.id, board.month).map((todo) => todoView(todo, person.id));
 
   return (
@@ -79,6 +81,7 @@ export function HqPanel() {
       {editing && (
         <AvatarEditor person={person} level={player.level} position={position} onClose={() => setEditing(false)} />
       )}
+      <CapCard person={person} position={position} year={Number(board.month.slice(0, 4))} plans={plans} people={people} />
       <SeasonTrail season={seasonOf(data, hq.game, board.month, person.id)} current={board.month} />
       <QuestBoard
         board={boardFor(board, person.id)}
@@ -299,11 +302,19 @@ function SeasonTrail({ season, current }: { season: Season; current: MonthKey })
   return (
     <section className="card hq-trail" aria-labelledby="hq-trail-title">
       <p className="hq-kicker">
-        Saison {season.number} · {seasonRange(season.start)}
+        {season.number === 0
+          ? `Prologue · ${seasonRange(season.start, season.end)}`
+          : `Saison ${season.number} · ${seasonRange(season.start)}`}
       </p>
       <h2 id="hq-trail-title" className="hq-title">
-        {trailTitle(season.chapter, current)}
+        {trailTitle(season.chapter, current, season.cells.length)}
       </h2>
+      {season.number === 0 && (
+        <p className="muted hq-trail-intro">
+          Vos premiers pas : tout le monde part du niveau 1. La Saison 1 et ses défis commencent en{' '}
+          {formatMonthName(addMonths(season.end, 1))}.
+        </p>
+      )}
       <ol className="hq-trail-list">
         {season.cells.map((cell, index) => (
           <li key={cell.month} className={`is-${cell.state}`}>
@@ -333,7 +344,7 @@ function SeasonTrail({ season, current }: { season: Season; current: MonthKey })
         <span>★ plan tenu</span>
         <span>✓ bilan fait</span>
         <span>– manqué</span>
-        <span>🎁 fin de saison</span>
+        <span>{season.number === 0 ? '🎁 puis la Saison 1' : '🎁 fin de saison'}</span>
       </p>
     </section>
   );

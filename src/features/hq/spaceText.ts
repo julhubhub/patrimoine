@@ -21,9 +21,9 @@ export const TRAIL_LABELS: Record<SeasonCellState, string> = {
   future: 'à venir',
 };
 
-/** « Mois 5 sur 6 : novembre ». */
-export function trailTitle(chapter: number, month: MonthKey): string {
-  return `Mois ${chapter} sur 6 : ${formatMonthName(month)}`;
+/** « Mois 5 sur 6 : novembre » ; le Prologue peut compter moins de 6 mois. */
+export function trailTitle(chapter: number, month: MonthKey, total = 6): string {
+  return `Mois ${chapter} sur ${total} : ${formatMonthName(month)}`;
 }
 
 /** Un bouton d'action : où il mène et ce qu'il dit. */

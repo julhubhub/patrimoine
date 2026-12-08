@@ -99,3 +99,28 @@
   height: 20px;
   accent-color: var(--accent);
 }
+
+/* Départ du jeu (« Repartir au niveau 1 ») */
+.game-start {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.game-start-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.game-start-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.game-start-confirm p {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 600;
+}

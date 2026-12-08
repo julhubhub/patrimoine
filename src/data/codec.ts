@@ -168,7 +168,38 @@ export function decodeSettings(body: unknown): HouseholdSettings | null {
   if (valid.length === 0 || valid.length !== people.length || new Set(valid.map((p) => p.id)).size !== valid.length) {
     return null;
   }
-  return { people: valid, profile: decodeProfile(body.profile) };
+  const settings: HouseholdSettings = { people: valid, profile: decodeProfile(body.profile) };
+  if (typeof body.gameStart === 'string' && isMonthKey(body.gameStart)) {
+    settings.gameStart = body.gameStart;
+  }
+  const caps = decodeYearCaps(body.yearCaps, new Set(valid.map((person) => person.id)));
+  if (caps !== undefined) {
+    settings.yearCaps = caps;
+  }
+  return settings;
+}
+
+/** Caps de l'année : une entrée abîmée (année, personne inconnue, montant) est simplement ignorée. */
+function decodeYearCaps(value: unknown, personIds: ReadonlySet<string>): Record<string, Record<string, number>> | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const result: Record<string, Record<string, number>> = {};
+  for (const [year, byPerson] of Object.entries(value)) {
+    if (!/^\d{4}$/.test(year) || !isRecord(byPerson)) {
+      continue;
+    }
+    const kept: Record<string, number> = {};
+    for (const [personId, amount] of Object.entries(byPerson)) {
+      if (personIds.has(personId) && typeof amount === 'number' && Number.isFinite(amount) && amount >= 0 && amount <= 10_000_000) {
+        kept[personId] = amount;
+      }
+    }
+    if (Object.keys(kept).length > 0) {
+      result[year] = kept;
+    }
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
 }
 
 export function encodeSettings(settings: HouseholdSettings): DocBody {
@@ -183,6 +214,8 @@ export function encodeSettings(settings: HouseholdSettings): DocBody {
       }),
     ),
     profile: compact({ ...settings.profile }),
+    ...(settings.gameStart === undefined ? {} : { gameStart: settings.gameStart }),
+    ...(settings.yearCaps === undefined ? {} : { yearCaps: structuredClone(settings.yearCaps) }),
   };
 }
 

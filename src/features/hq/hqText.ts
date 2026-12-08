@@ -1,6 +1,5 @@
 // Les textes du QG : séparés de l'écran pour être testés.
-import type { Ghost, NextAction, SeasonCellState } from '../../domain/hq';
-import { formatEuro } from '../../domain/money';
+import type { NextAction, SeasonCellState } from '../../domain/hq';
 import { formatMonthLong, formatMonthName, type MonthKey } from '../../domain/month';
 import { ofName } from '../../domain/text';
 
@@ -12,11 +11,13 @@ export const CELL_LABELS: Record<SeasonCellState, string> = {
   future: 'à venir',
 };
 
-/** « janvier à juin 2026 » */
-export function seasonRange(start: MonthKey): string {
+/** « janvier à juin 2026 » ; avec une fin : « novembre à décembre 2026 ». */
+export function seasonRange(start: MonthKey, end?: MonthKey): string {
   const [year = ''] = start.split('-');
-  const end = start.endsWith('-01') ? `${year}-06` : `${year}-12`;
-  return `${formatMonthName(start)} à ${formatMonthName(end)} ${year}`;
+  const last = end ?? (start.endsWith('-01') ? `${year}-06` : `${year}-12`);
+  return start === last
+    ? `${formatMonthName(start)} ${year}`
+    : `${formatMonthName(start)} à ${formatMonthName(last)} ${year}`;
 }
 
 /** La météo des marchés : un ciel selon l'effet des marchés rapporté au patrimoine. */
@@ -32,23 +33,6 @@ export function weatherOf(market: number, total: number): { icon: string; label:
     return { icon: '☁️', label: 'Nuageux' };
   }
   return { icon: '🌧️', label: 'Averses' };
-}
-
-/** L'écart avec le fantôme, en une phrase. */
-export function ghostText(ghost: Ghost): string {
-  const months = ghost.monthsAhead;
-  if (months !== null && months !== 0) {
-    const count = Math.abs(months);
-    return months > 0
-      ? `${count} mois d’épargne d’avance sur votre fantôme`
-      : `${count} mois d’épargne de retard sur votre fantôme`;
-  }
-  if (Math.abs(ghost.gap) < 1) {
-    return 'Au coude-à-coude avec votre fantôme';
-  }
-  return ghost.gap > 0
-    ? `${formatEuro(ghost.gap)} d’avance sur votre fantôme`
-    : `${formatEuro(-ghost.gap)} de retard sur votre fantôme`;
 }
 
 /** Le grand bouton du QG : texte, précision, XP et destination. */

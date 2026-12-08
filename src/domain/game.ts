@@ -2,6 +2,8 @@
 // Règle d'or : on gagne de l'XP pour ses efforts (bilan fait, plan d'épargne tenu, sang-froid, conseils suivis),
 // jamais parce que la bourse monte. Aucun point négatif. Rien n'est stocké : tout se recalcule, donc l'historique
 // compte dès le premier jour et personne ne peut tricher. Décision : docs/DECISIONS.md (« Saison 1 »).
+// Avec un départ du jeu (settings.gameStart), seuls les bilans à partir de ce mois rapportent de l'XP :
+// tout le monde repart du niveau 1, sans rien effacer (« Repartir au niveau 1 »).
 import { budgetLines, budgetSummary } from './budget';
 import { monthBreakdown, personDoneAt } from './checkin';
 import { toHousehold } from './household';
@@ -9,6 +11,7 @@ import { addMonths, type MonthKey } from './month';
 import { accountRowsAt, latestMonth } from './networth';
 import { questGains } from './quests';
 import { isInvestedType, type AppData, type MonthRecord, type Person } from './types';
+import { CAP_XP, capCounts, capReached, yearCapOf } from './yearCap';
 
 /** Le barème. */
 export const XP_RULES = {
@@ -51,7 +54,9 @@ export type XpReason =
   | 'advice'
   | 'boss'
   | 'season-plan'
-  | 'season-checkins';
+  | 'season-checkins'
+  // Cap de l'année tenu (src/domain/yearCap.ts)
+  | 'cap';
 
 /** Un gain d'XP, avec de quoi l'expliquer. */
 export interface XpGain {
@@ -165,8 +170,13 @@ export function gameState(data: AppData): GameState {
   const totals = new Map(people.map((person) => [person.id, 0]));
   const result: GameMonth[] = [];
   let previous: MonthKey | null = null;
+  const gameStart = data.settings?.gameStart;
 
   for (const record of months) {
+    // Avant le départ du jeu : les bilans servent encore aux calculs (épargne du mois suivant), sans XP.
+    if (gameStart !== undefined && record.month < gameStart) {
+      continue;
+    }
     const gains: XpGain[] = [];
     const players: PlayerMonth[] = [];
     const consecutive = previous !== null && addMonths(previous, 1) === record.month;
@@ -223,6 +233,13 @@ export function gameState(data: AppData): GameState {
           streak,
         });
       }
+      // Cap de l'année : tenu au bilan de décembre, si l'année entière est dans le jeu.
+      const year = Number(record.month.slice(0, 4));
+      if (record.month.endsWith('-12') && doneAt !== null && record.source !== 'import' && capCounts(gameStart, year)) {
+        if (capReached(yearCapOf(data, person.id, year, plan))) {
+          gains.push({ personId: person.id, reason: 'cap', xp: CAP_XP });
+        }
+      }
       players.push({ personId: person.id, xp: 0, ratio, saved, kept, streak, done: doneAt !== null });
     }
 
@@ -276,6 +293,17 @@ export function gameState(data: AppData): GameState {
       };
     }),
   };
+}
+
+/** Fixer (mois) ou retirer (null) le départ du jeu : les réglages à enregistrer. */
+export function withGameStart<T extends { gameStart?: MonthKey }>(settings: T, month: MonthKey | null): T {
+  const next = { ...settings };
+  if (month === null) {
+    delete next.gameStart;
+  } else {
+    next.gameStart = month;
+  }
+  return next;
 }
 
 /** Le niveau de chacun avant un mois donné (pour l'animation « niveau gagné »). */

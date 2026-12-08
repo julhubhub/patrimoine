@@ -22,6 +22,7 @@ describe('espace : textes', () => {
       'déc.',
     ]);
     expect(trailTitle(5, '2026-11')).toBe('Mois 5 sur 6 : novembre');
+    expect(trailTitle(1, '2026-11', 2)).toBe('Mois 1 sur 2 : novembre');
   });
 
   it('mène chaque quête à jouer au bon écran, la partie du bilan comprise', () => {

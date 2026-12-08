@@ -318,7 +318,11 @@ export function questGains(data: AppData, months: readonly GameMonth[]): Map<Mon
     }
   }
 
-  const seasons = [...new Set(played.map((item) => semesterStart(item.month)))];
+  // Une saison commencée avant le départ du jeu (le Prologue) n'a pas de défis.
+  const gameStart = data.settings?.gameStart;
+  const seasons = [...new Set(played.map((item) => semesterStart(item.month)))].filter(
+    (start) => gameStart === undefined || start >= gameStart,
+  );
   for (const start of seasons) {
     const season = seasonChallenges(months, people, start);
     for (const player of season.players) {

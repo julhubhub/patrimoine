@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameState, type GameMonth, type GameState } from './game';
-import { campOf, comboOf, ghostOf, hqOf, nextActionOf, seasonOf, semesterStart, titleOf } from './hq';
-import { projectPath } from './journey';
+import { campOf, comboOf, hqOf, nextActionOf, seasonOf, semesterStart, titleOf } from './hq';
 import type { AppData } from './types';
 
 // Foyer fictif : Alex (livret avec 300 €/mois prévus + PEA) et Sam (livret avec 200 €/mois prévus).
@@ -108,47 +107,24 @@ describe('comboOf', () => {
   });
 });
 
-describe('ghostOf', () => {
-  it('compare le patrimoine au plan suivi depuis 12 mois au plus', () => {
-    const series = [
-      { month: '2024-12', total: 100 },
-      { month: '2025-11', total: 1000 },
-      { month: '2026-02', total: 2500 },
-    ];
-    const ghost = ghostOf(series, '2026-02', 300);
-    // Départ : le premier bilan dans les 12 derniers mois (novembre 2025), puis 3 mois de plan à 5 %/an.
-    const expected = projectPath(1000, 300, 3).at(-1) ?? 0;
-    expect(ghost?.start).toBe('2025-11');
-    expect(ghost?.value).toBeCloseTo(expected, 6);
-    expect(ghost?.gap).toBeCloseTo(2500 - expected, 6);
-    expect(ghost?.monthsAhead).toBe(2);
-  });
-
-  it('donne un retard négatif, et pas de mois sans plan', () => {
-    const series = [
-      { month: '2026-01', total: 1000 },
-      { month: '2026-03', total: 1000 },
-    ];
-    expect(ghostOf(series, '2026-03', 300)?.monthsAhead).toBe(-2);
-    expect(ghostOf(series, '2026-03', 0)?.monthsAhead).toBeNull();
-  });
-
-  it('n’existe pas avec un seul bilan récent', () => {
-    expect(ghostOf([{ month: '2026-03', total: 1000 }], '2026-03', 300)).toBeNull();
-    expect(
-      ghostOf(
-        [
-          { month: '2024-01', total: 500 },
-          { month: '2026-03', total: 1000 },
-        ],
-        '2026-03',
-        300,
-      ),
-    ).toBeNull();
-  });
-});
-
 describe('seasonOf', () => {
+  it('ouvre un Prologue quand le jeu démarre en cours de semestre, puis la Saison 1', () => {
+    const base = household();
+    const data = { ...base, settings: { ...base.settings!, gameStart: '2026-11' } };
+    const prologue = seasonOf(data, gameState(data), '2026-11');
+    expect(prologue).toMatchObject({ number: 0, start: '2026-11', end: '2026-12', chapter: 1 });
+    expect(prologue.cells.map((cell) => cell.state)).toEqual(['current', 'future']);
+    const first = seasonOf(data, gameState(data), '2027-02');
+    expect(first).toMatchObject({ number: 1, start: '2027-01', end: '2027-06', chapter: 2 });
+    expect(seasonOf(data, gameState(data), '2027-08').number).toBe(2);
+  });
+
+  it('commence directement par la Saison 1 quand le jeu démarre en janvier', () => {
+    const base = household();
+    const data = { ...base, settings: { ...base.settings!, gameStart: '2026-01' } };
+    expect(seasonOf(data, gameState(data), '2026-04')).toMatchObject({ number: 1, start: '2026-01', chapter: 4 });
+  });
+
   it('découpe le semestre en six mois et situe le mois à faire', () => {
     const data = household();
     const season = seasonOf(data, gameState(data), '2026-04');

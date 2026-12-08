@@ -4,7 +4,7 @@ import { adviceReport } from './advice';
 import { defaultCheckinMonth, monthBreakdown } from './checkin';
 import { gameState, XP_RULES, type GameState } from './game';
 import { toHousehold } from './household';
-import { JOURNEY, journeyOf, MILESTONES, projectPath } from './journey';
+import { JOURNEY, journeyOf, MILESTONES } from './journey';
 import { addMonths, monthsBetween, type MonthKey } from './month';
 import { netWorthSeries } from './networth';
 import { semesterStart } from './quests';
@@ -33,25 +33,18 @@ export function titleOf(level: number): string {
 export type SeasonCellState = 'kept' | 'done' | 'missed' | 'current' | 'future';
 
 export interface Season {
-  /** Saison 1 = le semestre du premier bilan saisi dans l'application. */
+  /**
+   * Saison 1 = le premier semestre entier du jeu (depuis le départ du jeu, sinon depuis le premier bilan saisi
+   * dans l'application). 0 = le Prologue : les mois entre le départ du jeu et la Saison 1.
+   */
   number: number;
-  /** Premier mois du semestre (janvier ou juillet). */
+  /** Premier mois de la saison (janvier ou juillet), ou le départ du jeu pour le Prologue. */
   start: MonthKey;
-  /** Rang du mois en cours dans la saison (1 à 6). */
+  /** Dernier mois (juin ou décembre). */
+  end: MonthKey;
+  /** Rang du mois en cours dans la saison (1 à 6, ou moins pour le Prologue). */
   chapter: number;
   cells: { month: MonthKey; state: SeasonCellState }[];
-}
-
-/** Le « fantôme » : le patrimoine que vous auriez en suivant exactement votre plan depuis son départ. */
-export interface Ghost {
-  /** Mois de départ du fantôme (12 mois avant le dernier bilan, ou le premier bilan s'il est plus récent). */
-  start: MonthKey;
-  /** Ce que vaudrait le patrimoine au dernier bilan en suivant le plan (épargne prévue, 5 %/an). */
-  value: number;
-  /** Avance (positive) ou retard (négatif) sur le fantôme, en euros. */
-  gap: number;
-  /** Le même écart en mois d'épargne prévue ; null sans plan d'épargne. */
-  monthsAhead: number | null;
 }
 
 export type NextAction =
@@ -70,7 +63,6 @@ export interface Hq {
   change: number | null;
   saved: number | null;
   market: number | null;
-  ghost: Ghost | null;
   /** Étape déjà franchie (0 au départ) et prochaine étape vers le cap. */
   camp: { from: number; to: number };
   season: Season;
@@ -88,14 +80,25 @@ export { semesterStart };
  * sans, celle du foyer.
  */
 export function seasonOf(data: AppData, game: GameState, current: MonthKey, personId?: string): Season {
-  const firstPlayed = [...data.months]
-    .filter((record) => record.source !== 'import')
-    .map((record) => record.month)
-    .sort()[0];
-  const start = semesterStart(current);
-  const number = firstPlayed === undefined ? 1 : Math.max(1, monthsBetween(semesterStart(firstPlayed), start) / 6 + 1);
+  const gameStart = data.settings?.gameStart;
+  const semester = semesterStart(current);
+  const end = addMonths(semester, 5);
+  // Le Prologue : le départ du jeu tombe en cours de semestre (ou plus tard que le mois affiché).
+  const prologue = gameStart !== undefined && gameStart > semester && gameStart <= end;
+  let firstSeason: MonthKey;
+  if (gameStart !== undefined) {
+    firstSeason = semesterStart(gameStart) === gameStart ? gameStart : addMonths(semesterStart(gameStart), 6);
+  } else {
+    const firstPlayed = [...data.months]
+      .filter((record) => record.source !== 'import')
+      .map((record) => record.month)
+      .sort()[0];
+    firstSeason = semesterStart(firstPlayed ?? current);
+  }
+  const number = prologue ? 0 : Math.max(1, monthsBetween(firstSeason, semester) / 6 + 1);
+  const start = prologue ? gameStart : semester;
   const recorded = new Set(data.months.map((record) => record.month));
-  const cells = Array.from({ length: 6 }, (_, index) => {
+  const cells = Array.from({ length: monthsBetween(start, end) + 1 }, (_, index) => {
     const month = addMonths(start, index);
     const played = game.months.find((item) => item.month === month);
     const player = personId === undefined ? undefined : played?.players.find((item) => item.personId === personId);
@@ -113,7 +116,7 @@ export function seasonOf(data: AppData, game: GameState, current: MonthKey, pers
     }
     return { month, state };
   });
-  return { number, start, chapter: monthsBetween(start, current) + 1, cells };
+  return { number, start, end, chapter: Math.max(1, monthsBetween(start, current) + 1), cells };
 }
 
 /** Mois d'affilée, en remontant depuis le dernier mois joué, où tout le monde a tenu son plan. */
@@ -128,29 +131,6 @@ export function comboOf(game: GameState): number {
     expected = addMonths(item.month, -1);
   }
   return count;
-}
-
-/** Le fantôme du plan, ou null s'il n'y a qu'un seul bilan (il part avec vous). */
-export function ghostOf(
-  series: readonly { month: MonthKey; total: number }[],
-  month: MonthKey,
-  plannedMonthly: number,
-): Ghost | null {
-  const latest = series.find((point) => point.month === month);
-  const startPoint = series.find((point) => point.month >= addMonths(month, -12));
-  if (latest === undefined || startPoint === undefined || startPoint.month === month) {
-    return null;
-  }
-  const months = monthsBetween(startPoint.month, month);
-  const value = projectPath(startPoint.total, plannedMonthly, months).at(-1) ?? startPoint.total;
-  const gap = latest.total - value;
-  return {
-    start: startPoint.month,
-    value,
-    gap,
-    // « + 0 » évite un « -0 » quand l'écart arrondi est nul.
-    monthsAhead: plannedMonthly > 0 ? Math.round(gap / plannedMonthly) + 0 : null,
-  };
 }
 
 /** L'étape franchie et la suivante, autour d'un total. */
@@ -203,7 +183,6 @@ export function hqOf(data: AppData, today: Date): Hq | null {
     change: breakdown.change,
     saved: breakdown.saved,
     market: breakdown.market,
-    ghost: ghostOf(series, journey.month, journey.plannedMonthly),
     camp: campOf(journey.total),
     season: seasonOf(data, game, defaultCheckinMonth(today)),
     combo: comboOf(game),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameState, levelOf, levelsBefore, plansByPerson, xpForLevel } from './game';
+import { gameState, levelOf, levelsBefore, plansByPerson, withGameStart, xpForLevel } from './game';
 import type { AppData } from './types';
 
 // Foyer fictif : Alex (livret avec 300 €/mois prévus + PEA) et Sam (livret avec 200 €/mois prévus).
@@ -164,5 +164,78 @@ describe('gameState', () => {
       months: [],
       players: [{ xp: 0, level: 1 }, { xp: 0, level: 1 }],
     });
+  });
+});
+
+describe('départ du jeu (repartir au niveau 1)', () => {
+  it('ne donne de l’XP qu’à partir du mois de départ, sans rien effacer', () => {
+    const base = household();
+    const all = gameState(base);
+    const restarted = gameState({ ...base, settings: { ...base.settings!, gameStart: '2026-03' } });
+    expect(restarted.months.map((item) => item.month)).toEqual(['2026-03']);
+    // Mars rapporte la même chose qu'avant, sauf la série (elle repart de zéro au départ du jeu).
+    expect(gainsOf(restarted, '2026-03', 'p2')).toEqual(
+      gainsOf(all, '2026-03', 'p2')?.filter(([reason]) => reason !== 'streak'),
+    );
+    // L'XP totale se limite à celle de mars : février et janvier ne comptent plus.
+    expect(restarted.players.map((player) => player.xp)).toEqual(restarted.months[0]?.players.map((player) => player.xp));
+    expect(restarted.players[1]!.xp).toBeLessThan(all.players[1]!.xp);
+    expect(restarted.players.map((player) => player.streak)).toEqual([0, 1]);
+  });
+
+  it('remet tout le monde au niveau 1 tant qu’aucun bilan n’est fait depuis le départ', () => {
+    const base = household();
+    const state = gameState({ ...base, settings: { ...base.settings!, gameStart: '2026-11' } });
+    expect(state.months).toEqual([]);
+    expect(state.players.map((player) => [player.xp, player.level])).toEqual([
+      [0, 1],
+      [0, 1],
+    ]);
+  });
+});
+
+describe('withGameStart', () => {
+  it('fixe puis retire le départ du jeu', () => {
+    const settings = household().settings!;
+    const set = withGameStart(settings, '2026-11');
+    expect(set.gameStart).toBe('2026-11');
+    expect(settings.gameStart).toBeUndefined();
+    expect('gameStart' in withGameStart(set, null)).toBe(false);
+  });
+});
+
+describe('Cap de l’année tenu', () => {
+  // Alex : 300 €/mois prévus, soit un cap de 3 600 €. Décembre 2026 : 3 600 € mis de côté depuis janvier.
+  function capYear(gameStart?: string): AppData {
+    const base = household({
+      months: [
+        { month: '2025-12', balances: { l1: 0, l2: 0 }, savedAt: '2026-01-02T10:00:00Z', source: 'checkin' },
+        { month: '2026-11', balances: { l1: 3000, l2: 100 }, savedAt: '2026-12-02T10:00:00Z', source: 'checkin' },
+        { month: '2026-12', balances: { l1: 3600, l2: 200 }, savedAt: '2027-01-03T10:00:00Z', source: 'checkin' },
+      ],
+      analyses: [],
+      // Sans le PEA : deux bilans espacés de onze mois ne séparent pas l'épargne des marchés sur un placement.
+      accounts: [
+        { id: 'l1', name: 'Livret A', type: 'savings', ownerId: 'p1', monthlyContribution: 300 },
+        { id: 'l2', name: 'Livret A', type: 'savings', ownerId: 'p2', monthlyContribution: 200 },
+      ],
+    });
+    return gameStart === undefined ? base : { ...base, settings: { ...base.settings!, gameStart } };
+  }
+
+  it('rapporte +500 XP au bilan de décembre à qui a tenu son cap', () => {
+    const state = gameState(capYear());
+    const decemberReasons = (personId: string) =>
+      state.months.find((item) => item.month === '2026-12')?.gains.filter((gain) => gain.personId === personId).map((gain) => gain.reason);
+    expect(decemberReasons('p1')).toContain('cap');
+    expect(state.months.find((item) => item.month === '2026-12')?.gains.find((gain) => gain.reason === 'cap')?.xp).toBe(500);
+    expect(decemberReasons('p2')).not.toContain('cap');
+    expect(decemberReasons('p1')?.length).toBeGreaterThan(0);
+    expect(state.months.find((item) => item.month === '2026-11')?.gains.some((gain) => gain.reason === 'cap')).toBe(false);
+  });
+
+  it('ne rapporte rien pour une année commencée avant le départ du jeu', () => {
+    const state = gameState(capYear('2026-11'));
+    expect(state.months.flatMap((item) => item.gains).some((gain) => gain.reason === 'cap')).toBe(false);
   });
 });

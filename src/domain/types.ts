@@ -225,6 +225,10 @@ export const DEFAULT_PROFILE: Profile = { risk: 'balanced', emergencyMonths: 4, 
 export interface HouseholdSettings {
   people: Person[];
   profile: Profile;
+  /** Premier mois qui compte pour le jeu (XP, quêtes, saisons) ; absent = tout l'historique compte. */
+  gameStart?: MonthKey;
+  /** Caps de l'année choisis à la main : année (« 2027 ») → identifiant de personne → euros. */
+  yearCaps?: Record<string, Record<string, number>>;
 }
 
 /** Nature d'une ligne de budget. */

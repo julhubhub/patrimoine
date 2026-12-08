@@ -34,6 +34,8 @@ const sample: AppData = {
       drawdown: 'buy',
       crypto: 'small',
     },
+    gameStart: '2026-11',
+    yearCaps: { '2027': { p1: 9600, p2: 4800 } },
   },
   accounts: [
     { id: 'a1', name: 'Livret A', type: 'savings', ownerId: 'p1', institution: 'Banque' },
@@ -176,6 +178,17 @@ describe('documents abîmés', () => {
         ],
       }),
     ).toBeNull();
+  });
+
+  it('ignore un départ du jeu et des caps abîmés, sans perdre les réglages', () => {
+    const settings = decodeSettings({
+      people: [{ id: 'p1', name: 'A' }],
+      gameStart: '2026-13',
+      yearCaps: { '2027': { p1: 'beaucoup', p9: 1000 }, deux: { p1: 10 }, '2028': { p1: 2400 } },
+    });
+    expect(settings?.gameStart).toBeUndefined();
+    expect(settings?.yearCaps).toEqual({ '2028': { p1: 2400 } });
+    expect(decodeSettings({ people: [{ id: 'p1', name: 'A' }], yearCaps: { '2027': { p1: -5 } } })?.yearCaps).toBeUndefined();
   });
 
   it('reprend le profil par défaut pour un champ abîmé', () => {

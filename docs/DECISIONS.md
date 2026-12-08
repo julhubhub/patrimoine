@@ -154,3 +154,15 @@
 
 ## 2026-12-08 — Correction : la course contre le fantôme
 - **Correction** de l'entrée « Deux espaces au QG » : la course contre le fantôme n'est **pas** dans l'Aventure. En sortant du QG, elle n'est plus affichée nulle part (ses calculs restent dans `src/domain/hq.ts`, testés). À décider : la remettre dans l'Aventure, ou l'abandonner.
+
+## 2026-12-08 — Repartir au niveau 1 (Prologue, puis Saison 1)
+- **Décision** : un réglage du foyer, « Départ du jeu » (`settings.gameStart`, un mois). Seuls les bilans à partir de ce mois rapportent de l'XP ; les séries, le combo et les quêtes repartent de zéro. Les bilans d'avant restent dans la base et dans les graphiques (aucune donnée effacée) et servent encore à calculer l'épargne du mois suivant. Le bouton « Repartir au niveau 1 » (Réglages › Le jeu, avec confirmation) fixe le départ au mois du bilan en cours ; « Compter de nouveau tout l'historique » le retire.
+- **Saisons** : quand le départ tombe en cours de semestre, les mois jusqu'à juin ou décembre forment le **Prologue** (frise courte, sans défis de saison) ; la Saison 1 commence en janvier ou juillet suivant. Avec un départ en janvier ou juillet, la Saison 1 commence tout de suite. Sans départ fixé, rien ne change (tout l'historique compte).
+- **Raison** : Julien et Elea veulent commencer l'aventure ensemble, au niveau 1 : « on a tout à commencer ».
+- **Alternatives écartées** : effacer les anciens bilans (perte de l'historique et des graphiques) ; une date de départ écrite dans le code (pas réversible, et la démo n'en veut pas) ; garder les défis de saison pendant le Prologue (impossibles à réussir en deux mois).
+
+## 2026-12-08 — Le Cap de l'année remplace le fantôme
+- **Décision** : la course contre le fantôme est abandonnée (code et tests retirés). À la place, chacun a un **Cap de l'année** au QG : un montant à mettre de côté sur l'année, par défaut l'épargne prévue par mois × 12, modifiable (« Ajuster le cap », `settings.yearCaps` : année → personne → euros). On compare l'épargne cumulée depuis janvier (l'effort calculé au bilan, jamais l'effet des marchés) au rythme prévu (un douzième du cap par mois) : barre avec repère, « ▲ En avance de X € depuis février » ou « ▼ En retard de X € », petite courbe et tableau mois par mois, ligne du foyer (somme des caps). Cap tenu au bilan de décembre (sa partie validée) : +500 XP, seulement pour une année entière dans le jeu (départ en janvier ou avant).
+- **Raison** : Julien veut une « deuxième visée plus réaliste » que les 2 M€, et savoir depuis quel mois on est en avance sur l'objectif de l'année.
+- **Alternatives écartées** : le fantôme (il mélangeait la bourse et l'effort, et parlait en « mois d'avance » peu parlants) ; un cap du foyer seul (ne dit pas qui avance) ; un cap fixé sur le patrimoine total (dépend des marchés).
+- **Limites acceptées** : le cap par défaut suit l'épargne prévue d'aujourd'hui, même pour une année passée ; un bilan dont l'épargne ne se sépare pas des marchés compte pour 0 (signalé sous la carte) ; l'épargne d'un mois sans bilan est comptée au bilan suivant.

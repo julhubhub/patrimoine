@@ -239,6 +239,14 @@ describe('questGains', () => {
 });
 
 describe('questBoard', () => {
+  it('n’a pas de défis de saison pendant le Prologue, et n’en compte pas l’XP', () => {
+    const base = household();
+    const data = { ...base, settings: { ...base.settings!, gameStart: '2026-03' } };
+    const board = questBoard(data, gameState(data), new Date(2026, 3, 15));
+    expect(board.seasonQuests).toEqual([]);
+    expect(questBoard(base, gameState(base), new Date(2026, 3, 15)).seasonQuests.length).toBeGreaterThan(0);
+  });
+
   it('montre les quêtes du mois en jeu, réussies ou non', () => {
     const data = household();
     // Mi-avril : le mois en jeu est mars, déjà fait.

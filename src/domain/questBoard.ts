@@ -198,7 +198,10 @@ export function questBoard(data: AppData, game: GameState, today: Date): QuestBo
     return count;
   };
   const seasonQuests: QuestItem[] = [];
-  for (const player of challenges.players) {
+  // Pendant le Prologue (départ du jeu en cours de semestre), pas de défis de saison : ils commencent à la Saison 1.
+  const gameStart = data.settings?.gameStart;
+  const prologue = gameStart !== undefined && season < gameStart;
+  for (const player of prologue ? [] : challenges.players) {
     const remaining = remainingFor(player.personId);
     seasonQuests.push({
       id: `season-checkins-${player.personId}`,
