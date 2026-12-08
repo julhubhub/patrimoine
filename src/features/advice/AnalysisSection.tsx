@@ -12,9 +12,16 @@ import { buildAnalysisRequest, type WrittenFinding } from '../../domain/analysis
 import { personName } from '../../domain/household';
 import { maskAmountsInText as mask } from '../../domain/money';
 import { formatMonthLong, type MonthKey } from '../../domain/month';
-import { VERDICT_LABELS, type AnalysisRecord } from '../../domain/types';
+import {
+  ACTION_RESPONSE_LABELS,
+  ACTION_RESPONSES,
+  CERTAINTY_LABELS,
+  VERDICT_LABELS,
+  type ActionResponse,
+  type AnalysisRecord,
+} from '../../domain/types';
 import { TONE_LABELS } from './adviceText';
-import { analysisFailure, askedOnText, UNREADABLE, type AnalysisFailure } from './analysisText';
+import { analysisFailure, askedOnText, UNREADABLE, withResponse, type AnalysisFailure } from './analysisText';
 import { TONE_ICONS } from './tones';
 
 /** Nombre d'avis précédents affichés sous l'avis du mois. */
@@ -38,6 +45,7 @@ export function AnalysisSection({ month, findings }: AnalysisSectionProps) {
   const [fresh, setFresh] = useState<AnalysisRecord | null>(null);
   const [blocked, setBlocked] = useState(false);
   const save = useSaveAction();
+  const responseSave = useSaveAction();
   const controller = useRef<AbortController | null>(null);
   const focusResult = useRef(false);
 
@@ -58,6 +66,12 @@ export function AnalysisSection({ month, findings }: AnalysisSectionProps) {
     .slice(-HISTORY_SIZE)
     .reverse();
   const replaces = shown !== null && shown.month === month;
+
+  async function respond(record: AnalysisRecord, index: number, response: ActionResponse | null) {
+    const updated = withResponse(record, index, response);
+    setFresh((current) => (current !== null && current.month === record.month ? updated : current));
+    await responseSave.run(() => actions.saveAnalysis(updated));
+  }
 
   async function ask() {
     const request = buildAnalysisRequest(data, today, findings);
@@ -114,8 +128,12 @@ export function AnalysisSection({ month, findings }: AnalysisSectionProps) {
           ci-dessous : priorités du mois, avis sur chaque placement et ce qui a avancé depuis le mois précédent.
         </p>
       ) : (
-        <AnalysisView record={shown} />
+        <AnalysisView
+          record={shown}
+          onRespond={canWrite ? (index, response) => void respond(shown, index, response) : undefined}
+        />
       )}
+      <SaveStatus state={responseSave.state} savedText="Réponse enregistrée : Claude en tiendra compte au prochain avis." />
       {shown !== null && month !== null && shown.month < month && (
         <p className="analysis-note">
           Votre dernier bilan (fin {formatMonthLong(month)}) est plus récent que cet avis.
@@ -152,7 +170,15 @@ export function AnalysisSection({ month, findings }: AnalysisSectionProps) {
                 <p>{mask(record.result.summary)}</p>
                 {record.result.actions.length > 0 && (
                   <p className="muted">
-                    Priorités : {mask(record.result.actions.map((action) => action.title).join(' · '))}
+                    Priorités :{' '}
+                    {mask(
+                      record.result.actions
+                        .map((action, index) => {
+                          const response = record.responses?.[index] ?? null;
+                          return response === null ? action.title : `${action.title} (${ACTION_RESPONSE_LABELS[response].toLowerCase()})`;
+                        })
+                        .join(' · '),
+                    )}
                   </p>
                 )}
               </li>
@@ -264,9 +290,15 @@ function AskArea({
   );
 }
 
-function AnalysisView({ record }: { record: AnalysisRecord }) {
+interface AnalysisViewProps {
+  record: AnalysisRecord;
+  /** Absent en lecture seule : les réponses sont seulement affichées. */
+  onRespond?: (index: number, response: ActionResponse | null) => void;
+}
+
+function AnalysisView({ record, onRespond }: AnalysisViewProps) {
   const { data } = useApp();
-  const { summary, points, verdicts, actions } = record.result;
+  const { conviction, summary, points, verdicts, actions } = record.result;
   const verdictRows = verdicts.flatMap((item) => {
     const account = data.accounts.find((candidate) => candidate.id === item.accountId);
     return account === undefined ? [] : [{ ...item, name: `${account.name} (${personName(data, account.ownerId)})` }];
@@ -276,15 +308,41 @@ function AnalysisView({ record }: { record: AnalysisRecord }) {
       <h3 id={RESULT_TITLE_ID} className="sr-only" tabIndex={-1}>
         Avis sur le bilan de fin {formatMonthLong(record.month)}
       </h3>
+      {conviction !== undefined && (
+        <div className="analysis-conviction">
+          <p className="analysis-conviction-label">Sa conviction</p>
+          <p>{mask(conviction)}</p>
+        </div>
+      )}
       <p className="analysis-summary">{mask(summary)}</p>
       {actions.length > 0 && (
         <div>
           <h4 className="analysis-subtitle">Priorités</h4>
           <ol className="analysis-actions">
-            {actions.map((action) => (
+            {actions.map((action, index) => (
               <li key={action.title}>
-                <strong>{mask(action.title)}</strong>
-                {action.detail !== '' && <span> {mask(action.detail)}</span>}
+                <p>
+                  <strong>{mask(action.title)}</strong>
+                  {action.certainty !== undefined && (
+                    <>
+                      {' '}
+                      <span className={`analysis-certainty certainty-${action.certainty}`}>
+                        {CERTAINTY_LABELS[action.certainty]}
+                      </span>
+                    </>
+                  )}
+                </p>
+                {action.detail !== '' && <p>{mask(action.detail)}</p>}
+                {action.caveat !== undefined && (
+                  <p className="analysis-caveat">
+                    <span className="analysis-caveat-label">Le risque :</span> {mask(action.caveat)}
+                  </p>
+                )}
+                <ActionResponseControl
+                  title={action.title}
+                  value={record.responses?.[index] ?? null}
+                  onChange={onRespond === undefined ? undefined : (response) => onRespond(index, response)}
+                />
               </li>
             ))}
           </ol>
@@ -325,9 +383,40 @@ function AnalysisView({ record }: { record: AnalysisRecord }) {
         </details>
       )}
       <p className="analysis-disclaimer">
-        Avis rédigé par Claude à partir de vos chiffres : pédagogique, ce n’est pas un conseil financier réglementé.
-        Claude n’a pas accès aux marchés en direct : vérifiez avant d’agir.
+        Avis franc rédigé par Claude à partir de vos chiffres et de votre profil : ce n’est pas un conseil financier
+        réglementé, et Claude peut se tromper. Il n’a pas accès aux marchés en direct : vérifiez avant d’agir, la
+        décision vous revient.
       </p>
+    </div>
+  );
+}
+
+interface ActionResponseControlProps {
+  title: string;
+  value: ActionResponse | null;
+  /** Absent en lecture seule. */
+  onChange?: (response: ActionResponse | null) => void;
+}
+
+/** « Fait », « Plus tard » ou « Pas pour nous » : un second clic sur la réponse choisie l'annule. */
+function ActionResponseControl({ title, value, onChange }: ActionResponseControlProps) {
+  if (onChange === undefined) {
+    return value === null ? null : <p className="analysis-response-read">Votre réponse : {ACTION_RESPONSE_LABELS[value]}</p>;
+  }
+  return (
+    <div className="analysis-responses" role="group" aria-label={`Votre réponse à « ${title} »`}>
+      {ACTION_RESPONSES.map((response) => (
+        <button
+          key={response}
+          type="button"
+          className="analysis-response"
+          aria-pressed={value === response}
+          onClick={() => onChange(value === response ? null : response)}
+        >
+          {value === response && <Icon name="check" size={14} />}
+          {ACTION_RESPONSE_LABELS[response]}
+        </button>
+      ))}
     </div>
   );
 }

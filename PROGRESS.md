@@ -1,9 +1,16 @@
 # Avancement — Notre patrimoine
 
-_Dernière mise à jour : 2026-12-07_
+_Dernière mise à jour : 2026-12-08_
 
 ## Où on en est
-**V1 (fiabilité et ergonomie) en cours, validée par Julien le 2026-12-07, en 6 lots** : 1 corrections ✓ · 2 disponibilité à 3 niveaux ✓ · 3 épargne prévue à source unique ✓ · 4 décomposition des variations · 5 Bilan mobile, Répartition, graphique · 6 conseils et objectifs. Puis récapitulatif et feu vert de Julien avant la V2 (gamification) ; la V3 sera un document de vision.
+**Nouveau cap validé par Julien le 2026-12-08** (détail dans `docs/DECISIONS.md`, « Cap V2 ») :
+1. Claude qui prend position ✓ (profil d'investisseur, conseiller franc, suivi « Fait / Plus tard / Pas pour nous ») ;
+2. bases du jeu : lot 4 (« épargné / abondement / marchés ») et lien entre chaque compte claude.ai et sa personne ;
+3. « Saison 1 » du jeu à deux : XP, rangs en métaux, écran de victoire après le bilan, objectifs en boss, succès, skins, mode sobre (les lots 5 et 6 de la V1 s'y fondent) ;
+4. dépenses déduites sans saisie, puis import du relevé et de l'export CSV Tricount (dépenses du couple) ;
+5. plus tard : coffres, cagnotte plaisir, défis en duo, rétrospective de saison.
+
+V1 : lots 1, 2 et 3 terminés (lots 1 et 2 publiés sur la vraie page, version 3). Les étapes 1 et suivantes de la nouvelle feuille de route ne sont pas encore publiées.
 
 Les étapes 5b, 5c, 4, 6, 5d, 7 et 5e sont terminées :
 - l'application lit et écrit ses vraies données dans la base de la page ;
@@ -38,7 +45,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 372 tests sur 372, build OK.
+- `npm run check` : types OK, 383 tests sur 383, build OK.
 
 **Données**
 - Six collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses.
@@ -67,11 +74,16 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Avis de Claude (en haut des Conseils) :
   - un bouton envoie à Claude les chiffres du dernier bilan, le budget, les objectifs, les conseils calculés et l'avis précédent (prénoms et âges, sans nom de banque), sur le compte Claude de la personne qui clique ;
   - l'avis : un résumé, les priorités, les constats de Claude et un avis par placement (à garder, à renforcer, à surveiller, à alléger), avec un rappel que ce n'est pas un conseil réglementé ;
-  - il est enregistré sous le mois du bilan ; les 6 avis précédents restent lisibles ;
+  - Claude prend position (consigne de « conseiller franc ») : sa conviction du mois en tête, et pour chaque priorité son degré de certitude et le principal risque ;
+  - chaque priorité reçoit une réponse : « Fait », « Plus tard » ou « Pas pour nous » ; les priorités des 6 derniers avis et leurs réponses sont transmises à Claude au prochain avis ;
+  - il est enregistré sous le mois du bilan ; les 6 avis précédents restent lisibles, avec vos réponses ;
   - attente avec bouton « Arrêter », message clair pour chaque échec (autorisation, limite d'utilisation, réponse illisible, connexion) ;
   - la démonstration montre deux avis fictifs écrits à l'avance.
 - Montants masqués : bouton en forme d'œil dans la barre du haut ; les montants deviennent « ••• € » partout (graphiques et avis de Claude compris), les champs de saisie sont brouillés, les pourcentages restent visibles ; choix retenu sur chaque appareil ; demande d'avis de Claude bloquée tant que les montants sont masqués.
-- Réglages : comptes, import, personnes, profil pour les conseils, « Effacer toutes les données » (à confirmer en écrivant EFFACER).
+- Réglages : comptes, import, personnes, profil d'investisseur (4 niveaux de risque dont « Offensif », horizon, réaction à une baisse de 30 %, place des cryptomonnaies, « 4/5 renseignés »), « Effacer toutes les données » (à confirmer en écrivant EFFACER).
+
+**Vérifié dans le navigateur (Claude prend position, 2026-12-08)**
+- Vraie version avec une fausse base et le faux Claude, à 375 px, en clair et en sombre : profil passé à « Offensif » avec horizon 20 ans, « En profiter pour acheter » et « Une petite part pour essayer » (1/5 puis 4/5 renseignés, enregistré dans la base) ; les quatre niveaux tiennent en deux colonnes sur téléphone ; la demande envoyée à Claude contient le profil complet et le suivi (« Ancienne priorité » : « pas pour nous ») ; l'avis affiche la conviction, « Très sûr » et « Le risque » ; « Plus tard » enregistré, annulé par un second clic (réponses retirées de la base), puis « Fait » sur la 2e priorité, relu après un vrai rechargement ; l'historique affiche « (pas pour nous) » ; aucun défilement horizontal.
 
 **Vérifié dans le navigateur (V1 lot 3, 2026-12-07)**
 - Vraie version avec une fausse base (versements sur le Livret A et le PEE, anciennes lignes « livret A » en doublon et « PEA »), à 375 px, en clair et en sombre : épargne prévue 450 € et reste libre 1 250 € (recalculés à la main), doublon signalé et non compté ; rattacher « PEA » met 150 € sur le compte et supprime la ligne ; modifier le Livret A refuse « abc » puis enregistre 250 € ; supprimer la ligne en doublon demande une confirmation ; ajouter puis retirer un versement ; aucun montant visible en mode masqué.
@@ -125,6 +137,6 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Lot 4 de la V1 : décomposition des variations (abondement au Bilan, transfert entre comptes, « dont épargné / abondement / marchés » en Synthèse). Lots 1 et 2 publiés sur la vraie page le 2026-12-07 (version 3) ; les lots suivants seront publiés sur la vraie page avec l'accord de Julien.
+Étape 2 de la nouvelle feuille de route : lot 4 (décomposition des variations : abondement au Bilan, transfert entre comptes, « dont épargné / abondement / marchés » en Synthèse), qui dira au jeu combien chacun a vraiment mis de côté. Puis le lien entre compte claude.ai et personne, et la Saison 1.
 
-En parallèle, Julien ouvre la vraie page dans Claude : saisie des prénoms ou import de l'Excel (Réglages → Import), vérification de l'aperçu, premier avis de Claude, puis invitation d'Elea comme « Éditeur ». Me signaler tout écart avec ce qui est attendu.
+Publication sur la vraie page : le lot 3 et l'étape 1 attendent l'accord de Julien.

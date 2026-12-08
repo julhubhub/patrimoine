@@ -2,7 +2,6 @@ import { useId, useState, type FormEvent } from 'react';
 import { useApp } from '../../app/AppContext';
 import { Icon } from '../../components/Icon';
 import { Field, PageHead, SaveStatus, useSaveAction } from '../../components/forms';
-import { SegmentedControl } from '../../components/SegmentedControl';
 import { eraseAllWrites } from '../../data/actions';
 import { TEXT_LIMITS } from '../../data/codec';
 import { writeErrorMessage } from '../../data/store';
@@ -12,14 +11,13 @@ import { isClosedAt } from '../../domain/networth';
 import { ofName } from '../../domain/text';
 import { LIQUIDITY_LABELS,
   ACCOUNT_TYPE_NAMES,
-  RISK_LABELS,
   type Account,
   type HouseholdSettings,
   type Person,
-  type RiskProfile,
 } from '../../domain/types';
 import { ImportPanel } from '../import/ImportPanel';
 import { AccountForm } from './AccountForm';
+import { ProfileSection } from './ProfileSection';
 import './settings.css';
 
 /** Écran « Réglages » : les comptes suivis, l'import de l'Excel, les personnes, le profil, l'effacement. */
@@ -412,116 +410,5 @@ function PeopleForm({ settings, onDone }: { settings: HouseholdSettings; onDone:
         <SaveStatus state={save.state} />
       </div>
     </form>
-  );
-}
-
-// ——— Profil pour les conseils ———
-
-const RISK_OPTIONS = (Object.keys(RISK_LABELS) as RiskProfile[]).map((value) => ({ value, label: RISK_LABELS[value] }));
-const RISK_HINTS: Record<RiskProfile, string> = {
-  prudent: 'Vous préférez éviter les baisses, même si cela rapporte moins.',
-  balanced: 'Vous acceptez des baisses passagères pour une partie de l’épargne de long terme.',
-  dynamic: 'Vous visez le long terme et supportez bien les baisses de marché.',
-};
-
-function ProfileSection({ settings }: { settings: HouseholdSettings }) {
-  const { actions, canWrite } = useApp();
-  const titleId = useId();
-  const [risk, setRisk] = useState(settings.profile.risk);
-  const [months, setMonths] = useState(String(settings.profile.emergencyMonths));
-  const [notes, setNotes] = useState(settings.profile.notes);
-  const save = useSaveAction();
-  const changed =
-    risk !== settings.profile.risk ||
-    Number(months) !== settings.profile.emergencyMonths ||
-    notes.trim() !== settings.profile.notes;
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    await save.run(() =>
-      actions.saveSettings({ ...settings, profile: { risk, emergencyMonths: Number(months), notes: notes.trim() } }),
-    );
-  }
-
-  return (
-    <section className="card" aria-labelledby={titleId}>
-      <div className="card-head">
-        <h2 id={titleId} className="card-title">
-          Profil pour les conseils
-        </h2>
-      </div>
-      {canWrite ? (
-        <form className="form" onSubmit={submit} noValidate>
-          <div className="field">
-            <p className="field-label" aria-hidden="true">
-              Face au risque, vous êtes plutôt…
-            </p>
-            <SegmentedControl
-              legend="Face au risque, vous êtes plutôt…"
-              options={RISK_OPTIONS}
-              value={risk}
-              onChange={setRisk}
-            />
-            <p className="field-hint">{RISK_HINTS[risk]}</p>
-          </div>
-          <Field
-            label="Épargne de précaution visée"
-            hint="En mois de dépenses : de quoi faire face à un imprévu (3 à 6 mois est l’usage)."
-          >
-            {(control) => (
-              <select
-                {...control}
-                className="input input-narrow"
-                value={months}
-                onChange={(event) => setMonths(event.target.value)}
-              >
-                {[2, 3, 4, 5, 6, 8, 10, 12].map((value) => (
-                  <option key={value} value={String(value)}>
-                    {value} mois
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field
-            label="Situation et projets"
-            optional
-            hint="Quelques mots transmis à l’analyse de Claude : projets, mariage ou PACS, achat, enfants…"
-          >
-            {(control) => (
-              <textarea
-                {...control}
-                className="input"
-                rows={3}
-                value={notes}
-                maxLength={TEXT_LIMITS.notes}
-                onChange={(event) => setNotes(event.target.value)}
-              />
-            )}
-          </Field>
-          <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={!changed || save.state.kind === 'saving'}>
-              Enregistrer le profil
-            </button>
-            <SaveStatus state={save.state} />
-          </div>
-        </form>
-      ) : (
-        <dl className="facts">
-          <div>
-            <dt>Face au risque</dt>
-            <dd>{RISK_LABELS[settings.profile.risk]}</dd>
-          </div>
-          <div>
-            <dt>Épargne de précaution visée</dt>
-            <dd>{settings.profile.emergencyMonths} mois de dépenses</dd>
-          </div>
-          <div>
-            <dt>Situation et projets</dt>
-            <dd>{settings.profile.notes === '' ? 'Non renseignés' : settings.profile.notes}</dd>
-          </div>
-        </dl>
-      )}
-    </section>
   );
 }

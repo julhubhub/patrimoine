@@ -65,3 +65,22 @@
   border: 1px solid var(--bad);
   border-radius: 14px;
 }
+
+/* Phrase sous le titre du profil d’investisseur */
+.profile-intro {
+  margin: -4px 0 14px;
+}
+
+/* Quatre attitudes face au risque : sur téléphone, en deux colonnes pour ne rien couper */
+@media (max-width: 480px) {
+  .profile-risk .segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 22px;
+  }
+
+  .profile-risk .segment span {
+    padding-inline: 8px;
+    text-align: center;
+  }
+}

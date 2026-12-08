@@ -161,8 +161,59 @@ describe('buildAnalysisRequest', () => {
       ],
     });
     const facts = factsOf(buildAnalysisRequest(data, TODAY, findings)?.prompt ?? '');
-    expect(facts.avis_precedent).toEqual({ mois: '2026-10', resume: 'Bon mois.', priorites: ['Ouvrir un PEA'] });
+    expect(facts.avis_precedent).toEqual({ mois: '2026-10', resume: 'Bon mois.' });
     expect(factsOf(buildAnalysisRequest(household(), TODAY, findings)?.prompt ?? '')).not.toHaveProperty('avis_precedent');
+  });
+
+  it('transmet le suivi des priorités passées et leurs réponses', () => {
+    const result = {
+      summary: 'Ok.',
+      points: [],
+      verdicts: [],
+      actions: [
+        { title: 'Ouvrir un PEA', detail: '' },
+        { title: 'Vendre les cryptos', detail: '' },
+        { title: 'Revoir l’apport', detail: '' },
+      ],
+    };
+    const data = household({
+      analyses: [
+        { month: '2026-09', createdAt: '', result: { ...result, actions: [] } },
+        { month: '2026-10', createdAt: '', result, responses: ['done', 'declined'] },
+        { month: '2026-11', createdAt: '', result: { ...result, actions: [{ title: 'Investir', detail: '' }] }, responses: ['later'] },
+      ],
+    });
+    const facts = factsOf(buildAnalysisRequest(data, TODAY, findings)?.prompt ?? '');
+    expect(facts.suivi_des_conseils).toEqual([
+      {
+        mois: '2026-10',
+        priorites: [
+          { titre: 'Ouvrir un PEA', reponse: 'fait' },
+          { titre: 'Vendre les cryptos', reponse: 'pas pour nous' },
+          { titre: 'Revoir l’apport', reponse: 'sans réponse' },
+        ],
+      },
+      { mois: '2026-11', priorites: [{ titre: 'Investir', reponse: 'plus tard' }] },
+    ]);
+    expect(factsOf(buildAnalysisRequest(household(), TODAY, findings)?.prompt ?? '')).not.toHaveProperty('suivi_des_conseils');
+  });
+
+  it('transmet le profil d’investisseur complet quand il est rempli', () => {
+    const base = household();
+    const data = household({
+      settings: {
+        people: base.settings?.people ?? [],
+        profile: { risk: 'aggressive', emergencyMonths: 3, notes: '', horizonYears: 20, drawdown: 'buy', crypto: 'small' },
+      },
+    });
+    const facts = factsOf(buildAnalysisRequest(data, TODAY, findings)?.prompt ?? '');
+    expect(facts.profil).toEqual({
+      attitude_face_au_risque: 'Offensif',
+      horizon_de_placement_en_annees: 20,
+      si_la_bourse_perdait_30_pourcent_en_six_mois: 'en profiter pour acheter',
+      cryptomonnaies: 'une petite part pour essayer',
+      epargne_de_precaution_visee_en_mois_de_depenses: 3,
+    });
   });
 
   it('signale l’argent bloqué et les actions de l’employeur', () => {
@@ -183,6 +234,10 @@ describe('buildAnalysisRequest', () => {
   it('donne les règles et la forme de réponse attendue', () => {
     const prompt = buildAnalysisRequest(household(), TODAY, findings)?.prompt ?? '';
     expect(prompt).toContain('pas un conseil en investissement réglementé');
+    expect(prompt).toContain('Prenez position');
+    expect(prompt).toContain('suivi_des_conseils');
+    expect(prompt).toContain('"certainty": "high"');
+    expect(prompt).toContain('"conviction"');
     expect(prompt).toContain('pas accès à Internet');
     expect(prompt).toContain('Répondez uniquement avec un objet JSON');
     expect(prompt).toContain('"verdict": "keep"');

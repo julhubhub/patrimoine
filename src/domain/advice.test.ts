@@ -317,6 +317,8 @@ describe('adviceReport', () => {
       expect(find(adviceReport(makeData(), TODAY), 'crypto')).toMatchObject({ status: 'ok', limit: 0.05 });
       const prudent = makeData({}, { risk: 'prudent', emergencyMonths: 4, notes: '' });
       expect(find(adviceReport(prudent, TODAY), 'crypto')).toMatchObject({ status: 'high', tone: 'watch', limit: 0.02 });
+      const aggressive = makeData({}, { risk: 'aggressive', emergencyMonths: 4, notes: '' });
+      expect(find(adviceReport(aggressive, TODAY), 'crypto')).toMatchObject({ status: 'ok', limit: 0.15 });
     });
   });
 

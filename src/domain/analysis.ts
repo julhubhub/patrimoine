@@ -1,12 +1,13 @@
 // Analyse de Claude : vérification de sa réponse (texte non fiable, comme tout ce qui vient de l'extérieur).
 // Le texte de la demande envoyée à Claude est construit dans src/domain/analysisPrompt.ts.
-import type { AnalysisResult, AnalysisTone, Verdict } from './types';
+import { CERTAINTIES, type AnalysisResult, type AnalysisTone, type Verdict } from './types';
 
 const TONES: readonly AnalysisTone[] = ['good', 'watch', 'act'];
 const VERDICTS: readonly Verdict[] = ['keep', 'strengthen', 'watch', 'reduce'];
 
 /** Longueurs maximales acceptées : au-delà, le texte est coupé. */
 export const ANALYSIS_LIMITS = {
+  conviction: 600,
   summary: 1500,
   title: 120,
   detail: 700,
@@ -65,7 +66,9 @@ export function parseAnalysisResult(value: unknown, accountIds?: ReadonlySet<str
   if (summary === undefined) {
     return null;
   }
+  const conviction = cleanText(value.conviction, ANALYSIS_LIMITS.conviction);
   return {
+    ...(conviction === undefined ? {} : { conviction }),
     summary,
     points: listOf(value.points, ANALYSIS_LIMITS.points, (item) => {
       const title = cleanText(item.title, ANALYSIS_LIMITS.title);
@@ -88,7 +91,17 @@ export function parseAnalysisResult(value: unknown, accountIds?: ReadonlySet<str
     actions: listOf(value.actions, ANALYSIS_LIMITS.actions, (item) => {
       const title = cleanText(item.title, ANALYSIS_LIMITS.title);
       const detail = cleanText(item.detail, ANALYSIS_LIMITS.detail) ?? '';
-      return title === undefined ? undefined : { title, detail };
+      const certainty = oneOf(item.certainty, CERTAINTIES);
+      const caveat = cleanText(item.caveat, ANALYSIS_LIMITS.detail);
+      if (title === undefined) {
+        return undefined;
+      }
+      return {
+        title,
+        detail,
+        ...(certainty === undefined ? {} : { certainty }),
+        ...(caveat === undefined ? {} : { caveat }),
+      };
     }),
   };
 }

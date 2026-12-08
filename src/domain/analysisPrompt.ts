@@ -7,7 +7,17 @@ import { toHousehold } from './household';
 import { addMonths, type MonthKey, monthOf } from './month';
 import { accountRowsAt, isLocked, latestMonth, liquidityOf, netWorthSeries, previousRecordedMonth } from './networth';
 import { goalProjections, type GoalStatus } from './projection';
-import { ACCOUNT_TYPE_NAMES, DEFAULT_PROFILE, LIQUIDITY_LABELS, RISK_LABELS, type AnalysisTone, type AppData } from './types';
+import {
+  ACCOUNT_TYPE_NAMES,
+  CRYPTO_STANCE_LABELS,
+  DEFAULT_PROFILE,
+  DRAWDOWN_LABELS,
+  LIQUIDITY_LABELS,
+  RISK_LABELS,
+  type ActionResponse,
+  type AnalysisTone,
+  type AppData,
+} from './types';
 
 /** Un conseil calculé par l'application, déjà rédigé. */
 export interface WrittenFinding {
@@ -28,6 +38,11 @@ export interface AnalysisRequest {
 /** Nombre de mois d'historique du patrimoine transmis (le mois du bilan compris). */
 export const HISTORY_MONTHS = 13;
 
+/** Nombre d'avis passés dont les priorités et leurs réponses sont transmises. */
+export const FOLLOW_UP_ANALYSES = 6;
+
+const RESPONSE_NAMES: Record<ActionResponse, string> = { done: 'fait', later: 'plus tard', declined: 'pas pour nous' };
+
 const TONE_NAMES: Record<AnalysisTone, string> = { act: 'à faire', watch: 'à surveiller', good: 'au vert' };
 
 const STATUS_NAMES: Record<GoalStatus, string> = {
@@ -42,26 +57,31 @@ function euros(amount: number): number {
   return Math.round(amount);
 }
 
-const INSTRUCTIONS = `Vous aidez un couple de jeunes actifs en France à comprendre et à faire progresser leur patrimoine. Ils débutent : écrivez en français, en vouvoyant, avec des phrases courtes et des mots simples ; expliquez en quelques mots tout terme technique.
+const INSTRUCTIONS = `Vous êtes le conseiller patrimonial franc d'un couple de jeunes actifs en France. Leur but : s'enrichir sur le long terme et faire les meilleurs choix. Ils attendent de vous de vraies convictions, pas un catalogue de principes. Écrivez en français, en vouvoyant, avec des phrases courtes et des mots simples ; expliquez en quelques mots tout terme technique.
 
-Règles :
-- C'est un avis pédagogique, pas un conseil en investissement réglementé : proposez des pistes et expliquez pourquoi ; ne citez aucune marque, aucun fonds ni aucun établissement précis.
-- Vous n'avez pas accès à Internet : n'écrivez aucun taux actuel (Livret A, fonds en euros…), aucun cours ni aucune performance récente des marchés. Restez sur des principes et des ordres de grandeur généraux.
-- Appuyez-vous uniquement sur les données ci-dessous ; n'inventez ni compte ni montant. Si une information manque pour juger, dites-le.
-- Les conseils de l'application sont déjà calculés et affichés à côté de votre avis : ne les recopiez pas, complétez-les (priorités, nuances, liens entre eux).
-- Tenez compte de l'âge, de l'attitude face au risque, de la situation, du budget et des objectifs.
-- S'il y a un avis précédent, dites en une phrase ce qui a avancé depuis, ou non.`;
+Votre façon de conseiller :
+- Prenez position : dites ce que vous feriez à leur place et pourquoi, d'après leur profil (âge, horizon, réaction face à une forte baisse, place des cryptomonnaies, projets). Évitez « cela dépend » : si une information manque, posez une hypothèse explicite, puis tranchez.
+- Pour chaque priorité, donnez votre degré de certitude et, en une phrase, le principal risque ou ce qui vous ferait changer d'avis.
+- Un profil offensif ou dynamique justifie une large part d'actions diversifiées sur le long terme. Il ne justifie ni la concentration (une seule entreprise, dont l'employeur, ou un seul secteur), ni le pari à court terme : dites-le quand vous le voyez.
+- Rappelez ce qui enrichit le plus : le taux d'épargne, le temps passé investi, des frais bas, les avantages fiscaux et l'abondement de l'employeur.
+- Vous pouvez nommer des catégories de placements (ETF actions monde, fonds en euros, PEA, PER…), mais aucune marque, aucun fonds précis ni aucun établissement.
+- Vous n'avez pas accès à Internet : n'écrivez aucun taux actuel (Livret A, fonds en euros…), aucun cours ni aucune performance récente des marchés. Restez sur des ordres de grandeur généraux.
+- Appuyez-vous uniquement sur les données ci-dessous ; n'inventez ni compte ni montant.
+- Les conseils de l'application sont déjà affichés à côté de votre avis : ne les recopiez pas ; dites si vous êtes d'accord et tranchez entre eux.
+- Suivi : « suivi_des_conseils » liste vos priorités passées et leur réponse (fait, plus tard, pas pour nous, sans réponse). Saluez ce qui est fait. Ne reproposez pas tel quel un conseil refusé (« pas pour nous ») : tirez-en ce que cela dit de leurs préférences, sauf fait nouveau important, que vous expliquez. Relancez en une phrase un conseil important resté « plus tard » ou sans réponse.
+- C'est votre avis personnel, pas un conseil en investissement réglementé : ils décident, et vous pouvez vous tromper. Inutile de le répéter, l'application l'affiche déjà.`;
 
 const FORMAT = `Répondez uniquement avec un objet JSON de cette forme :
 {
+  "conviction": "1 ou 2 phrases, à la première personne : ce que vous pensez le plus important pour eux en ce moment.",
   "summary": "3 à 5 phrases : l'essentiel du mois.",
   "points": [{ "title": "titre court (80 caractères au plus)", "detail": "1 à 3 phrases", "tone": "good" }],
   "verdicts": [{ "accountId": "identifiant du compte, recopié de la liste", "verdict": "keep", "reason": "1 ou 2 phrases" }],
-  "actions": [{ "title": "titre court", "detail": "1 ou 2 phrases" }]
+  "actions": [{ "title": "titre court", "detail": "1 ou 2 phrases : quoi faire et pourquoi", "certainty": "high", "caveat": "1 phrase : le principal risque, ou ce qui vous ferait changer d'avis" }]
 }
 - "points" : 2 à 5 constats ; "tone" vaut "good" (au vert), "watch" (à surveiller) ou "act" (à faire).
 - "verdicts" : un avis par compte de la liste « comptes », avec son "id" ; "verdict" vaut "keep" (à garder), "strengthen" (à renforcer), "watch" (à surveiller) ou "reduce" (à alléger).
-- "actions" : 1 à 3 priorités pour le mois qui vient, de la plus importante à la moins importante.`;
+- "actions" : 1 à 3 priorités pour le mois qui vient, de la plus importante à la moins importante ; "certainty" vaut "high" (très sûr), "medium" (assez sûr) ou "low" (à discuter).`;
 
 /**
  * La demande d'analyse du dernier bilan, ou null s'il n'y a encore aucun bilan (rien à analyser).
@@ -84,6 +104,16 @@ export function buildAnalysisRequest(
   const budget = budgetSummary(budgetLines(data, monthOf(today)), people);
   const firstHistoryMonth = addMonths(month, -(HISTORY_MONTHS - 1));
   const previous = data.analyses.filter((record) => record.month < month).at(-1);
+  const followUp = data.analyses
+    .filter((record) => record.result.actions.length > 0)
+    .slice(-FOLLOW_UP_ANALYSES)
+    .map((record) => ({
+      mois: record.month,
+      priorites: record.result.actions.map((action, index) => {
+        const response = record.responses?.[index] ?? null;
+        return { titre: action.title, reponse: response === null ? 'sans réponse' : RESPONSE_NAMES[response] };
+      }),
+    }));
 
   const facts = {
     mois_du_bilan: month,
@@ -94,6 +124,11 @@ export function buildAnalysisRequest(
     })),
     profil: {
       attitude_face_au_risque: RISK_LABELS[profile.risk],
+      ...(profile.horizonYears === undefined ? {} : { horizon_de_placement_en_annees: profile.horizonYears }),
+      ...(profile.drawdown === undefined
+        ? {}
+        : { si_la_bourse_perdait_30_pourcent_en_six_mois: DRAWDOWN_LABELS[profile.drawdown].toLowerCase() }),
+      ...(profile.crypto === undefined ? {} : { cryptomonnaies: CRYPTO_STANCE_LABELS[profile.crypto].toLowerCase() }),
       epargne_de_precaution_visee_en_mois_de_depenses: profile.emergencyMonths,
       ...(profile.notes.trim() === '' ? {} : { situation_et_projets: profile.notes.trim() }),
     },
@@ -138,12 +173,9 @@ export function buildAnalysisRequest(
     ...(previous === undefined
       ? {}
       : {
-          avis_precedent: {
-            mois: previous.month,
-            resume: previous.result.summary,
-            priorites: previous.result.actions.map((action) => action.title),
-          },
+          avis_precedent: { mois: previous.month, resume: previous.result.summary },
         }),
+    ...(followUp.length === 0 ? {} : { suivi_des_conseils: followUp }),
   };
 
   const prompt = [

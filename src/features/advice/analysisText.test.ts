@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { analysisFailure, askedOnText, UNREADABLE } from './analysisText';
+import type { AnalysisRecord } from '../../domain/types';
+import { analysisFailure, askedOnText, UNREADABLE, withResponse } from './analysisText';
 
 describe('analysisFailure', () => {
   it('reste silencieux quand la personne arrête la demande', () => {
@@ -48,5 +49,38 @@ describe('askedOnText', () => {
   it('ne dit rien d’une date absente ou abîmée', () => {
     expect(askedOnText('')).toBeNull();
     expect(askedOnText('hier')).toBeNull();
+  });
+});
+
+describe('withResponse', () => {
+  const record: AnalysisRecord = {
+    month: '2026-11',
+    createdAt: '',
+    result: {
+      summary: 'Ok',
+      points: [],
+      verdicts: [],
+      actions: [
+        { title: 'A', detail: '' },
+        { title: 'B', detail: '' },
+        { title: 'C', detail: '' },
+      ],
+    },
+  };
+
+  it('range la réponse à sa place, dans l’ordre des priorités', () => {
+    expect(withResponse(record, 1, 'declined').responses).toEqual([null, 'declined', null]);
+    const twice = withResponse(withResponse(record, 1, 'declined'), 0, 'done');
+    expect(twice.responses).toEqual(['done', 'declined', null]);
+  });
+
+  it('retire le tableau quand plus aucune réponse n’est donnée', () => {
+    const answered = withResponse(record, 2, 'later');
+    expect(withResponse(answered, 2, null)).toEqual(record);
+    expect(withResponse(answered, 2, null)).not.toHaveProperty('responses');
+  });
+
+  it('ignore une priorité qui n’existe pas', () => {
+    expect(withResponse(record, 5, 'done')).toBe(record);
   });
 });

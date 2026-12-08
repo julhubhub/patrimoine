@@ -155,13 +155,41 @@ export interface MonthRecord {
 }
 
 /** Attitude face au risque, déclarée par le foyer. */
-export type RiskProfile = 'prudent' | 'balanced' | 'dynamic';
+export const RISK_PROFILES = ['prudent', 'balanced', 'dynamic', 'aggressive'] as const;
+
+export type RiskProfile = (typeof RISK_PROFILES)[number];
 
 export const RISK_LABELS: Record<RiskProfile, string> = {
   prudent: 'Prudent',
   balanced: 'Équilibré',
   dynamic: 'Dynamique',
+  aggressive: 'Offensif',
 };
+
+/** Réaction déclarée si la bourse perdait 30 % en six mois. */
+export const DRAWDOWN_REACTIONS = ['sell', 'hold', 'buy'] as const;
+
+export type DrawdownReaction = (typeof DRAWDOWN_REACTIONS)[number];
+
+export const DRAWDOWN_LABELS: Record<DrawdownReaction, string> = {
+  sell: 'Vendre pour limiter la casse',
+  hold: 'Attendre sans rien toucher',
+  buy: 'En profiter pour acheter',
+};
+
+/** Place souhaitée pour les cryptomonnaies. */
+export const CRYPTO_STANCES = ['none', 'small', 'conviction'] as const;
+
+export type CryptoStance = (typeof CRYPTO_STANCES)[number];
+
+export const CRYPTO_STANCE_LABELS: Record<CryptoStance, string> = {
+  none: 'Pas du tout',
+  small: 'Une petite part pour essayer',
+  conviction: 'Une vraie conviction',
+};
+
+/** Horizons de placement proposés, en années. */
+export const HORIZON_CHOICES = [3, 5, 10, 15, 20, 30] as const;
 
 /** Ce que les conseils doivent savoir du foyer. */
 export interface Profile {
@@ -170,6 +198,12 @@ export interface Profile {
   emergencyMonths: number;
   /** Situation et projets en quelques mots (transmis à l'analyse de Claude). */
   notes: string;
+  /** Dans combien d'années la plus grosse partie de l'épargne investie servira (facultatif). */
+  horizonYears?: number;
+  /** Réaction si la bourse perdait 30 % en six mois (facultatif). */
+  drawdown?: DrawdownReaction;
+  /** Place souhaitée pour les cryptomonnaies (facultatif). */
+  crypto?: CryptoStance;
 }
 
 export const DEFAULT_PROFILE: Profile = { risk: 'balanced', emergencyMonths: 4, notes: '' };
@@ -238,19 +272,55 @@ export const VERDICT_LABELS: Record<Verdict, string> = {
   reduce: 'À alléger',
 };
 
+/** Degré de certitude de Claude sur une priorité. */
+export const CERTAINTIES = ['high', 'medium', 'low'] as const;
+
+export type Certainty = (typeof CERTAINTIES)[number];
+
+export const CERTAINTY_LABELS: Record<Certainty, string> = {
+  high: 'Très sûr',
+  medium: 'Assez sûr',
+  low: 'À discuter',
+};
+
+/** Une priorité proposée par Claude. */
+export interface AnalysisAction {
+  title: string;
+  detail: string;
+  /** Absent dans les avis enregistrés avant le 2026-12-08. */
+  certainty?: Certainty;
+  /** Le risque principal, ou ce qui ferait changer Claude d'avis. */
+  caveat?: string;
+}
+
 /** Ce que Claude répond, une fois vérifié. */
 export interface AnalysisResult {
+  /** Sa conviction principale du mois, à la première personne (absente des avis plus anciens). */
+  conviction?: string;
   summary: string;
   points: { title: string; detail: string; tone: AnalysisTone }[];
   verdicts: { accountId: string; verdict: Verdict; reason: string }[];
-  actions: { title: string; detail: string }[];
+  actions: AnalysisAction[];
 }
+
+/** Ce que le foyer a fait d'une priorité de Claude. */
+export const ACTION_RESPONSES = ['done', 'later', 'declined'] as const;
+
+export type ActionResponse = (typeof ACTION_RESPONSES)[number];
+
+export const ACTION_RESPONSE_LABELS: Record<ActionResponse, string> = {
+  done: 'Fait',
+  later: 'Plus tard',
+  declined: 'Pas pour nous',
+};
 
 /** Une analyse de Claude, enregistrée pour que les deux puissent la relire. */
 export interface AnalysisRecord {
   month: MonthKey;
   createdAt: string;
   result: AnalysisResult;
+  /** Réponse à chaque priorité, dans l'ordre de result.actions (null : pas encore de réponse). */
+  responses?: (ActionResponse | null)[];
 }
 
 /** Tout ce que l'application enregistre. */

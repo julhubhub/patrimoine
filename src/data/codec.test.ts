@@ -6,6 +6,7 @@ import {
   decodeBudgetLine,
   decodeGoal,
   decodeMonth,
+  decodeAnalysis,
   decodeSettings,
   emptyRaw,
   encodeAppData,
@@ -20,7 +21,14 @@ const sample: AppData = {
       { id: 'p1', name: 'Alex', birthYear: 2000 },
       { id: 'p2', name: 'Sam' },
     ],
-    profile: { risk: 'dynamic', emergencyMonths: 5, notes: 'Projet : acheter dans 3 ans' },
+    profile: {
+      risk: 'aggressive',
+      emergencyMonths: 5,
+      notes: 'Projet : acheter dans 3 ans',
+      horizonYears: 20,
+      drawdown: 'buy',
+      crypto: 'small',
+    },
   },
   accounts: [
     { id: 'a1', name: 'Livret A', type: 'savings', ownerId: 'p1', institution: 'Banque' },
@@ -67,6 +75,21 @@ const sample: AppData = {
       month: '2026-03',
       createdAt: '2026-04-02T09:30:00Z',
       result: { summary: 'Bon mois.', points: [], verdicts: [{ accountId: 'a1', verdict: 'keep', reason: 'Sûr.' }], actions: [] },
+    },
+    {
+      month: '2026-04',
+      createdAt: '2026-05-02T09:30:00Z',
+      result: {
+        conviction: 'Votre priorité : investir chaque mois.',
+        summary: 'Mois solide.',
+        points: [],
+        verdicts: [],
+        actions: [
+          { title: 'Ouvrir un PEA', detail: 'Pour prendre date.', certainty: 'high', caveat: 'Sauf achat proche.' },
+          { title: 'Alléger les actions', detail: '' },
+        ],
+      },
+      responses: ['done', null],
     },
   ],
 };
@@ -145,6 +168,22 @@ describe('documents abîmés', () => {
   it('reprend le profil par défaut pour un champ abîmé', () => {
     const settings = decodeSettings({ people: [{ id: 'p1', name: 'A' }], profile: { risk: 'fou', emergencyMonths: 99 } });
     expect(settings?.profile).toEqual({ risk: 'balanced', emergencyMonths: 4, notes: '' });
+    const odd = decodeSettings({
+      people: [{ id: 'p1', name: 'A' }],
+      profile: { risk: 'aggressive', emergencyMonths: 3, notes: '', horizonYears: 7, drawdown: 'paniquer', crypto: 'none' },
+    });
+    expect(odd?.profile).toEqual({ risk: 'aggressive', emergencyMonths: 3, notes: '', crypto: 'none' });
+  });
+
+  it('lit les réponses aux priorités de Claude sans dépasser le nombre de priorités', () => {
+    const result = { summary: 'Ok', actions: [{ title: 'A' }, { title: 'B' }] };
+    expect(decodeAnalysis('2026-04', { createdAt: '', result, responses: ['later', 'oui', 'done'] })?.responses).toEqual([
+      'later',
+      null,
+    ]);
+    expect(decodeAnalysis('2026-04', { createdAt: '', result, responses: [null, 'n’importe'] })).not.toHaveProperty(
+      'responses',
+    );
   });
 
   it('refuse une ligne de budget négative et un objectif sans montant', () => {

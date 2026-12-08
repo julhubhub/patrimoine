@@ -76,10 +76,14 @@
   const fakeAnswer = (input) => {
     const ids = [...input.matchAll(/"id": "([^"]+)"/g)].map((match) => match[1]);
     return {
+      conviction: 'Conviction fictive du faux Claude : investissez chaque mois, sans attendre le bon moment.',
       summary: 'Avis fictif du faux Claude local : vos chiffres ont bien été reçus.',
       points: [{ title: 'Constat fictif', detail: 'Ce texte vient du faux Claude.', tone: 'watch' }],
       verdicts: ids.map((accountId) => ({ accountId, verdict: 'keep', reason: 'Verdict fictif.' })),
-      actions: [{ title: 'Priorité fictive', detail: 'À remplacer par le vrai Claude.' }],
+      actions: [
+        { title: 'Priorité fictive', detail: 'À remplacer par le vrai Claude.', certainty: 'high', caveat: 'Risque fictif.' },
+        { title: 'Seconde priorité fictive', detail: 'Sans certitude ni risque.' },
+      ],
     };
   };
   const json = (input, options = {}) =>

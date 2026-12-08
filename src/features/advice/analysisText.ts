@@ -1,6 +1,7 @@
 // Analyse de Claude : ce qu'on dit à la personne quand la demande échoue.
 // Les codes viennent de la capacité « sample » de la page Claude (contrat 0.2.103) : on lit le code, jamais le message.
 import { hasErrorCode } from '../../data/claudeRuntime';
+import type { ActionResponse, AnalysisRecord } from '../../domain/types';
 
 /** Code ajouté par l'application : Claude a répondu, mais sans résumé lisible. */
 export const UNREADABLE = 'unreadable';
@@ -69,4 +70,19 @@ export function askedOnText(createdAt: string): string | null {
   // « 1er décembre », pas « 1 décembre ».
   const text = dayFormatter.format(date).replace(/^1 /, '1er ');
   return `le ${text}`;
+}
+
+/**
+ * L'avis avec la réponse à sa priorité n° index (null : réponse retirée).
+ * Le tableau des réponses suit l'ordre des priorités ; sans aucune réponse, il disparaît.
+ */
+export function withResponse(record: AnalysisRecord, index: number, response: ActionResponse | null): AnalysisRecord {
+  const count = record.result.actions.length;
+  if (index < 0 || index >= count) {
+    return record;
+  }
+  const responses = Array.from({ length: count }, (_, position) => record.responses?.[position] ?? null);
+  responses[index] = response;
+  const { responses: _previous, ...rest } = record;
+  return responses.some((item) => item !== null) ? { ...rest, responses } : rest;
 }

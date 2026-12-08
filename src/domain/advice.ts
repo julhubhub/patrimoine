@@ -32,7 +32,7 @@ export const ADVICE_THRESHOLDS = {
   /** Au-delà de 20 % du patrimoine, la part des actions de l'employeur est élevée. */
   employerStock: 0.2,
   /** Part maximale de cryptomonnaies dans le patrimoine, selon le profil. */
-  crypto: { prudent: 0.02, balanced: 0.05, dynamic: 0.1 } as Readonly<Record<RiskProfile, number>>,
+  crypto: { prudent: 0.02, balanced: 0.05, dynamic: 0.1, aggressive: 0.15 } as Readonly<Record<RiskProfile, number>>,
   /** Le surplus des livrets est proposé en versements étalés sur ce nombre de mois. */
   spreadMonths: 12,
   /** Un objectif prévu dans moins de 5 ans (60 mois) ne devrait pas dépendre de la bourse. */

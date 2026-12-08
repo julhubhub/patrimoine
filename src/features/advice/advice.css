@@ -266,3 +266,100 @@
   font-size: 15px;
   font-weight: 600;
 }
+
+/* Avis de Claude : sa conviction du mois, mise en avant */
+.analysis-conviction {
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 12px 12px 0;
+  background: var(--surface-2);
+}
+
+.analysis-conviction p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.analysis-conviction .analysis-conviction-label {
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* Priorités : certitude, risque et réponse du foyer */
+.analysis-actions li {
+  display: grid;
+  gap: 4px;
+}
+
+.analysis-actions li p {
+  margin: 0;
+}
+
+.analysis-certainty {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.analysis-certainty.certainty-high {
+  border-color: var(--good);
+  background: var(--good-bg);
+}
+
+.analysis-caveat {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.analysis-caveat-label {
+  font-weight: 600;
+}
+
+.analysis-responses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.analysis-response {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.analysis-response[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.analysis-response:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.analysis-response-read {
+  color: var(--muted);
+  font-size: 13.5px;
+}

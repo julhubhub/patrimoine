@@ -7,7 +7,12 @@ import { isMonthKey } from '../domain/month';
 import {
   LIQUIDITY_LEVELS,
   ACCOUNT_TYPES,
+  ACTION_RESPONSES,
+  CRYPTO_STANCES,
   DEFAULT_PROFILE,
+  DRAWDOWN_REACTIONS,
+  HORIZON_CHOICES,
+  RISK_PROFILES,
   SHARED,
   type Account,
   type AnalysisRecord,
@@ -19,7 +24,6 @@ import {
   type MonthRecord,
   type Person,
   type Profile,
-  type RiskProfile,
   type SplitRule,
 } from '../domain/types';
 
@@ -107,8 +111,6 @@ function compact(body: Record<string, unknown>): DocBody {
 
 // ——— Réglages du foyer ———
 
-const RISKS: readonly RiskProfile[] = ['prudent', 'balanced', 'dynamic'];
-
 function decodePerson(value: unknown): Person | undefined {
   if (!isRecord(value) || !isDocId(value.id)) {
     return undefined;
@@ -130,13 +132,21 @@ function decodeProfile(value: unknown): Profile {
   }
   const months = value.emergencyMonths;
   return {
-    risk: oneOf(value.risk, RISKS) ?? DEFAULT_PROFILE.risk,
+    risk: oneOf(value.risk, RISK_PROFILES) ?? DEFAULT_PROFILE.risk,
     emergencyMonths:
       typeof months === 'number' && Number.isFinite(months) && months >= 0 && months <= 24
         ? months
         : DEFAULT_PROFILE.emergencyMonths,
     notes: typeof value.notes === 'string' ? value.notes.slice(0, TEXT_LIMITS.notes) : '',
+    ...(HORIZON_CHOICES.some((years) => years === value.horizonYears) ? { horizonYears: value.horizonYears as number } : {}),
+    ...optional('drawdown', oneOf(value.drawdown, DRAWDOWN_REACTIONS)),
+    ...optional('crypto', oneOf(value.crypto, CRYPTO_STANCES)),
   };
+}
+
+/** { [key]: value }, ou rien si la valeur est absente. */
+function optional<K extends string, T>(key: K, value: T | undefined): Partial<Record<K, T>> {
+  return value === undefined ? {} : ({ [key]: value } as Record<K, T>);
 }
 
 export function decodeSettings(body: unknown): HouseholdSettings | null {
@@ -155,7 +165,7 @@ export function decodeSettings(body: unknown): HouseholdSettings | null {
 export function encodeSettings(settings: HouseholdSettings): DocBody {
   return {
     people: settings.people.map((person) => compact({ id: person.id, name: person.name, birthYear: person.birthYear })),
-    profile: { ...settings.profile },
+    profile: compact({ ...settings.profile }),
   };
 }
 
@@ -328,11 +338,26 @@ export function decodeAnalysis(id: string, body: unknown): AnalysisRecord | null
   if (result === null) {
     return null;
   }
-  return { month: id, createdAt: typeof body.createdAt === 'string' ? body.createdAt : '', result };
+  const createdAt = typeof body.createdAt === 'string' ? body.createdAt : '';
+  const responses = decodeResponses(body.responses, result.actions.length);
+  return responses === undefined ? { month: id, createdAt, result } : { month: id, createdAt, result, responses };
+}
+
+/** Réponses aux priorités : une par priorité au plus ; une réponse inconnue devient « pas de réponse ». */
+function decodeResponses(value: unknown, count: number): AnalysisRecord['responses'] {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const responses = value.slice(0, count).map((item) => oneOf(item, ACTION_RESPONSES) ?? null);
+  return responses.some((response) => response !== null) ? responses : undefined;
 }
 
 export function encodeAnalysis(record: AnalysisRecord): DocBody {
-  return { createdAt: record.createdAt, result: JSON.parse(JSON.stringify(record.result)) as unknown };
+  return compact({
+    createdAt: record.createdAt,
+    result: JSON.parse(JSON.stringify(record.result)) as unknown,
+    responses: record.responses === undefined ? undefined : [...record.responses],
+  });
 }
 
 // ——— Ensemble ———

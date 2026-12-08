@@ -23,6 +23,28 @@ describe('parseAnalysisResult', () => {
     expect(parseAnalysisResult(value, accounts)).toEqual(value);
   });
 
+  it('garde la conviction, la certitude et la réserve de chaque priorité', () => {
+    const value = {
+      conviction: '  Investissez chaque mois, sans attendre.  ',
+      summary: 'Mois solide.',
+      actions: [
+        { title: 'Ouvrir un PEA', detail: 'Pour prendre date.', certainty: 'high', caveat: 'Sauf achat dans 2 ans.' },
+        { title: 'Alléger', detail: '', certainty: 'certain à 200 %', caveat: '   ' },
+      ],
+    };
+    expect(parseAnalysisResult(value)).toEqual({
+      conviction: 'Investissez chaque mois, sans attendre.',
+      summary: 'Mois solide.',
+      points: [],
+      verdicts: [],
+      actions: [
+        { title: 'Ouvrir un PEA', detail: 'Pour prendre date.', certainty: 'high', caveat: 'Sauf achat dans 2 ans.' },
+        { title: 'Alléger', detail: '' },
+      ],
+    });
+    expect(parseAnalysisResult({ summary: 'Ok', conviction: 42 })).not.toHaveProperty('conviction');
+  });
+
   it('refuse une réponse sans résumé', () => {
     expect(parseAnalysisResult({ points: [] })).toBeNull();
     expect(parseAnalysisResult('texte')).toBeNull();

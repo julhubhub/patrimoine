@@ -263,11 +263,14 @@ const analyses: AnalysisRecord[] = [
         { title: 'Limiter les actions de l’employeur', detail: '' },
       ],
     },
+    responses: ['done', 'later'],
   },
   {
     month: '2026-11',
     createdAt: '2026-12-01T19:30:00.000Z',
     result: {
+      conviction:
+        'À votre place, je mettrais chaque euro au-delà de la précaution sur un PEA en actions monde, chaque mois, sans chercher le bon moment. Votre vrai risque n’est pas la bourse : c’est d’avoir trop d’œufs dans le panier de l’employeur d’Alex.',
       summary:
         'Votre épargne de précaution est désormais complète, et c’est la bonne nouvelle du mois. Vous mettez de côté environ un quart de vos revenus, un très bon rythme à votre âge. Le principal déséquilibre est la place des actions de l’employeur d’Alex. L’apport pour l’achat prend du retard : c’est le projet à revoir en priorité.',
       points: [
@@ -301,10 +304,14 @@ const analyses: AnalysisRecord[] = [
         {
           title: 'Revoir l’apport',
           detail: 'Augmentez le versement mensuel de l’objectif, ou repoussez sa date dans l’onglet Objectifs.',
+          certainty: 'high',
+          caveat: 'Si l’achat n’est plus d’actualité, gardez plutôt cet argent pour le long terme.',
         },
         {
           title: 'Ouvrir un PEA pour Alex',
           detail: 'Même avec un petit versement, pour faire courir ses 5 ans d’ancienneté.',
+          certainty: 'medium',
+          caveat: 'Inutile d’y verser beaucoup tant que l’apport est en retard.',
         },
       ],
     },
@@ -316,8 +323,10 @@ export const demoData: AppData = {
   settings: {
     people,
     profile: {
-      risk: 'balanced',
+      risk: 'dynamic',
       emergencyMonths: 4,
+      horizonYears: 15,
+      drawdown: 'hold',
       notes: 'Projet d’achat d’un appartement d’ici quatre ans. Mariage envisagé.',
     },
   },

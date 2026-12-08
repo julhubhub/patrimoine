@@ -538,7 +538,7 @@ export function ruleExplanations(profile: Profile): string[] {
     'Compte courant : signalé au-delà d’un mois de revenus et d’un mois de dépenses de la personne.',
     'PEA : un par personne ; à ouvrir en priorité une fois l’épargne de précaution en place.',
     `Actions de l’employeur : à surveiller au-delà de ${formatShare(ADVICE_THRESHOLDS.employerStock)} du patrimoine.`,
-    `Cryptomonnaies : à surveiller au-delà de ${formatShare(limits.prudent)} du patrimoine pour un profil prudent, ${formatShare(limits.balanced)} pour un profil équilibré et ${formatShare(limits.dynamic)} pour un profil dynamique (le vôtre : ${RISK_LABELS[profile.risk].toLowerCase()}).`,
+    `Cryptomonnaies : à surveiller au-delà de ${formatShare(limits.prudent)} du patrimoine pour un profil prudent, ${formatShare(limits.balanced)} pour un profil équilibré, ${formatShare(limits.dynamic)} pour un profil dynamique et ${formatShare(limits.aggressive)} pour un profil offensif (le vôtre : ${RISK_LABELS[profile.risk].toLowerCase()}).`,
     'Les parts du patrimoine se calculent sur les comptes au solde positif du dernier bilan.',
   ];
 }

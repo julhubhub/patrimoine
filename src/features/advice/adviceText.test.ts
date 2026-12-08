@@ -364,6 +364,6 @@ describe('ruleExplanations', () => {
     expect(rules[0]).toContain('Au-delà de 1,5 fois cet objectif');
     expect(rules.some((rule) => rule.includes('pour un projet à moins de 5 ans'))).toBe(true);
     expect(rules.some((rule) => rule.includes('un projet à 8 ans ou plus'))).toBe(true);
-    expect(rules.at(-2)).toContain('2 % du patrimoine pour un profil prudent, 5 % pour un profil équilibré et 10 % pour un profil dynamique (le vôtre : prudent)');
+    expect(rules.at(-2)).toContain('2 % du patrimoine pour un profil prudent, 5 % pour un profil équilibré, 10 % pour un profil dynamique et 15 % pour un profil offensif (le vôtre : prudent)');
   });
 });
