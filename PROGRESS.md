@@ -6,11 +6,11 @@ _Dernière mise à jour : 2026-12-08_
 **Nouveau cap validé par Julien le 2026-12-08** (détail dans `docs/DECISIONS.md`, « Cap V2 ») :
 1. Claude qui prend position ✓ (profil d'investisseur, conseiller franc, suivi « Fait / Plus tard / Pas pour nous ») ;
 2. bases du jeu : lot 4 (« épargné / abondement / marchés ») et lien entre chaque compte claude.ai et sa personne ;
-3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (publié), b) le tableau des quêtes du mois, du trimestre et de la saison ✓ (publié), b2) XP séparée, deux espaces au QG, avatars ✓ (pas encore publié), b3) zone de texte pour expliquer une baisse (enregistrée, transmise à Claude), c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
+3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (publié), b) le tableau des quêtes du mois, du trimestre et de la saison ✓ (publié), b2) XP séparée, deux espaces au QG, avatars ✓ (publié, version 8), b3) zone de texte pour expliquer une baisse (enregistrée, transmise à Claude), c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
 4. dépenses déduites sans saisie, puis import du relevé et de l'export CSV Tricount (dépenses du couple) ;
 5. plus tard : coffres, cagnotte plaisir, défis en duo, rétrospective de saison.
 
-V1 : lots 1, 2 et 3 terminés. Vraie page en version 7 (2026-12-08) : lots 1 à 3, étape 1, Saison 1 partie 1, QG et tableau des quêtes publiés. Barème d'XP validé par Julien.
+V1 : lots 1, 2 et 3 terminés. Vraie page en version 8 (2026-12-08) : lots 1 à 3, étape 1, Saison 1 partie 1, QG, tableau des quêtes, XP séparée, deux espaces et avatars publiés. Barème d'XP validé par Julien.
 
 Les étapes 5b, 5c, 4, 6, 5d, 7 et 5e sont terminées :
 - l'application lit et écrit ses vraies données dans la base de la page ;
@@ -162,6 +162,6 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Publier sur la vraie page (accord de Julien), puis l'étape 4 validée : la quête « Expliquer une baisse » avec une zone de texte enregistrée (collection `notes`) et transmise à l'avis de Claude. Ensuite le pass de saison (récompenses choisies à deux).
+L'étape 4 validée : la quête « Expliquer une baisse » avec une zone de texte enregistrée (collection `notes`) et transmise à l'avis de Claude. Ensuite le pass de saison (récompenses choisies à deux).
 
 En parallèle, Julien remplit son profil d'investisseur, règle ses anciennes lignes d'épargne au Budget, crée ses objectifs avec des comptes liés (ils deviennent les boss) et demande un nouvel avis de Claude.
