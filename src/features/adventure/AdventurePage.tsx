@@ -7,6 +7,7 @@ import { EmptyState } from '../../components/States';
 import { gameState, XP_RULES } from '../../domain/game';
 import { JOURNEY, journeyOf } from '../../domain/journey';
 import { formatEuro, formatShare } from '../../domain/money';
+import { QUEST_XP } from '../../domain/quests';
 import { formatMonthLong } from '../../domain/month';
 import { cardStamp, cardTitle, horizonText } from './adventureText';
 import { MonthCard } from './MonthCard';
@@ -196,6 +197,16 @@ export function AdventurePage() {
           <li>Sang-froid : vos placements baissent d’au moins 3 % sur le mois et vous ne retirez rien : +{XP_RULES.calm}.</li>
           <li>Conseil de Claude marqué « Fait » : +{XP_RULES.quest} chacun.</li>
           <li>Mois repris de l’Excel : +{XP_RULES.imported} chacun.</li>
+          <li>Mois parfait à deux (les deux plans tenus) : +{QUEST_XP.duo} chacun.</li>
+          <li>
+            Quête du conseil réussie au bilan (épargne de précaution renforcée, compte courant allégé, PEA ouvert) : +
+            {QUEST_XP.advice}.
+          </li>
+          <li>Boss du trimestre vaincu (les dégâts prévus sur votre objectif le plus proche) : +{QUEST_XP.boss} chacun.</li>
+          <li>
+            Défis de saison : plan tenu {QUEST_XP.seasonPlanMonths} mois sur 6, +{QUEST_XP.seasonPlan} ; les 6 bilans
+            de la saison, +{QUEST_XP.seasonCheckins} chacun.
+          </li>
           <li>Jamais d’XP pour une hausse de la bourse, jamais de points en moins.</li>
         </ul>
       </details>

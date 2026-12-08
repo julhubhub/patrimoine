@@ -7,6 +7,7 @@ import { toHousehold } from './household';
 import { JOURNEY, journeyOf, MILESTONES, projectPath } from './journey';
 import { addMonths, monthsBetween, type MonthKey } from './month';
 import { netWorthSeries } from './networth';
+import { semesterStart } from './quests';
 import type { AppData } from './types';
 
 /** Titres des niveaux : des noms épicènes (valables pour chacun), du niveau 1 au niveau 10 et au-delà. */
@@ -79,11 +80,7 @@ export interface Hq {
   game: GameState;
 }
 
-/** Premier mois du semestre d'un mois (janvier ou juillet). */
-export function semesterStart(month: MonthKey): MonthKey {
-  const [year = '0', monthNumber = '1'] = month.split('-');
-  return `${year}-${Number(monthNumber) <= 6 ? '01' : '07'}`;
-}
+export { semesterStart };
 
 /** La saison en cours : le semestre du mois à faire, numéroté depuis le premier bilan saisi dans l'application. */
 export function seasonOf(data: AppData, game: GameState, current: MonthKey): Season {

@@ -12,9 +12,27 @@ export const REASON_LABELS: Record<XpReason, string> = {
   streak: 'Série de plans tenus',
   calm: 'Sang-froid',
   quest: 'Conseil de Claude suivi',
+  duo: 'Mois parfait à deux',
+  advice: 'Quête du conseil réussie',
+  boss: 'Boss du trimestre vaincu',
+  'season-plan': 'Défi de saison : plan tenu 5 mois sur 6',
+  'season-checkins': 'Défi de saison : 6 bilans sur 6',
 };
 
-const ORDER: readonly XpReason[] = ['checkin', 'early', 'imported', 'savings', 'streak', 'calm', 'quest'];
+const ORDER: readonly XpReason[] = [
+  'checkin',
+  'early',
+  'imported',
+  'savings',
+  'streak',
+  'duo',
+  'calm',
+  'quest',
+  'advice',
+  'boss',
+  'season-plan',
+  'season-checkins',
+];
 
 /** Précision d'un gain : « 104 % de son plan », « bourse −6 %, rien vendu »… (sans montant en euros). */
 export function gainDetail(gain: XpGain): string | null {
@@ -26,6 +44,8 @@ export function gainDetail(gain: XpGain): string | null {
     case 'calm':
       return `placements ${formatSignedPercent(gain.drop ?? 0)}, rien retiré`;
     case 'quest':
+    case 'advice':
+    case 'boss':
       return gain.title ?? null;
     default:
       return null;

@@ -84,8 +84,9 @@ describe('gameState', () => {
 
   it('récompense le bilan fait tôt et le plan tenu, au prorata de son propre plan', () => {
     const state = gameState(household());
-    expect(gainsOf(state, '2026-02', 'p1')).toEqual([['checkin', 100], ['early', 50], ['savings', 200]]);
-    expect(gainsOf(state, '2026-02', 'p2')).toEqual([['checkin', 100], ['early', 50], ['savings', 200]]);
+    // Les deux plans tenus en février : « mois parfait à deux » en plus (tableau des quêtes).
+    expect(gainsOf(state, '2026-02', 'p1')).toEqual([['checkin', 100], ['early', 50], ['savings', 200], ['duo', 100]]);
+    expect(gainsOf(state, '2026-02', 'p2')).toEqual([['checkin', 100], ['early', 50], ['savings', 200], ['duo', 100]]);
     expect(state.months[1]?.allKept).toBe(true);
   });
 
@@ -114,8 +115,8 @@ describe('gameState', () => {
   it('additionne l’XP et en déduit le niveau', () => {
     const state = gameState(household());
     expect(state.players.map((player) => [player.personId, player.xp, player.level])).toEqual([
-      ['p1', 983, 3],
-      ['p2', 950, 3],
+      ['p1', 1083, 3],
+      ['p2', 1050, 3],
     ]);
     expect(levelsBefore(state, '2026-03')).toEqual(new Map([['p1', 2], ['p2', 2]]));
   });

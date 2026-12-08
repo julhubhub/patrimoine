@@ -7,23 +7,31 @@ import { hqOf, titleOf, type Hq } from '../../domain/hq';
 import { JOURNEY } from '../../domain/journey';
 import { formatEuro, formatShare, formatSignedEuro } from '../../domain/money';
 import { formatMonthLong, formatMonthName } from '../../domain/month';
+import { questBoard } from '../../domain/questBoard';
 import { PlayerAvatar } from '../adventure/PlayerAvatar';
 import { actionView, CELL_LABELS, ghostText, seasonRange, weatherOf } from './hqText';
+import { QuestBoard } from './QuestBoard';
 import '../adventure/adventure.css';
 import './hq.css';
 
 export function HqPanel() {
   const { data, today, canWrite } = useApp();
   const hq = useMemo(() => hqOf(data, today), [data, today]);
-  if (hq === null) {
+  const board = useMemo(() => (hq === null ? null : questBoard(data, hq.game, today)), [data, hq, today]);
+  const names = useMemo(
+    () => new Map((data.settings?.people ?? []).map((person) => [person.id, person.name])),
+    [data.settings],
+  );
+  if (hq === null || board === null) {
     return null;
   }
   return (
     <div className="hq">
       <SeasonAndDuo hq={hq} />
       <Wealth hq={hq} />
-      <Route hq={hq} />
       <NextActionLink hq={hq} canWrite={canWrite} />
+      <QuestBoard board={board} names={names} />
+      <Route hq={hq} />
     </div>
   );
 }

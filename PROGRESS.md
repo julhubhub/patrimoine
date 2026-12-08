@@ -6,7 +6,7 @@ _Dernière mise à jour : 2026-12-08_
 **Nouveau cap validé par Julien le 2026-12-08** (détail dans `docs/DECISIONS.md`, « Cap V2 ») :
 1. Claude qui prend position ✓ (profil d'investisseur, conseiller franc, suivi « Fait / Plus tard / Pas pour nous ») ;
 2. bases du jeu : lot 4 (« épargné / abondement / marchés ») et lien entre chaque compte claude.ai et sa personne ;
-3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (publié), b) le tableau des quêtes du mois, du trimestre et de la saison, c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
+3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (publié), b) le tableau des quêtes du mois, du trimestre et de la saison ✓ (pas encore publié), c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
 4. dépenses déduites sans saisie, puis import du relevé et de l'export CSV Tricount (dépenses du couple) ;
 5. plus tard : coffres, cagnotte plaisir, défis en duo, rétrospective de saison.
 
@@ -45,7 +45,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 429 tests sur 429, build OK.
+- `npm run check` : types OK, 448 tests sur 448, build OK.
 
 **Données**
 - Six collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses.
@@ -54,7 +54,8 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 
 **Écrans**
 - Onglets : QG (Synthèse en mode sobre), Bilan, Budget, Objectifs, Conseils, Aventure.
-- QG (page d'accueil avec le jeu) : saison en six cases, duo avec anneau d'XP, niveau, titre et combo duo, patrimoine avec petite courbe et variation coupée en « Votre effort » et « Météo des marchés », course contre le fantôme du plan, grand bouton de la prochaine action avec l'XP en jeu ; le tableau de bord habituel suit sous « Le détail du patrimoine ». Sur téléphone, ils forment une barre en bas de l'écran.
+- QG (page d'accueil avec le jeu) : saison en six cases, duo avec anneau d'XP, niveau, titre et combo duo, patrimoine avec petite courbe et variation coupée en « Votre effort » et « Météo des marchés », course contre le fantôme du plan, grand bouton de la prochaine action avec l'XP en jeu ; le tableau de bord habituel suit sous « Le détail du patrimoine ».
+- Tableau des quêtes (au QG, onglets Mois, Trimestre, Saison) : quêtes du mois (bilan, plan de chacun, mois parfait à deux, quête tirée des conseils, priorités de Claude, sang-froid), boss du trimestre (l'objectif le plus proche, avec ses points de vie et les dégâts du trimestre), défis de saison ; chaque quête dit son état, son avancement et l'XP en jeu ; les XP gagnées apparaissent sur la carte du mois et dans « Comment gagner de l'XP ». Sur téléphone, ils forment une barre en bas de l'écran.
 - Premier lancement : saisie des prénoms, ou import de l'Excel.
 - Bilan du mois : mois proposé selon la règle du 25, comptes pré-remplis, placements à saisir, résultat en direct (variation, argent mis de côté, effet des marchés), rappel sur la Synthèse.
 - Import de l'Excel (premier lancement et Réglages) : lecture dans le navigateur, aperçu avant toute écriture, aucun doublon en cas de réimport.
@@ -87,6 +88,9 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
   - l'album : une carte par mois, qui se rouvre ; après chaque bilan enregistré, la carte du mois s'ouvre (part de son plan atteinte, XP gagnée, détail) ;
   - l'XP se recalcule à partir des bilans, rien n'est stocké ; case « Mode sobre » dans les Réglages pour tout cacher (retenue sur chaque appareil).
 - Réglages : comptes, import, personnes, profil d'investisseur (4 niveaux de risque dont « Offensif », horizon, réaction à une baisse de 30 %, place des cryptomonnaies, « 4/5 renseignés »), « Effacer toutes les données » (à confirmer en écrivant EFFACER).
+
+**Vérifié dans le navigateur (tableau des quêtes, 2026-12-08)**
+- Vraie version avec une fausse base (même couple fictif, 5 000 € de dépenses au budget, objectif « Voyage au Japon » de 12 000 € lié au livret de Sam, avis de Claude d'octobre avec une priorité « Fait »), à 360 px, en sombre et en clair : XP mois par mois recalculée à la main (Alex 2 875 XP, dont 850 venant des quêtes), quête du conseil « 0 € sur 550 € », boss « 4 800 € de points de vie », dégâts 300 € sur 900 € ; avec le bilan de novembre : 8 quêtes réussies sur 12, boss à 600 € de dégâts, défis de saison 5 sur 5, carte du mois avec les nouveaux gains (+1 075 XP chacun, niveau 6) ; aucun montant visible en mode masqué ; aucun défilement horizontal.
 
 **Vérifié dans le navigateur (QG, 2026-12-08)**
 - Vraie version avec une fausse base (Alex : livret 400 €/mois et PEA 300 €/mois ; Sam : livret 300 €/mois ; juin importé, juillet à octobre tenus, PEA à −560 € en octobre), à 360 px, en sombre et en clair : saison 1 « chapitre 5 sur 6 », combo ×4, effort +1 000 € et météo « averses » −560 € (recalculés à la main), 411 € de retard sur le fantôme, bouton « Faire le bilan de novembre 2026 » à +300 XP ; avec le bilan de novembre ajouté : combo ×5, Alex 750/1 000 XP et Sam 600/1 000 XP (recalculés à la main), bouton « Tout est fait » ; aucun montant visible en mode masqué ; en mode sobre, retour à « Synthèse » avec son rappel de bilan ; aucun défilement horizontal.
@@ -151,6 +155,6 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Le tableau des quêtes : quêtes du mois tirées des conseils, des priorités de Claude et de la routine, boss du trimestre (un objectif), défi de saison, validées par les bilans quand c'est possible, sans rien stocker.
+Publier le tableau des quêtes (avec l'accord de Julien), puis le pass de saison : récompenses réelles choisies à deux pour chaque palier (première écriture de nouvelles données dans la base : format vérifié et tests).
 
-En parallèle, Julien remplit son profil d'investisseur, règle ses anciennes lignes d'épargne au Budget et demande un nouvel avis de Claude.
+En parallèle, Julien remplit son profil d'investisseur, règle ses anciennes lignes d'épargne au Budget, crée ses objectifs avec des comptes liés (ils deviennent les boss) et demande un nouvel avis de Claude.

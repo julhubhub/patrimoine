@@ -7,6 +7,7 @@ import { monthBreakdown } from './checkin';
 import { toHousehold } from './household';
 import { addMonths, type MonthKey } from './month';
 import { accountRowsAt, latestMonth } from './networth';
+import { questGains } from './quests';
 import { isInvestedType, type AppData, type MonthRecord, type Person } from './types';
 
 /** Le barème. */
@@ -37,7 +38,20 @@ export const XP_RULES = {
   quest: 200,
 } as const;
 
-export type XpReason = 'checkin' | 'early' | 'imported' | 'savings' | 'streak' | 'calm' | 'quest';
+export type XpReason =
+  | 'checkin'
+  | 'early'
+  | 'imported'
+  | 'savings'
+  | 'streak'
+  | 'calm'
+  | 'quest'
+  // Tableau des quêtes (src/domain/quests.ts)
+  | 'duo'
+  | 'advice'
+  | 'boss'
+  | 'season-plan'
+  | 'season-checkins';
 
 /** Un gain d'XP, avec de quoi l'expliquer. */
 export interface XpGain {
@@ -52,7 +66,7 @@ export interface XpGain {
   streak?: number;
   /** Baisse des placements, en part (calm). */
   drop?: number;
-  /** Titre de la priorité de Claude (quest). */
+  /** Titre de la priorité de Claude (quest), de la quête « conseil » (advice) ou nom de l'objectif (boss). */
   title?: string;
 }
 
@@ -218,10 +232,6 @@ export function gameState(data: AppData): GameState {
       }
     });
 
-    for (const player of players) {
-      player.xp = gains.filter((gain) => gain.personId === player.personId).reduce((sum, gain) => sum + gain.xp, 0);
-      totals.set(player.personId, (totals.get(player.personId) ?? 0) + player.xp);
-    }
     const known = players.filter((player) => player.kept !== null);
     result.push({
       month: record.month,
@@ -231,6 +241,18 @@ export function gameState(data: AppData): GameState {
       allKept: known.length > 0 && known.length === players.length && known.every((player) => player.kept === true),
     });
     previous = record.month;
+  }
+
+  // Les quêtes (mois parfait à deux, conseils suivis, boss, défis de saison) s'ajoutent, puis on fait les comptes.
+  const bonus = questGains(data, result);
+  for (const item of result) {
+    item.gains.push(...(bonus.get(item.month) ?? []));
+    for (const player of item.players) {
+      player.xp = item.gains
+        .filter((gain) => gain.personId === player.personId)
+        .reduce((sum, gain) => sum + gain.xp, 0);
+      totals.set(player.personId, (totals.get(player.personId) ?? 0) + player.xp);
+    }
   }
 
   return {
