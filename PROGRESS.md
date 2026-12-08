@@ -6,7 +6,7 @@ _Dernière mise à jour : 2026-12-08_
 **Nouveau cap validé par Julien le 2026-12-08** (détail dans `docs/DECISIONS.md`, « Cap V2 ») :
 1. Claude qui prend position ✓ (profil d'investisseur, conseiller franc, suivi « Fait / Plus tard / Pas pour nous ») ;
 2. bases du jeu : lot 4 (« épargné / abondement / marchés ») et lien entre chaque compte claude.ai et sa personne ;
-3. « Saison 1 » du jeu à deux : XP, rangs en métaux, écran de victoire après le bilan, objectifs en boss, succès, skins, mode sobre (les lots 5 et 6 de la V1 s'y fondent) ;
+3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; partie 2 : pactes, cagnotte plaisir, récompenses par étape ; partie 3 : ambiance « Arène » au choix ;
 4. dépenses déduites sans saisie, puis import du relevé et de l'export CSV Tricount (dépenses du couple) ;
 5. plus tard : coffres, cagnotte plaisir, défis en duo, rétrospective de saison.
 
@@ -45,7 +45,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 383 tests sur 383, build OK.
+- `npm run check` : types OK, 409 tests sur 409, build OK.
 
 **Données**
 - Six collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses.
@@ -53,7 +53,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - La lecture seule est détectée et annoncée.
 
 **Écrans**
-- Onglets : Synthèse, Bilan, Budget, Objectifs, Conseils. Sur téléphone, ils forment une barre en bas de l'écran.
+- Onglets : Synthèse, Bilan, Budget, Objectifs, Conseils, Aventure. Sur téléphone, ils forment une barre en bas de l'écran.
 - Premier lancement : saisie des prénoms, ou import de l'Excel.
 - Bilan du mois : mois proposé selon la règle du 25, comptes pré-remplis, placements à saisir, résultat en direct (variation, argent mis de côté, effet des marchés), rappel sur la Synthèse.
 - Import de l'Excel (premier lancement et Réglages) : lecture dans le navigateur, aperçu avant toute écriture, aucun doublon en cas de réimport.
@@ -80,7 +80,16 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
   - attente avec bouton « Arrêter », message clair pour chaque échec (autorisation, limite d'utilisation, réponse illisible, connexion) ;
   - la démonstration montre deux avis fictifs écrits à l'avance.
 - Montants masqués : bouton en forme d'œil dans la barre du haut ; les montants deviennent « ••• € » partout (graphiques et avis de Claude compris), les champs de saisie sont brouillés, les pourcentages restent visibles ; choix retenu sur chaque appareil ; demande d'avis de Claude bloquée tant que les montants sont masqués.
+- Aventure (Saison 1, partie 1) :
+  - le cap de 2 M€ à 50 ans : barre d'avancement, avance ou retard sur le chemin prévu, versement nécessaire, hypothèses, valeur en euros d'aujourd'hui ; les étapes de 10 k€ à 2 M€ ;
+  - « Votre duo » : niveau, barre d'XP et série de chacun ; « Comment gagner de l'XP » explique le barème ;
+  - l'album : une carte par mois, qui se rouvre ; après chaque bilan enregistré, la carte du mois s'ouvre (part de son plan atteinte, XP gagnée, détail) ;
+  - l'XP se recalcule à partir des bilans, rien n'est stocké ; case « Mode sobre » dans les Réglages pour tout cacher (retenue sur chaque appareil).
 - Réglages : comptes, import, personnes, profil d'investisseur (4 niveaux de risque dont « Offensif », horizon, réaction à une baisse de 30 %, place des cryptomonnaies, « 4/5 renseignés »), « Effacer toutes les données » (à confirmer en écrivant EFFACER).
+
+**Vérifié dans le navigateur (Saison 1, partie 1, 2026-12-08)**
+- Vraie version avec une fausse base (Alex : livret et PEA ; Sam : livret ; août importé, septembre fait tôt, octobre fait tard avec un PEA à −4,8 %), à 375 px, en sombre : XP retrouvée à la main (Alex 900, Sam 783) ; bilan de novembre saisi dans l'écran : la carte « Novembre, réussi ! » s'ouvre (100 % du plan chacun, +375 XP, série de 3 mois), clavier sur « Continuer », fermeture ; page Aventure cohérente (Alex 1 275 XP, Sam 1 158 XP, 4 cartes dans l'album), aucun défilement horizontal ; aucun montant visible en mode masqué ; le mode sobre retire l'onglet et le remet.
+- Pas vérifié dans le navigateur : la page Aventure en clair, et un bilan saisi en mode sobre (le code n'ouvre la carte que si le jeu est actif).
 
 **Vérifié dans le navigateur (Claude prend position, 2026-12-08)**
 - Vraie version avec une fausse base et le faux Claude, à 375 px, en clair et en sombre : profil passé à « Offensif » avec horizon 20 ans, « En profiter pour acheter » et « Une petite part pour essayer » (1/5 puis 4/5 renseignés, enregistré dans la base) ; les quatre niveaux tiennent en deux colonnes sur téléphone ; la demande envoyée à Claude contient le profil complet et le suivi (« Ancienne priorité » : « pas pour nous ») ; l'avis affiche la conviction, « Très sûr » et « Le risque » ; « Plus tard » enregistré, annulé par un second clic (réponses retirées de la base), puis « Fait » sur la 2e priorité, relu après un vrai rechargement ; l'historique affiche « (pas pour nous) » ; aucun défilement horizontal.
@@ -133,10 +142,11 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Import, confort : sur téléphone, l'aperçu est long (un choix « Type » par compte).
 - Budget, à confirmer par Julien : « parts choisies » fixe la part de la première personne des Réglages ; le prorata se calcule sur tous les revenus personnels saisis (primes comprises) ; le virement mensuel entre vous n'est pas calculé.
 - Avis de Claude : pas encore essayé avec le vrai Claude ; relire la qualité du premier avis. Le compte gratuit d'Elea a une limite d'utilisation.
+- Aventure : jusqu'à 9 étapes affichées, la liste est longue sur téléphone ; l'épargne du jeu compte l'abondement tant que le lot 4 n'est pas fait.
 - Le fichier JavaScript pèse 801 kB (238 kB compressé), et Vite avertit au-delà de 500 kB. C'est acceptable pour un usage à deux.
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Étape 2 de la nouvelle feuille de route : lot 4 (décomposition des variations : abondement au Bilan, transfert entre comptes, « dont épargné / abondement / marchés » en Synthèse), qui dira au jeu combien chacun a vraiment mis de côté. Puis le lien entre compte claude.ai et personne, et la Saison 1.
+Saison 1, partie 2 : pactes (pari du mois, pacte de l'année), cagnotte plaisir (10 % de l'épargne au-delà du plan) et récompenses choisies pour chaque étape, enregistrés dans la base. Puis le lot 4 et le lien entre compte claude.ai et personne.
 
-En parallèle, Julien remplit son profil d'investisseur sur la vraie page, règle ses anciennes lignes d'épargne au Budget et demande un nouvel avis de Claude pour juger le nouveau ton.
+En parallèle, Julien publie la partie 1 sur la vraie page (avec son accord), remplit son profil d'investisseur, règle ses anciennes lignes d'épargne au Budget et demande un nouvel avis de Claude.

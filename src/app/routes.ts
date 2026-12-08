@@ -2,7 +2,7 @@
 // et le bouton « Retour » du navigateur fonctionne.
 import { useSyncExternalStore } from 'react';
 
-export const PAGES = ['synthese', 'bilan', 'budget', 'objectifs', 'conseils', 'reglages'] as const;
+export const PAGES = ['synthese', 'bilan', 'budget', 'objectifs', 'conseils', 'aventure', 'reglages'] as const;
 export type Page = (typeof PAGES)[number];
 
 export interface Route {

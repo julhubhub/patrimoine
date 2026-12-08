@@ -1,3 +1,4 @@
+import { AdventurePage } from '../features/adventure/AdventurePage';
 import { AdvicePage } from '../features/advice/AdvicePage';
 import { BudgetPage } from '../features/budget/BudgetPage';
 import { CheckinPage } from '../features/checkin/CheckinPage';
@@ -21,5 +22,7 @@ export function PageContent({ route }: { route: Route }) {
       return <GoalsPage />;
     case 'conseils':
       return <AdvicePage />;
+    case 'aventure':
+      return <AdventurePage />;
   }
 }

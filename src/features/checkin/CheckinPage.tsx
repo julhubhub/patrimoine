@@ -1,7 +1,9 @@
 // Écran « Bilan » : la mise à jour des soldes de fin de mois, en deux minutes.
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useApp } from '../../app/AppContext';
+import { useGameOn } from '../../app/gameSetting';
 import { routeHref } from '../../app/routes';
+import { MonthCard } from '../adventure/MonthCard';
 import { Field, MONTH_NAMES, MonthSelect, PageHead, SaveStatus, useSaveAction, type FieldControlProps } from '../../components/forms';
 import { Icon } from '../../components/Icon';
 import { EmptyState } from '../../components/States';
@@ -79,6 +81,9 @@ export function CheckinPage({ initialMonth }: { initialMonth: string | null }) {
   const [errors, setErrors] = useState<CheckinErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const save = useSaveAction();
+  const gameOn = useGameOn();
+  // Carte du mois ouverte après l'enregistrement (null : fermée).
+  const [cardMonth, setCardMonth] = useState<MonthKey | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const currentMonth = monthOf(today);
 
@@ -150,7 +155,10 @@ export function CheckinPage({ initialMonth }: { initialMonth: string | null }) {
       return;
     }
     setFormError(null);
-    await save.run(() => actions.saveMonth(next));
+    const ok = await save.run(() => actions.saveMonth(next));
+    if (ok && gameOn) {
+      setCardMonth(month);
+    }
   }
 
   return (
@@ -226,6 +234,7 @@ export function CheckinPage({ initialMonth }: { initialMonth: string | null }) {
         ) : (
           <ReadOnlyBalances groups={groups} month={month} record={record} />
         ))}
+      {cardMonth !== null && <MonthCard month={cardMonth} onClose={() => setCardMonth(null)} />}
     </div>
   );
 }

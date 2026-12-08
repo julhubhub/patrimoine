@@ -1,0 +1,410 @@
+/* Écran « Notre aventure » et carte du mois. Couleurs : uniquement les variables des thèmes,
+   mélangées avec color-mix pour une ambiance douce qui suit chaque thème, en clair comme en sombre. */
+
+.adventure-cap {
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--chart-main) 12%, var(--surface)),
+    color-mix(in oklab, var(--liquidity-available) 22%, var(--surface))
+  );
+}
+
+.adventure-total {
+  margin: 6px 0 0;
+  font-size: 30px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.adventure-track,
+.adventure-xp {
+  height: 12px;
+  margin: 10px 0 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 10%, var(--surface));
+}
+
+.adventure-xp {
+  height: 8px;
+  margin: 8px 0 4px;
+}
+
+.adventure-track span,
+.adventure-xp span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--chart-main), var(--liquidity-mobilizable));
+  animation: game-fill 1.2s ease-out both;
+}
+
+@keyframes game-fill {
+  from {
+    width: 0;
+  }
+}
+
+.adventure-pill {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.adventure-pill.is-ahead {
+  color: var(--good);
+}
+
+.adventure-hypothesis {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+/* Étapes : un chemin en pointillés */
+.adventure-steps {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0 0 0 24px;
+  list-style: none;
+}
+
+.adventure-steps::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 7px;
+  border-left: 2px dashed var(--line);
+}
+
+.adventure-steps li {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.adventure-steps li::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -23px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.adventure-steps li.is-done::before {
+  border-color: var(--good);
+  background: var(--good);
+}
+
+.adventure-steps li.is-next {
+  border-color: var(--chart-main);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--chart-main) 18%, transparent);
+}
+
+.adventure-steps li.is-next::before {
+  border-color: var(--chart-main);
+  background: var(--chart-main);
+}
+
+/* Le duo */
+.adventure-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adventure-player {
+  padding: 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-align: center;
+}
+
+.adventure-player p {
+  margin: 0;
+}
+
+.adventure-player-name {
+  margin-top: 6px !important;
+  font-weight: 600;
+}
+
+.adventure-player-meta {
+  font-size: 12.5px;
+}
+
+.player-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--surface);
+  font-weight: 600;
+}
+
+.player-avatar.is-small {
+  width: 36px;
+  height: 36px;
+  font-size: 15px;
+}
+
+.player-avatar.is-large {
+  width: 52px;
+  height: 52px;
+  font-size: 20px;
+}
+
+.player-one {
+  background: var(--chart-main);
+}
+
+.player-two {
+  background: var(--liquidity-locked);
+}
+
+.game-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.game-badge.is-up {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.game-section-title {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* L'album */
+.adventure-album {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.album-card {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.album-card:hover {
+  background: var(--surface-2);
+}
+
+.album-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.album-card-title {
+  font-weight: 500;
+}
+
+.adventure-rules summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adventure-rules ul {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-left: 20px;
+}
+
+/* La carte du mois (fenêtre modale) */
+.month-card {
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.3);
+}
+
+.month-card::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.month-card[open] {
+  animation: card-in 0.35s ease-out;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+.month-card-body {
+  padding: 24px 18px 18px;
+  text-align: center;
+  background: linear-gradient(
+    170deg,
+    color-mix(in oklab, var(--liquidity-available) 18%, var(--surface)),
+    var(--surface) 45%,
+    color-mix(in oklab, var(--chart-main) 10%, var(--surface))
+  );
+}
+
+.month-card-stamp {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--liquidity-available) 45%, transparent);
+  font-size: 32px;
+}
+
+.month-card-title {
+  margin: 0;
+  font-size: 24px;
+}
+
+.month-card-sub {
+  margin: 4px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.month-card-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.month-card-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.month-card-name {
+  margin-top: 4px;
+  font-size: 13.5px;
+}
+
+.month-card-ratio {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.month-card-hint {
+  font-size: 12px;
+}
+
+.month-card-xp {
+  margin-top: 4px;
+  color: var(--good);
+  font-weight: 600;
+}
+
+.month-card-gains {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.month-card-gains ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.month-card-gains li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.month-card-gains li:first-child {
+  border-top: 0;
+}
+
+.month-card-gains strong {
+  color: var(--good);
+  white-space: nowrap;
+}
+
+.month-card-detail {
+  display: block;
+  font-size: 12.5px;
+}
+
+.month-card-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adventure-track span,
+  .adventure-xp span,
+  .month-card[open] {
+    animation: none;
+  }
+}

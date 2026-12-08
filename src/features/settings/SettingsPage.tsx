@@ -17,6 +17,7 @@ import { LIQUIDITY_LABELS,
 } from '../../domain/types';
 import { ImportPanel } from '../import/ImportPanel';
 import { AccountForm } from './AccountForm';
+import { GameSection } from './GameSection';
 import { ProfileSection } from './ProfileSection';
 import './settings.css';
 
@@ -34,6 +35,7 @@ export function SettingsPage() {
       {canWrite && <ImportSection />}
       <PeopleSection settings={settings} />
       <ProfileSection settings={settings} />
+      <GameSection />
       {canWrite && <EraseSection />}
     </div>
   );

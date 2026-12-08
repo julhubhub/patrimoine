@@ -84,3 +84,18 @@
     text-align: center;
   }
 }
+
+/* Mode sobre */
+.game-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  font-weight: 500;
+}
+
+.game-toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
