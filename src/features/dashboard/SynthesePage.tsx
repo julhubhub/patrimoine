@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useApp } from '../../app/AppContext';
+import { useGameOn } from '../../app/gameSetting';
 import { routeHref } from '../../app/routes';
 import { PageHead } from '../../components/forms';
 import { Icon } from '../../components/Icon';
@@ -10,11 +11,13 @@ import { formatMonthLong } from '../../domain/month';
 import { latestMonth, missingMonths } from '../../domain/networth';
 import { joinNames, ofName } from '../../domain/text';
 import { adviceCard } from '../advice/adviceText';
+import { HqPanel } from '../hq/HqPanel';
 import { Dashboard } from './Dashboard';
 
-/** Écran « Synthèse » : le tableau de bord du patrimoine. */
+/** Écran « Synthèse » : le tableau de bord du patrimoine, avec le QG du jeu en tête quand le jeu est actif. */
 export function SynthesePage() {
   const { data, household, canWrite, today } = useApp();
+  const gameOn = useGameOn();
   const hasAccounts = data.accounts.length > 0;
   // Les conseils « à faire » sont rappelés ici, pour ne pas dépendre d'une visite de l'onglet Conseils.
   const urgentTitles = useMemo(() => {
@@ -57,8 +60,10 @@ export function SynthesePage() {
 
   return (
     <div className="stack">
-      <PageHead title="Synthèse" />
-      {canWrite && !checkinDone && (
+      <PageHead title={gameOn ? 'Notre QG' : 'Synthèse'} />
+      {gameOn && <HqPanel />}
+      {/* Avec le jeu, le grand bouton du QG rappelle déjà le bilan à faire. */}
+      {canWrite && !checkinDone && !gameOn && (
         <section className="card reminder" aria-label="Bilan à faire">
           <Icon name="bilan" size={22} />
           <p className="reminder-text">
@@ -99,6 +104,7 @@ export function SynthesePage() {
           </a>
         </section>
       )}
+      {gameOn && <h2 className="hq-detail-title">Le détail du patrimoine</h2>}
       <Dashboard household={household} />
     </div>
   );

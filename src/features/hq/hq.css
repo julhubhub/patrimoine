@@ -1,0 +1,399 @@
+/* Le QG. Couleurs : uniquement les variables des thèmes, mélangées avec color-mix,
+   pour une ambiance « jeu » qui suit chaque thème, en clair comme en sombre. */
+
+.hq {
+  display: grid;
+  gap: 12px;
+}
+
+.hq-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hq-title {
+  margin: 2px 0 0;
+  font-size: 20px;
+}
+
+/* Carte de tête : saison et duo, sur un fond étoilé doux */
+.hq-hero {
+  background:
+    radial-gradient(120% 70% at 100% 0%, color-mix(in oklab, var(--liquidity-locked) 26%, transparent), transparent 65%),
+    radial-gradient(90% 60% at 0% 100%, color-mix(in oklab, var(--chart-main) 20%, transparent), transparent 65%),
+    var(--surface);
+}
+
+/* Le pass de saison : six mois */
+.hq-pass {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.hq-pass-bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 12%, var(--surface));
+}
+
+.hq-pass .is-kept .hq-pass-bar {
+  background: linear-gradient(90deg, var(--chart-main), var(--liquidity-mobilizable));
+}
+
+.hq-pass .is-done .hq-pass-bar {
+  background: color-mix(in oklab, var(--chart-main) 45%, var(--surface));
+}
+
+.hq-pass .is-missed .hq-pass-bar {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--ink) 14%, var(--surface)) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+.hq-pass .is-current .hq-pass-bar {
+  background: color-mix(in oklab, var(--ink) 12%, var(--surface));
+  box-shadow: 0 0 0 2px var(--chart-main);
+  animation: hq-pulse 2s ease-in-out infinite;
+}
+
+@keyframes hq-pulse {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--chart-main) 35%, transparent);
+  }
+}
+
+.hq-pass-month {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.hq-pass .is-current .hq-pass-month {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Le duo */
+.hq-duo {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: 8px;
+  margin-top: 16px;
+  text-align: center;
+}
+
+.hq-duo.is-pair {
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.hq-duo.is-pair .hq-player.is-second {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.hq-duo.is-pair .hq-combo {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.hq-player p {
+  margin: 0;
+}
+
+.hq-ring {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring) var(--p), color-mix(in oklab, var(--ink) 12%, var(--surface)) 0);
+}
+
+.player-ring-one {
+  --ring: var(--chart-main);
+}
+
+.player-ring-two {
+  --ring: var(--liquidity-locked);
+}
+
+.hq-ring .player-avatar {
+  box-shadow: 0 0 0 3px var(--surface);
+}
+
+.hq-level {
+  position: relative;
+  display: inline-block;
+  margin-top: -8px !important;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.hq-player-name {
+  margin-top: 4px !important;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hq-player-title {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-style: italic;
+}
+
+.hq-player-xp {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hq-combo {
+  display: grid;
+  gap: 1px;
+  padding-top: 10px;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+.hq-combo strong {
+  font-size: 20px;
+}
+
+/* Patrimoine, façon tableau de bord */
+.hq-total {
+  margin: 4px 0 0;
+  font-size: 32px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.hq-spark {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+}
+
+.hq-spark-line {
+  fill: none;
+  stroke: var(--chart-main);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hq-spark-area {
+  fill: color-mix(in oklab, var(--chart-main) 14%, transparent);
+}
+
+.hq-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hq-tile {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.hq-tile p {
+  margin: 0;
+}
+
+.hq-tile-label {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.hq-tile-value {
+  margin-top: 2px !important;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hq-tile-value.is-up {
+  color: var(--good);
+}
+
+.hq-tile-value.is-down {
+  color: var(--bad);
+}
+
+.hq-tile-note {
+  font-size: 12px;
+}
+
+.hq-footnote {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+
+/* La route et le fantôme */
+.hq-road {
+  position: relative;
+  height: 10px;
+  margin: 34px 6px 6px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--ink) 16%, var(--surface)) 0 6px,
+    transparent 6px 11px
+  );
+}
+
+.hq-road-done {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--chart-main), var(--liquidity-mobilizable));
+  animation: hq-grow 1.2s ease-out both;
+}
+
+@keyframes hq-grow {
+  from {
+    width: 0;
+  }
+}
+
+.hq-marker {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 13px;
+  transform: translate(-50%, -50%);
+}
+
+.hq-marker.is-me {
+  background: var(--chart-main);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--chart-main) 28%, transparent);
+  color: var(--surface);
+}
+
+/* Le fantôme flotte au-dessus de la route, pour rester visible quand il vous colle. */
+.hq-marker.is-ghost {
+  top: -14px;
+  width: 24px;
+  height: 24px;
+  border: 2px dashed var(--muted);
+  background: var(--surface);
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.hq-road-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.hq-route-text {
+  margin: 10px 0 0;
+  font-weight: 600;
+}
+
+.hq-route-text.is-ahead {
+  color: var(--good);
+}
+
+.hq-more {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+/* Titre qui sépare le QG du tableau de bord détaillé */
+.hq-detail-title {
+  margin: 12px 0 -4px;
+  font-size: 18px;
+}
+
+/* La prochaine action : le grand bouton du QG */
+.hq-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: linear-gradient(100deg, var(--chart-main), var(--liquidity-locked));
+  color: var(--surface);
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.hq-cta:hover {
+  transform: translateY(-1px);
+}
+
+.hq-cta:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.hq-cta.is-calm {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.hq-cta-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hq-cta-text span {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.hq-cta-xp {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .hq-cta {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hq-pass .is-current .hq-pass-bar,
+  .hq-road-done {
+    animation: none;
+  }
+}

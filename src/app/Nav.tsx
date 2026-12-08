@@ -15,7 +15,10 @@ const TABS: readonly { page: Page; label: string }[] = [
 export function Nav({ current }: { current: Page }) {
   // Mode sobre : l'onglet du jeu disparaît (l'écran reste joignable depuis les Réglages).
   const gameOn = useGameOn();
-  const tabs = TABS.filter((tab) => gameOn || tab.page !== 'aventure');
+  // Avec le jeu, la page d'accueil devient le QG.
+  const tabs = TABS.filter((tab) => gameOn || tab.page !== 'aventure').map((tab) =>
+    gameOn && tab.page === 'synthese' ? { ...tab, label: 'QG' } : tab,
+  );
   return (
     <nav className="nav" aria-label="Sections">
       <div className="wrap">
