@@ -6,11 +6,11 @@ _Dernière mise à jour : 2026-12-08_
 **Nouveau cap validé par Julien le 2026-12-08** (détail dans `docs/DECISIONS.md`, « Cap V2 ») :
 1. Claude qui prend position ✓ (profil d'investisseur, conseiller franc, suivi « Fait / Plus tard / Pas pour nous ») ;
 2. bases du jeu : lot 4 (« épargné / abondement / marchés ») et lien entre chaque compte claude.ai et sa personne ;
-3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (pas encore publié), b) le tableau des quêtes du mois, du trimestre et de la saison, c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
+3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (publié), b) le tableau des quêtes du mois, du trimestre et de la saison, c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
 4. dépenses déduites sans saisie, puis import du relevé et de l'export CSV Tricount (dépenses du couple) ;
 5. plus tard : coffres, cagnotte plaisir, défis en duo, rétrospective de saison.
 
-V1 : lots 1, 2 et 3 terminés. Vraie page en version 5 (2026-12-08) : lots 1 à 3, étape 1 et Saison 1 partie 1 publiés. Barème d'XP validé par Julien.
+V1 : lots 1, 2 et 3 terminés. Vraie page en version 6 (2026-12-08) : lots 1 à 3, étape 1, Saison 1 partie 1 et QG publiés. Barème d'XP validé par Julien.
 
 Les étapes 5b, 5c, 4, 6, 5d, 7 et 5e sont terminées :
 - l'application lit et écrit ses vraies données dans la base de la page ;
@@ -133,7 +133,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Apparence : 4 thèmes, chacun en clair et en sombre, retenus sur chaque appareil.
 
 **Liens**
-- Vraie application (version 5, publiée le 2026-12-08, capacités base, utilisateur, Claude) : https://claude.ai/artifact/Vkrg4mhqu8Ei41Sqoymbrn
+- Vraie application (version 6, publiée le 2026-12-08, capacités base, utilisateur, Claude) : https://claude.ai/artifact/Vkrg4mhqu8Ei41Sqoymbrn
 - Démonstration (version 3, toutes les étapes) : https://claude.ai/artifact/3rUbZGbrhk12bGVXYAkyRz
 
 ## Problèmes connus et points ouverts
@@ -151,6 +151,6 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Publier le QG sur la vraie page (avec l'accord de Julien), puis le tableau des quêtes : quêtes du mois tirées des conseils, des priorités de Claude et de la routine, boss du trimestre (un objectif), défi de saison, validées par les bilans quand c'est possible, sans rien stocker.
+Le tableau des quêtes : quêtes du mois tirées des conseils, des priorités de Claude et de la routine, boss du trimestre (un objectif), défi de saison, validées par les bilans quand c'est possible, sans rien stocker.
 
 En parallèle, Julien remplit son profil d'investisseur, règle ses anciennes lignes d'épargne au Budget et demande un nouvel avis de Claude.
