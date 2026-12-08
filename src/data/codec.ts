@@ -3,6 +3,7 @@
 // chaque document est vérifié champ par champ. Un document illisible est ignoré et compté, sans casser l'écran.
 // Organisation de la base : docs/DECISIONS.md (« Données dans la base de la page »).
 import { parseAnalysisResult } from '../domain/analysis';
+import { decodeLook } from '../domain/avatar';
 import { isMonthKey } from '../domain/month';
 import {
   LIQUIDITY_LEVELS,
@@ -122,7 +123,15 @@ function decodePerson(value: unknown): Person | undefined {
   const birthYear = value.birthYear;
   const validYear =
     typeof birthYear === 'number' && Number.isInteger(birthYear) && birthYear >= 1900 && birthYear <= 2100;
-  return validYear ? { id: value.id, name, birthYear } : { id: value.id, name };
+  const person: Person = validYear ? { id: value.id, name, birthYear } : { id: value.id, name };
+  if (isDocId(value.userId)) {
+    person.userId = value.userId;
+  }
+  const avatar = decodeLook(value.avatar);
+  if (avatar !== undefined) {
+    person.avatar = avatar;
+  }
+  return person;
 }
 
 function decodeProfile(value: unknown): Profile {
@@ -164,7 +173,15 @@ export function decodeSettings(body: unknown): HouseholdSettings | null {
 
 export function encodeSettings(settings: HouseholdSettings): DocBody {
   return {
-    people: settings.people.map((person) => compact({ id: person.id, name: person.name, birthYear: person.birthYear })),
+    people: settings.people.map((person) =>
+      compact({
+        id: person.id,
+        name: person.name,
+        birthYear: person.birthYear,
+        userId: person.userId,
+        avatar: person.avatar === undefined ? undefined : { ...person.avatar },
+      }),
+    ),
     profile: compact({ ...settings.profile }),
   };
 }
@@ -239,13 +256,33 @@ export function decodeMonth(id: string, body: unknown): MonthRecord | null {
   if (contributions !== undefined) {
     record.contributions = contributions;
   }
+  const done = readDoneMap(body.done);
+  if (done !== undefined) {
+    record.done = done;
+  }
   return record;
+}
+
+// Qui a validé sa partie du bilan : identifiant de personne → date ISO. Une liste abîmée est ignorée en entier.
+function readDoneMap(value: unknown): Record<string, string> | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const done: Record<string, string> = {};
+  for (const [key, raw] of Object.entries(value)) {
+    if (!isDocId(key) || typeof raw !== 'string' || raw.length > 40 || Number.isNaN(Date.parse(raw))) {
+      return undefined;
+    }
+    done[key] = raw;
+  }
+  return done;
 }
 
 export function encodeMonth(record: MonthRecord): DocBody {
   return compact({
     balances: { ...record.balances },
     contributions: record.contributions === undefined ? undefined : { ...record.contributions },
+    done: record.done === undefined ? undefined : { ...record.done },
     savedAt: record.savedAt,
     source: record.source,
   });

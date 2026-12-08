@@ -164,6 +164,19 @@ describe('seasonOf', () => {
     expect(season.number).toBe(2);
     expect(season.cells.map((cell) => cell.state)).toEqual(['missed', 'missed', 'current', 'future', 'future', 'future']);
   });
+
+  it('raconte la saison de chacun : une partie du bilan non validée est un mois manqué pour elle seule', () => {
+    const base = household();
+    const data = household({
+      months: base.months.map((record) =>
+        record.month === '2026-03' ? { ...record, done: { p1: '2026-04-02T10:00:00Z' } } : record,
+      ),
+    });
+    const game = gameState(data);
+    const states = (personId: string) => seasonOf(data, game, '2026-04', personId).cells.map((cell) => cell.state);
+    expect(states('p1')).toEqual(['done', 'kept', 'done', 'current', 'future', 'future']);
+    expect(states('p2')).toEqual(['done', 'kept', 'missed', 'current', 'future', 'future']);
+  });
 });
 
 describe('nextActionOf', () => {

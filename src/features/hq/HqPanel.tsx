@@ -1,115 +1,340 @@
-// Le QG : le haut de la page d'accueil quand le jeu est actif. La saison, le duo, le patrimoine avec la part
-// de votre effort et la « météo » des marchés, la course contre le fantôme de votre plan, et la prochaine action.
-import { useMemo, type CSSProperties } from 'react';
+// Le QG : la page d'accueil quand le jeu est actif. Un espace par personne (son avatar, son niveau, sa saison,
+// ce qui lui reste à faire avec un bouton vers le bon écran), puis le patrimoine du foyer en bref.
+// Le détail des comptes est dans l'onglet « Patrimoine ». Décision : docs/DECISIONS.md (« Deux espaces au QG »).
+import { useMemo, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { routeHref } from '../../app/routes';
-import { hqOf, titleOf, type Hq } from '../../domain/hq';
-import { JOURNEY } from '../../domain/journey';
-import { formatEuro, formatShare, formatSignedEuro } from '../../domain/money';
-import { formatMonthLong, formatMonthName } from '../../domain/month';
-import { questBoard } from '../../domain/questBoard';
+import { linkViewer, personOfViewer, saveSpace, spaceOf, useRememberedSpace } from '../../app/space';
+import { SaveStatus, useSaveAction } from '../../components/forms';
+import { nextUnlock } from '../../domain/avatar';
+import { personDoneAt } from '../../domain/checkin';
+import type { Player } from '../../domain/game';
+import { hqOf, seasonOf, titleOf, type Hq, type Season } from '../../domain/hq';
+import { formatEuro, formatSignedEuro } from '../../domain/money';
+import { formatMonthLong, formatMonthName, type MonthKey } from '../../domain/month';
+import { boardFor, questBoard } from '../../domain/questBoard';
+import { partProgress, todosOf } from '../../domain/todos';
+import type { AppData, Person } from '../../domain/types';
 import { PlayerAvatar } from '../adventure/PlayerAvatar';
-import { actionView, CELL_LABELS, ghostText, seasonRange, weatherOf } from './hqText';
+import { Avatar } from '../avatar/Avatar';
+import { AvatarEditor } from '../avatar/AvatarEditor';
+import { seasonRange, weatherOf } from './hqText';
 import { QuestBoard } from './QuestBoard';
+import { shortMonth, todoView, TRAIL_LABELS, trailTitle } from './spaceText';
 import '../adventure/adventure.css';
 import './hq.css';
 
 export function HqPanel() {
-  const { data, today, canWrite } = useApp();
+  const { data, today, canWrite, viewerId } = useApp();
+  const people = useMemo(() => data.settings?.people ?? [], [data.settings]);
   const hq = useMemo(() => hqOf(data, today), [data, today]);
   const board = useMemo(() => (hq === null ? null : questBoard(data, hq.game, today)), [data, hq, today]);
-  const names = useMemo(
-    () => new Map((data.settings?.people ?? []).map((person) => [person.id, person.name])),
-    [data.settings],
-  );
-  if (hq === null || board === null) {
+  const remembered = useRememberedSpace();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  // L'espace ouvert : celui choisi ici, sinon celui de la personne reconnue, sinon le dernier choisi sur l'appareil.
+  const spaceId =
+    chosen !== null && people.some((person) => person.id === chosen) ? chosen : spaceOf(people, viewerId, remembered);
+  const position = people.findIndex((person) => person.id === spaceId);
+  const person = people[position];
+  const player = hq?.game.players.find((item) => item.personId === spaceId);
+  if (hq === null || board === null || person === undefined || player === undefined) {
     return null;
   }
+
+  function choose(id: string) {
+    setChosen(id);
+    setEditing(false);
+    saveSpace(id);
+  }
+
+  const viewer = personOfViewer(people, viewerId);
+  const todos = todosOf(data, hq.game, person.id, board.month).map((todo) => todoView(todo, person.id));
+
   return (
     <div className="hq">
-      <SeasonAndDuo hq={hq} />
+      {people.length > 1 && (
+        <SpaceTabs
+          people={people}
+          hq={hq}
+          month={board.month}
+          value={person.id}
+          viewerPersonId={viewer?.id ?? null}
+          onChange={choose}
+        />
+      )}
+      {viewerId !== null && viewer === null && canWrite && people.length > 1 && (
+        <ViewerLink people={people} viewerId={viewerId} onLinked={choose} />
+      )}
+      <PlayerCard
+        person={person}
+        player={player}
+        position={position}
+        isViewer={viewer?.id === person.id}
+        combo={people.length === 2 ? hq.combo : 0}
+        canWrite={canWrite}
+        editing={editing}
+        onEdit={() => setEditing((current) => !current)}
+      />
+      {editing && (
+        <AvatarEditor person={person} level={player.level} position={position} onClose={() => setEditing(false)} />
+      )}
+      <SeasonTrail season={seasonOf(data, hq.game, board.month, person.id)} current={board.month} />
+      <QuestBoard
+        board={boardFor(board, person.id)}
+        personId={person.id}
+        peopleCount={people.length}
+        todos={todos}
+        notes={questNotes(data, board.month, person, people)}
+        canWrite={canWrite}
+      />
       <Wealth hq={hq} />
-      <NextActionLink hq={hq} canWrite={canWrite} />
-      <QuestBoard board={board} names={names} />
-      <Route hq={hq} />
+      <nav className="hq-links" aria-label="Plus loin">
+        <a href={routeHref('aventure')}>
+          <span aria-hidden="true">🗺️</span> Notre aventure
+        </a>
+        <a href={routeHref('patrimoine')}>
+          <span aria-hidden="true">📊</span> Le détail du patrimoine
+        </a>
+      </nav>
     </div>
   );
 }
 
-function SeasonAndDuo({ hq }: { hq: Hq }) {
-  const { data } = useApp();
-  const people = data.settings?.people ?? [];
-  const { season } = hq;
+// Les précisions sous certaines quêtes : l'avancement de sa partie du bilan, et où en est l'autre pour le duo.
+function questNotes(data: AppData, month: MonthKey, person: Person, people: readonly Person[]): Record<string, string> {
+  const record = data.months.find((item) => item.month === month);
+  const notes: Record<string, string> = {};
+  const part = partProgress(data, person.id, month);
+  if (personDoneAt(record, person.id) === null && part.total > 0) {
+    notes[`checkin-${person.id}`] = `${part.updated} compte${part.updated > 1 ? 's' : ''} sur ${part.total} déjà à jour`;
+  }
+  const partner = people.find((item) => item.id !== person.id);
+  if (partner !== undefined) {
+    const partnerDone = personDoneAt(record, partner.id) !== null;
+    const meDone = personDoneAt(record, person.id) !== null;
+    notes.duo = partnerDone
+      ? meDone
+        ? 'les deux parties sont validées'
+        : `${partner.name} a validé sa partie : à vous`
+      : `${partner.name} n’a pas encore validé sa partie`;
+  }
+  return notes;
+}
+
+/** L'avatar de la personne, ou sa pastille tant qu'il n'est pas créé. */
+function Face({ person, level, position, size }: { person: Person; level: number; position: number; size: number }) {
+  return person.avatar === undefined ? (
+    <PlayerAvatar name={person.name} position={position} size={size > 48 ? 'large' : 'small'} />
+  ) : (
+    <Avatar look={person.avatar} level={level} size={size} position={position} />
+  );
+}
+
+function SpaceTabs({
+  people,
+  hq,
+  month,
+  value,
+  viewerPersonId,
+  onChange,
+}: {
+  people: readonly Person[];
+  hq: Hq;
+  month: MonthKey;
+  value: string;
+  viewerPersonId: string | null;
+  onChange: (id: string) => void;
+}) {
+  const record = hq.game.months.find((item) => item.month === month);
   return (
-    <section className="card hq-hero" aria-labelledby="hq-season-title">
+    <fieldset className="hq-spaces">
+      <legend className="sr-only">Espace affiché</legend>
+      {people.map((person, position) => {
+        const level = hq.game.players.find((player) => player.personId === person.id)?.level ?? 1;
+        const done = record?.players.find((player) => player.personId === person.id)?.done === true;
+        return (
+          <label key={person.id} className="hq-space">
+            <input
+              type="radio"
+              name="hq-space"
+              value={person.id}
+              checked={person.id === value}
+              onChange={() => onChange(person.id)}
+            />
+            <span className="hq-space-body">
+              <Face person={person} level={level} position={position} size={28} />
+              <span className="hq-space-name">
+                {person.name}
+                {person.id === viewerPersonId && <span className="hq-space-me"> · vous</span>}
+              </span>
+              <span className={`hq-space-state${done ? ' is-done' : ''}`} aria-hidden="true">
+                {done ? '✓' : '⏳'}
+              </span>
+              <span className="sr-only">{done ? ', bilan du mois validé' : ', bilan du mois à faire'}</span>
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+// Relier ce compte claude.ai à une personne : son espace s'ouvrira directement, sur tous ses appareils.
+function ViewerLink({
+  people,
+  viewerId,
+  onLinked,
+}: {
+  people: readonly Person[];
+  viewerId: string;
+  onLinked: (id: string) => void;
+}) {
+  const { data, actions } = useApp();
+  const save = useSaveAction();
+  async function link(personId: string) {
+    const settings = data.settings;
+    if (settings !== null && (await save.run(() => actions.saveSettings(linkViewer(settings, personId, viewerId))))) {
+      onLinked(personId);
+    }
+  }
+  return (
+    <section className="card hq-whoami" aria-label="Ouvrir directement votre espace">
+      <p className="hq-whoami-text">
+        <strong>Qui êtes-vous ?</strong>{' '}
+        <span className="muted">Votre espace s’ouvrira directement à chaque visite, sur tous vos appareils.</span>
+      </p>
+      <div className="hq-whoami-actions">
+        {people.map((person) => (
+          <button
+            key={person.id}
+            type="button"
+            className="btn btn-secondary btn-small"
+            disabled={save.state.kind === 'saving'}
+            onClick={() => void link(person.id)}
+          >
+            Je suis {person.name}
+          </button>
+        ))}
+      </div>
+      <SaveStatus state={save.state} savedText="C’est noté" />
+    </section>
+  );
+}
+
+function PlayerCard({
+  person,
+  player,
+  position,
+  isViewer,
+  combo,
+  canWrite,
+  editing,
+  onEdit,
+}: {
+  person: Person;
+  player: Player;
+  position: number;
+  isViewer: boolean;
+  combo: number;
+  canWrite: boolean;
+  editing: boolean;
+  onEdit: () => void;
+}) {
+  const span = player.nextLevel - player.levelStart;
+  const done = player.xp - player.levelStart;
+  const unlock = nextUnlock(player.level);
+  return (
+    <section className="card hq-me" aria-labelledby="hq-me-name">
+      <div className="hq-me-face">
+        <Face person={person} level={player.level} position={position} size={104} />
+      </div>
+      <div className="hq-me-info">
+        <p className="hq-level">Niv. {player.level}</p>
+        <h2 id="hq-me-name" className="hq-me-name">
+          {person.name}
+          {isViewer && <span className="hq-space-me"> · vous</span>}
+        </h2>
+        <p className="muted hq-me-title">
+          {titleOf(player.level)}
+          {player.streak >= 2 && (
+            <>
+              {' '}
+              · <span aria-hidden="true">🔥</span> série de {player.streak} mois
+            </>
+          )}
+          {combo >= 2 && (
+            <>
+              {' '}
+              · <span aria-hidden="true">🤝</span> combo duo ×{combo}
+            </>
+          )}
+        </p>
+        <div
+          className="hq-xpbar"
+          role="progressbar"
+          aria-label={`XP de ${person.name} vers le niveau ${player.level + 1}`}
+          aria-valuemin={0}
+          aria-valuemax={span}
+          aria-valuenow={done}
+        >
+          <span style={{ width: `${Math.round((done / span) * 100)}%` }} />
+        </div>
+        <p className="muted hq-me-xp">
+          {done} / {span} XP
+          {unlock !== null && ` · niv. ${unlock.level} : ${unlock.label}`}
+        </p>
+        {canWrite && (
+          <button type="button" className="btn btn-ghost btn-small hq-me-edit" aria-expanded={editing} onClick={onEdit}>
+            {person.avatar === undefined ? 'Créer l’avatar' : 'Modifier l’avatar'}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function SeasonTrail({ season, current }: { season: Season; current: MonthKey }) {
+  const last = season.cells.length - 1;
+  return (
+    <section className="card hq-trail" aria-labelledby="hq-trail-title">
       <p className="hq-kicker">
         Saison {season.number} · {seasonRange(season.start)}
       </p>
-      <h2 id="hq-season-title" className="hq-title">
-        Chapitre {season.chapter} sur 6
+      <h2 id="hq-trail-title" className="hq-title">
+        {trailTitle(season.chapter, current)}
       </h2>
-      <ol className="hq-pass" aria-label="Les six mois de la saison">
-        {season.cells.map((cell) => (
+      <ol className="hq-trail-list">
+        {season.cells.map((cell, index) => (
           <li key={cell.month} className={`is-${cell.state}`}>
-            <span className="hq-pass-bar" aria-hidden="true" />
-            <span className="hq-pass-month" aria-hidden="true">
-              {formatMonthName(cell.month).charAt(0).toUpperCase()}
+            <span className="hq-trail-dot" aria-hidden="true">
+              {cell.state === 'kept'
+                ? '★'
+                : cell.state === 'done'
+                  ? '✓'
+                  : cell.state === 'missed'
+                    ? '–'
+                    : cell.state === 'current'
+                      ? index + 1
+                      : index === last
+                        ? '🎁'
+                        : ''}
+            </span>
+            <span className="hq-trail-month" aria-hidden="true">
+              {shortMonth(cell.month)}
             </span>
             <span className="sr-only">
-              {formatMonthName(cell.month)} : {CELL_LABELS[cell.state]}
+              {formatMonthName(cell.month)} : {TRAIL_LABELS[cell.state]}
             </span>
           </li>
         ))}
       </ol>
-
-      <div className={`hq-duo${hq.game.players.length === 2 ? ' is-pair' : ''}`}>
-        {hq.game.players.map((player, position) => {
-          const name = people.find((person) => person.id === player.personId)?.name ?? '?';
-          const span = player.nextLevel - player.levelStart;
-          const done = player.xp - player.levelStart;
-          const ring = { '--p': `${Math.round((done / span) * 100)}%` } as CSSProperties;
-          return (
-            <div key={player.personId} className={`hq-player${position === 1 ? ' is-second' : ''}`}>
-              <div
-                className={`hq-ring player-ring-${position % 2 === 0 ? 'one' : 'two'}`}
-                style={ring}
-                role="progressbar"
-                aria-label={`XP de ${name} vers le niveau ${player.level + 1}`}
-                aria-valuemin={0}
-                aria-valuemax={span}
-                aria-valuenow={done}
-              >
-                <PlayerAvatar name={name} position={position} size="large" />
-              </div>
-              <p className="hq-level">Niv. {player.level}</p>
-              <p className="hq-player-name">{name}</p>
-              <p className="hq-player-title">{titleOf(player.level)}</p>
-              <p className="muted hq-player-xp">
-                {done} / {span} XP
-              </p>
-            </div>
-          );
-        })}
-        {hq.game.players.length === 2 && (
-          <div className="hq-combo">
-            {hq.combo >= 2 ? (
-              <>
-                <strong>
-                  <span aria-hidden="true">🔥</span> ×{hq.combo}
-                </strong>
-                <span>combo duo</span>
-                <span className="muted">mois tenus à deux</span>
-              </>
-            ) : (
-              <>
-                <strong aria-hidden="true">🤝</strong>
-                <span>combo duo</span>
-                <span className="muted">tenez vos plans le même mois</span>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+      <p className="hq-trail-legend" aria-hidden="true">
+        <span>★ plan tenu</span>
+        <span>✓ bilan fait</span>
+        <span>– manqué</span>
+        <span>🎁 fin de saison</span>
+      </p>
     </section>
   );
 }
@@ -140,7 +365,7 @@ function Wealth({ hq }: { hq: Hq }) {
   return (
     <section className="card hq-wealth" aria-labelledby="hq-wealth-title">
       <h2 id="hq-wealth-title" className="hq-kicker">
-        Patrimoine · fin {formatMonthLong(hq.month)}
+        Notre patrimoine · fin {formatMonthLong(hq.month)}
       </h2>
       <p className="hq-total">{formatEuro(hq.total)}</p>
       <Spark values={hq.spark} />
@@ -148,7 +373,7 @@ function Wealth({ hq }: { hq: Hq }) {
         <div className="hq-split">
           <div className="hq-tile">
             <p className="hq-tile-label">
-              <span aria-hidden="true">💪</span> Votre effort
+              <span aria-hidden="true">💪</span> Notre effort
             </p>
             <p className={`hq-tile-value ${hq.saved >= 0 ? 'is-up' : 'is-down'}`}>{formatSignedEuro(hq.saved)}</p>
             <p className="muted hq-tile-note">compte pour l’XP</p>
@@ -164,74 +389,12 @@ function Wealth({ hq }: { hq: Hq }) {
       ) : (
         hq.change !== null && (
           <p className="muted">
-            {formatSignedEuro(hq.change)} depuis le bilan précédent. La part de votre effort et celle des marchés ne
+            {formatSignedEuro(hq.change)} depuis le bilan précédent. La part de l’effort et celle des marchés ne
             peuvent pas être séparées ce mois-ci (un versement manque ou un mois n’a pas de bilan).
           </p>
         )
       )}
       <p className="muted hq-footnote">L’effort compte encore l’abondement de l’employeur.</p>
     </section>
-  );
-}
-
-function Route({ hq }: { hq: Hq }) {
-  const { from, to } = hq.camp;
-  const position = (amount: number) =>
-    to === from ? 100 : Math.min(100, Math.max(0, ((amount - from) / (to - from)) * 100));
-  const me = position(hq.total);
-  const ghost = hq.ghost === null ? null : position(hq.ghost.value);
-  return (
-    <section className="card hq-route" aria-labelledby="hq-route-title">
-      <h2 id="hq-route-title" className="hq-kicker">
-        Route des {formatEuro(JOURNEY.target)} · vous contre votre fantôme
-      </h2>
-      <div className="hq-road" aria-hidden="true">
-        <span className="hq-road-done" style={{ width: `${me}%` }} />
-        {ghost !== null && (
-          <span className="hq-marker is-ghost" style={{ left: `${ghost}%` }}>
-            👻
-          </span>
-        )}
-        <span className="hq-marker is-me" style={{ left: `${me}%` }}>
-          ★
-        </span>
-      </div>
-      <p className="hq-road-ends muted">
-        <span>{from === 0 ? 'Départ' : formatEuro(from)}</span>
-        <span>
-          <span aria-hidden="true">⛺</span> {formatEuro(to)}
-        </span>
-      </p>
-      {hq.ghost === null ? (
-        <p className="hq-route-text">Votre fantôme partira avec vous : il apparaît au deuxième bilan.</p>
-      ) : (
-        <>
-          <p className={`hq-route-text ${hq.ghost.gap >= 0 ? 'is-ahead' : 'is-behind'}`}>{ghostText(hq.ghost)}</p>
-          <p className="muted hq-footnote">
-            Le fantôme suit votre plan à la lettre depuis fin {formatMonthLong(hq.ghost.start)} : l’épargne prévue au
-            Budget, placée à {formatShare(JOURNEY.annualRate)} par an. Il vaut {formatEuro(hq.ghost.value)}.
-          </p>
-        </>
-      )}
-      <a className="hq-more" href={routeHref('aventure')}>
-        Voir toute la route
-      </a>
-    </section>
-  );
-}
-
-function NextActionLink({ hq, canWrite }: { hq: Hq; canWrite: boolean }) {
-  if (!canWrite && hq.next.kind === 'checkin') {
-    return null;
-  }
-  const view = actionView(hq.next);
-  return (
-    <a className={`hq-cta${hq.next.kind === 'clear' ? ' is-calm' : ''}`} href={routeHref(view.page)}>
-      <span className="hq-cta-text">
-        <strong>{view.title}</strong>
-        <span>{view.detail}</span>
-      </span>
-      {view.xp !== null && <span className="hq-cta-xp">{view.xp}</span>}
-    </a>
   );
 }

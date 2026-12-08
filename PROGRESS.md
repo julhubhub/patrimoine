@@ -6,7 +6,7 @@ _Dernière mise à jour : 2026-12-08_
 **Nouveau cap validé par Julien le 2026-12-08** (détail dans `docs/DECISIONS.md`, « Cap V2 ») :
 1. Claude qui prend position ✓ (profil d'investisseur, conseiller franc, suivi « Fait / Plus tard / Pas pour nous ») ;
 2. bases du jeu : lot 4 (« épargné / abondement / marchés ») et lien entre chaque compte claude.ai et sa personne ;
-3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (publié), b) le tableau des quêtes du mois, du trimestre et de la saison ✓ (publié), c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
+3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (publié), b) le tableau des quêtes du mois, du trimestre et de la saison ✓ (publié), b2) XP séparée, deux espaces au QG, avatars ✓ (pas encore publié), b3) zone de texte pour expliquer une baisse (enregistrée, transmise à Claude), c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
 4. dépenses déduites sans saisie, puis import du relevé et de l'export CSV Tricount (dépenses du couple) ;
 5. plus tard : coffres, cagnotte plaisir, défis en duo, rétrospective de saison.
 
@@ -45,7 +45,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 448 tests sur 448, build OK.
+- `npm run check` : types OK, 472 tests sur 472, build OK.
 
 **Données**
 - Six collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses.
@@ -53,9 +53,12 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - La lecture seule est détectée et annoncée.
 
 **Écrans**
-- Onglets : QG (Synthèse en mode sobre), Bilan, Budget, Objectifs, Conseils, Aventure.
-- QG (page d'accueil avec le jeu) : saison en six cases, duo avec anneau d'XP, niveau, titre et combo duo, patrimoine avec petite courbe et variation coupée en « Votre effort » et « Météo des marchés », course contre le fantôme du plan, grand bouton de la prochaine action avec l'XP en jeu ; le tableau de bord habituel suit sous « Le détail du patrimoine ».
-- Tableau des quêtes (au QG, onglets Mois, Trimestre, Saison) : quêtes du mois (bilan, plan de chacun, mois parfait à deux, quête tirée des conseils, priorités de Claude, sang-froid), boss du trimestre (l'objectif le plus proche, avec ses points de vie et les dégâts du trimestre), défis de saison ; chaque quête dit son état, son avancement et l'XP en jeu ; les XP gagnées apparaissent sur la carte du mois et dans « Comment gagner de l'XP ». Sur téléphone, ils forment une barre en bas de l'écran.
+- Onglets : QG, Patrimoine, Bilan, Budget, Objectifs, Conseils (en mode sobre : Synthèse, Bilan, Budget, Objectifs, Conseils). L'Aventure se rejoint depuis le QG.
+- QG (page d'accueil avec le jeu) : un espace par personne (onglets avec avatar et ✓ ou ⏳ selon sa partie du bilan ; « Qui êtes-vous ? » relie le compte claude.ai à sa personne, puis son espace s'ouvre directement) ; carte du joueur (avatar, niveau, titre, série, combo duo, barre d'XP, prochain déblocage, « Modifier l'avatar ») ; frise de saison lisible (« Mois 5 sur 6 : novembre », mois abrégés, ★ ✓ – 🎁 et légende) ; « Il vous reste N actions » : ce qui manque (comptes, versements, épargne prévue, année de naissance) et les quêtes Mois / Trimestre / Saison, chacune avec un bouton à droite vers le bon écran ; patrimoine du foyer en bref ; liens vers l'Aventure et le détail.
+- XP séparée : chacun valide sa partie du bilan (écran Bilan, choix de la personne) et ne gagne l'XP du bilan, de l'épargne, de la série et des défis que pour sa partie ; « mois parfait à deux » quand les deux parties sont validées et les deux plans tenus ; les anciens bilans comptent comme faits par les deux.
+- Avatars : atelier (silhouette, 6 coiffures, cheveux, peau, tenue, accessoire) avec aperçu ; tenue et cadre évoluent aux niveaux 3, 5 et 8 ; casque au niveau 6, couronne au niveau 10.
+- Patrimoine (onglet, avec le jeu) : le tableau de bord du patrimoine, sorti du QG.
+- Tableau des quêtes : quêtes du mois (bilan de chacun, plan de chacun, mois parfait à deux, quête tirée des conseils, priorités de Claude, sang-froid), boss du trimestre (l'objectif le plus proche, avec ses points de vie et les dégâts du trimestre), défis de saison de chacun ; les XP gagnées apparaissent sur la carte du mois et dans « Comment gagner de l'XP ». Sur téléphone, les onglets forment une barre en bas de l'écran.
 - Premier lancement : saisie des prénoms, ou import de l'Excel.
 - Bilan du mois : mois proposé selon la règle du 25, comptes pré-remplis, placements à saisir, résultat en direct (variation, argent mis de côté, effet des marchés), rappel sur la Synthèse.
 - Import de l'Excel (premier lancement et Réglages) : lecture dans le navigateur, aperçu avant toute écriture, aucun doublon en cas de réimport.
@@ -88,6 +91,10 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
   - l'album : une carte par mois, qui se rouvre ; après chaque bilan enregistré, la carte du mois s'ouvre (part de son plan atteinte, XP gagnée, détail) ;
   - l'XP se recalcule à partir des bilans, rien n'est stocké ; case « Mode sobre » dans les Réglages pour tout cacher (retenue sur chaque appareil).
 - Réglages : comptes, import, personnes, profil d'investisseur (4 niveaux de risque dont « Offensif », horizon, réaction à une baisse de 30 %, place des cryptomonnaies, « 4/5 renseignés »), « Effacer toutes les données » (à confirmer en écrivant EFFACER).
+
+**Vérifié dans le navigateur (XP séparée, deux espaces, avatars, 2026-12-08)**
+- Vraie version avec une fausse base et un faux compte claude.ai (`?viewer=u_test`), à 360 px : Alex a validé sa partie de novembre, Sam non. Espace d'Alex : tout est fait, « Sam n'a pas encore validé sa partie » ; espace de Sam : « Il vous reste 4 actions », boutons « Renseigner » (réglages), « Mettre à jour » et « Faire le bilan » (`#/bilan/2026-11/p2`), « Voir le conseil » ; « Qui êtes-vous ? » → « Je suis Sam » enregistre seulement le jeton anonyme ; avatar créé (bouclés, lunettes ; casque et couronne verrouillés) et enregistré ; le bouton « Mettre à jour » ouvre la partie de Sam (son seul compte), « Valider la partie de Sam » garde les soldes d'Alex et ajoute la validation de Sam ; retour au QG : Sam +400 XP (bilan, plan tenu, mois parfait à deux), niveau 5, cadre de lauriers, combo ×5 ; en sombre et en mode masqué : aucun montant visible ; onglet Patrimoine correct ; mode sobre inchangé ; aucun défilement horizontal ; aucune erreur dans la console.
+- Pas vérifié : avec les vraies données et deux vrais comptes claude.ai (Elea doit avoir son propre compte, invitée en « Éditeur »).
 
 **Vérifié dans le navigateur (tableau des quêtes, 2026-12-08)**
 - Vraie version avec une fausse base (même couple fictif, 5 000 € de dépenses au budget, objectif « Voyage au Japon » de 12 000 € lié au livret de Sam, avis de Claude d'octobre avec une priorité « Fait »), à 360 px, en sombre et en clair : XP mois par mois recalculée à la main (Alex 2 875 XP, dont 850 venant des quêtes), quête du conseil « 0 € sur 550 € », boss « 4 800 € de points de vie », dégâts 300 € sur 900 € ; avec le bilan de novembre : 8 quêtes réussies sur 12, boss à 600 € de dégâts, défis de saison 5 sur 5, carte du mois avec les nouveaux gains (+1 075 XP chacun, niveau 6) ; aucun montant visible en mode masqué ; aucun défilement horizontal.
@@ -143,7 +150,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 ## Problèmes connus et points ouverts
 - La vraie version n'a pas encore été essayée dans le vrai visualiseur Claude (impossible depuis la session) : premier lancement, import du vrai Excel, bilan, premier avis de Claude, bouton œil, sur ordinateur et téléphone.
 - La base de la page garde les valeurs fictives du test de partage (collection `sharing_test`) : l'application ne la lit pas, elle est sans effet.
-- Elea ne peut pas encore écrire : il faut lui envoyer une invitation « Éditeur ».
+- Elea ne peut pas encore écrire : il faut lui envoyer une invitation « Éditeur ». Avec son propre compte claude.ai, elle sera reconnue (« Qui êtes-vous ? » une fois) et validera sa partie du bilan elle-même.
 - Conseils, à confirmer par Julien : les seuils (repères courants, pas des règles officielles), dont les 5 et 8 ans des objectifs.
 - Objectifs, à confirmer par Julien : l'objectif « Épargne de précaution » et la règle de précaution des conseils (mois de dépenses des Réglages) sont indépendants et peuvent viser des montants différents ; un compte lié à deux objectifs est seulement signalé ; les objectifs « trimestriels » se font avec une date proche (pas d'objectif qui se répète).
 - Import, hypothèses à confirmer par Julien : la dernière colonne de l'Excel (« Capital décembre 2026 ») est lue comme le solde de fin novembre (modifiable dans l'aperçu) ; la caution, sans titulaire, est partagée en deux moitiés.
@@ -155,6 +162,6 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-Le pass de saison : récompenses réelles choisies à deux pour chaque palier (première écriture de nouvelles données dans la base : format vérifié et tests).
+Publier sur la vraie page (accord de Julien), puis l'étape 4 validée : la quête « Expliquer une baisse » avec une zone de texte enregistrée (collection `notes`) et transmise à l'avis de Claude. Ensuite le pass de saison (récompenses choisies à deux).
 
 En parallèle, Julien remplit son profil d'investisseur, règle ses anciennes lignes d'épargne au Budget, crée ses objectifs avec des comptes liés (ils deviennent les boss) et demande un nouvel avis de Claude.

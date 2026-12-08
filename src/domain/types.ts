@@ -1,5 +1,6 @@
 // Modèle de données : personnes, comptes, bilans mensuels, budget, objectifs et analyses.
 // Décisions et raisons : docs/DECISIONS.md (« Modèle de données du patrimoine » et « Données dans la base de la page »).
+import type { AvatarLook } from './avatar';
 import type { MonthKey } from './month';
 
 /** Une personne du foyer. Son nom est une donnée : jamais écrit en dur dans le code. */
@@ -8,6 +9,13 @@ export interface Person {
   name: string;
   /** Année de naissance, pour adapter les conseils (facultative). */
   birthYear?: number;
+  /**
+   * Compte claude.ai de la personne : le jeton anonyme et stable donné par la page (jamais un nom ni un e-mail).
+   * Sert seulement à ouvrir directement son espace au QG.
+   */
+  userId?: string;
+  /** Son avatar ; absent tant qu'il n'est pas créé (une pastille avec l'initiale le remplace). */
+  avatar?: AvatarLook;
 }
 
 /** Les familles de comptes. */
@@ -152,6 +160,11 @@ export interface MonthRecord {
   savedAt: string;
   /** Saisi dans le bilan, ou repris de l'Excel. */
   source: 'checkin' | 'import';
+  /**
+   * Qui a validé sa partie du bilan, et quand (format ISO), par identifiant de personne.
+   * Absent sur les bilans enregistrés avant le 2026-12-08 : ils comptent comme faits par tout le monde.
+   */
+  done?: Record<string, string>;
 }
 
 /** Attitude face au risque, déclarée par le foyer. */

@@ -14,7 +14,24 @@ import { adviceCard } from '../advice/adviceText';
 import { HqPanel } from '../hq/HqPanel';
 import { Dashboard } from './Dashboard';
 
-/** Écran « Synthèse » : le tableau de bord du patrimoine, avec le QG du jeu en tête quand le jeu est actif. */
+/** Écran « Patrimoine » (avec le jeu) : le détail du patrimoine, sorti du QG pour garder l'accueil court. */
+export function PatrimoinePage() {
+  const { household } = useApp();
+  if (latestMonth(household) === null) {
+    return <SynthesePage />;
+  }
+  return (
+    <div className="stack">
+      <PageHead title="Patrimoine" />
+      <Dashboard household={household} />
+    </div>
+  );
+}
+
+/**
+ * Écran d'accueil. Avec le jeu : le QG (l'espace de chacun), le détail étant dans l'onglet « Patrimoine ».
+ * En mode sobre : la synthèse, avec le tableau de bord du patrimoine.
+ */
 export function SynthesePage() {
   const { data, household, canWrite, today } = useApp();
   const gameOn = useGameOn();
@@ -92,7 +109,8 @@ export function SynthesePage() {
           )}
         </section>
       )}
-      {urgentTitles.length > 0 && (
+      {/* Avec le jeu, les conseils à faire sont dans la liste de chacun au QG. */}
+      {urgentTitles.length > 0 && !gameOn && (
         <section className="card reminder" aria-label="Conseils à faire">
           <Icon name="conseils" size={22} />
           <p className="reminder-text">
@@ -104,8 +122,7 @@ export function SynthesePage() {
           </a>
         </section>
       )}
-      {gameOn && <h2 className="hq-detail-title">Le détail du patrimoine</h2>}
-      <Dashboard household={household} />
+      {!gameOn && <Dashboard household={household} />}
     </div>
   );
 }

@@ -5,7 +5,7 @@
 // - une écriture bien formée refusée avec « invalid_argument », alors que le droit d'écrire est inconnu,
 //   veut dire « pas le droit d'écrire » : l'application passe en lecture seule pour la visite.
 import { COLLECTIONS, emptyRaw, type CollectionName, type DocBody, type RawData } from './codec';
-import { hasErrorCode, type ClaudeDb, type ClaudeRuntime } from './claudeRuntime';
+import { hasErrorCode, type ClaudeDb, type ClaudeRuntime, type ClaudeUser } from './claudeRuntime';
 import { READ_ONLY_MESSAGE, WriteError, type Access, type DocStore, type StoreState } from './store';
 
 export interface ClaudeStoreOptions {
@@ -67,6 +67,19 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Qui regarde la page : sans réponse, l'application marche quand même (chacun choisit son espace à la main).
+async function readViewerId(user: ClaudeUser | null): Promise<string | null> {
+  if (user?.id === undefined) {
+    return null;
+  }
+  try {
+    return await user.id();
+  } catch (error) {
+    console.warn('Compte claude.ai non reconnu : chacun choisira son espace à la main.', error);
+    return null;
+  }
+}
+
 export function createClaudeStore(runtime: ClaudeRuntime | undefined, options: ClaudeStoreOptions = {}): DocStore {
   const timeoutMs = options.timeoutMs ?? 10_000;
   const retryDelay = options.retryDelay ?? (() => 300 + Math.random() * 700);
@@ -77,6 +90,7 @@ export function createClaudeStore(runtime: ClaudeRuntime | undefined, options: C
   let started = false;
   let db: ClaudeDb | null = null;
   let access: Access = 'unknown';
+  let viewerId: string | null = null;
   let raw: RawData = emptyRaw();
   let delivered = new Set<CollectionName>();
   let fresh = new Set<CollectionName>();
@@ -95,7 +109,7 @@ export function createClaudeStore(runtime: ClaudeRuntime | undefined, options: C
 
   function publish() {
     if (delivered.size === COLLECTIONS.length) {
-      setState({ status: 'ready', raw, access, outdated });
+      setState({ status: 'ready', raw, access, outdated, viewerId });
     }
   }
 
@@ -179,6 +193,7 @@ export function createClaudeStore(runtime: ClaudeRuntime | undefined, options: C
     // null = la page ne sait pas : on laisse les boutons, et la base tranchera à la première écriture.
     const canWrite = user === null ? null : await user.can('data.write');
     access = canWrite === true ? 'write' : canWrite === false ? 'read' : 'unknown';
+    viewerId = await readViewerId(user);
     db = database;
     listen(database);
   }

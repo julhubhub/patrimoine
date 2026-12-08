@@ -2,7 +2,7 @@ import { AdventurePage } from '../features/adventure/AdventurePage';
 import { AdvicePage } from '../features/advice/AdvicePage';
 import { BudgetPage } from '../features/budget/BudgetPage';
 import { CheckinPage } from '../features/checkin/CheckinPage';
-import { SynthesePage } from '../features/dashboard/SynthesePage';
+import { PatrimoinePage, SynthesePage } from '../features/dashboard/SynthesePage';
 import { GoalsPage } from '../features/goals/GoalsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import type { Route } from './routes';
@@ -12,10 +12,12 @@ export function PageContent({ route }: { route: Route }) {
   switch (route.page) {
     case 'synthese':
       return <SynthesePage />;
+    case 'patrimoine':
+      return <PatrimoinePage />;
     case 'reglages':
       return <SettingsPage />;
     case 'bilan':
-      return <CheckinPage initialMonth={route.param} />;
+      return <CheckinPage initialMonth={route.param} initialPerson={route.sub ?? null} />;
     case 'budget':
       return <BudgetPage />;
     case 'objectifs':

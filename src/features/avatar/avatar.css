@@ -1,0 +1,171 @@
+/* Avatars : le fond et l'anneau prennent la couleur de la personne et suivent le thème. */
+.avatar {
+  --avatar-color: var(--chart-main);
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.avatar-two {
+  --avatar-color: var(--liquidity-locked);
+}
+
+.avatar-bg {
+  fill: color-mix(in srgb, var(--avatar-color) 32%, var(--surface-2));
+}
+
+.avatar-light {
+  fill: color-mix(in srgb, var(--surface) 35%, transparent);
+}
+
+.avatar-ring {
+  stroke: color-mix(in srgb, var(--avatar-color) 55%, var(--line));
+}
+
+.avatar.is-tier-2 .avatar-ring {
+  stroke: var(--avatar-color);
+}
+
+/* Les paliers 3 et 4 portent un cadre doré : une récompense, pas une couleur d'interface. */
+.avatar.is-tier-3 .avatar-ring,
+.avatar.is-tier-4 .avatar-ring {
+  stroke: #e3b867;
+}
+
+.avatar-leaf {
+  fill: #8fd18a;
+}
+
+.avatar-glow {
+  fill: #ffd08a;
+  opacity: 0.22;
+}
+
+.avatar-sparkles path {
+  fill: #f2c94c;
+}
+
+/* Atelier de l'avatar */
+.avatar-editor {
+  display: grid;
+  gap: 14px;
+}
+
+.avatar-editor-preview {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.avatar-tiers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.avatar-tiers li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.avatar-tier-locked .avatar {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.avatar-tier-level {
+  font-weight: 700;
+}
+
+.avatar-tier-name {
+  color: var(--muted);
+}
+
+.avatar-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.avatar-field legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.avatar-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.avatar-chip,
+.avatar-swatch {
+  position: relative;
+  cursor: pointer;
+}
+
+.avatar-chip input,
+.avatar-swatch input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: inherit;
+}
+
+.avatar-chip > span {
+  display: inline-block;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 14px;
+}
+
+.avatar-chip input:checked + span {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.avatar-chip-locked {
+  cursor: not-allowed;
+}
+
+.avatar-chip-locked > span {
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+.avatar-swatch > span[aria-hidden] {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.avatar-swatch input:checked + span[aria-hidden] {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.avatar-chip input:focus-visible + span,
+.avatar-swatch input:focus-visible + span[aria-hidden] {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

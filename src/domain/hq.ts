@@ -82,8 +82,12 @@ export interface Hq {
 
 export { semesterStart };
 
-/** La saison en cours : le semestre du mois à faire, numéroté depuis le premier bilan saisi dans l'application. */
-export function seasonOf(data: AppData, game: GameState, current: MonthKey): Season {
+/**
+ * La saison en cours : le semestre du mois à faire, numéroté depuis le premier bilan saisi dans l'application.
+ * Avec `personId`, les cases racontent la saison de cette personne (sa partie du bilan, son plan) ;
+ * sans, celle du foyer.
+ */
+export function seasonOf(data: AppData, game: GameState, current: MonthKey, personId?: string): Season {
   const firstPlayed = [...data.months]
     .filter((record) => record.source !== 'import')
     .map((record) => record.month)
@@ -94,10 +98,13 @@ export function seasonOf(data: AppData, game: GameState, current: MonthKey): Sea
   const cells = Array.from({ length: 6 }, (_, index) => {
     const month = addMonths(start, index);
     const played = game.months.find((item) => item.month === month);
+    const player = personId === undefined ? undefined : played?.players.find((item) => item.personId === personId);
+    const kept = personId === undefined ? played?.allKept === true : player?.kept === true;
+    const done = personId === undefined ? recorded.has(month) : player?.done === true || played?.source === 'import';
     let state: SeasonCellState;
-    if (played !== undefined && played.allKept) {
+    if (kept) {
       state = 'kept';
-    } else if (recorded.has(month)) {
+    } else if (done) {
       state = 'done';
     } else if (month === current) {
       state = 'current';

@@ -241,6 +241,10 @@ export function bossOf(data: AppData, household: Household, quarter: MonthKey, u
 
 export interface SeasonChallenge {
   personId: string;
+  /** Parties du bilan validées par la personne pendant la saison. */
+  checkins: number;
+  /** Mois où le défi « 6 bilans » est réussi pour elle ; null si pas encore. */
+  checkinsDoneMonth: MonthKey | null;
   /** Mois de la saison où son plan est tenu. */
   keptMonths: number;
   /** Mois où le défi « plan tenu 5 mois sur 6 » est réussi ; null si pas encore. */
@@ -250,9 +254,6 @@ export interface SeasonChallenge {
 export interface SeasonChallenges {
   start: MonthKey;
   players: SeasonChallenge[];
-  /** Bilans de la saison faits dans l'application. */
-  checkins: number;
-  checkinsDoneMonth: MonthKey | null;
 }
 
 export function seasonChallenges(months: readonly GameMonth[], personIds: readonly string[], start: MonthKey): SeasonChallenges {
@@ -261,22 +262,26 @@ export function seasonChallenges(months: readonly GameMonth[], personIds: readon
   const players = personIds.map((personId) => {
     let keptMonths = 0;
     let planDoneMonth: MonthKey | null = null;
+    let checkins = 0;
+    let checkinsDoneMonth: MonthKey | null = null;
     for (const item of inSeason) {
-      if (item.players.find((player) => player.personId === personId)?.kept === true) {
+      const player = item.players.find((candidate) => candidate.personId === personId);
+      if (player?.kept === true) {
         keptMonths += 1;
         if (keptMonths === QUEST_XP.seasonPlanMonths) {
           planDoneMonth = item.month;
         }
       }
+      if (player?.done === true) {
+        checkins += 1;
+        if (checkins === 6) {
+          checkinsDoneMonth = item.month;
+        }
+      }
     }
-    return { personId, keptMonths, planDoneMonth };
+    return { personId, keptMonths, planDoneMonth, checkins, checkinsDoneMonth };
   });
-  return {
-    start,
-    players,
-    checkins: inSeason.length,
-    checkinsDoneMonth: inSeason.length === 6 ? (inSeason[5]?.month ?? null) : null,
-  };
+  return { start, players };
 }
 
 // ——— Les XP des quêtes, mois par mois ———
@@ -320,10 +325,12 @@ export function questGains(data: AppData, months: readonly GameMonth[]): Map<Mon
       if (player.planDoneMonth !== null) {
         add(player.planDoneMonth, { personId: player.personId, reason: 'season-plan', xp: QUEST_XP.seasonPlan });
       }
-    }
-    if (season.checkinsDoneMonth !== null) {
-      for (const personId of people) {
-        add(season.checkinsDoneMonth, { personId, reason: 'season-checkins', xp: QUEST_XP.seasonCheckins });
+      if (player.checkinsDoneMonth !== null) {
+        add(player.checkinsDoneMonth, {
+          personId: player.personId,
+          reason: 'season-checkins',
+          xp: QUEST_XP.seasonCheckins,
+        });
       }
     }
   }

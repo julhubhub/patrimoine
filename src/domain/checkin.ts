@@ -226,3 +226,42 @@ export function monthBreakdown(
     staleAccounts: rows.filter((row) => row.isStale).map((row) => row.account),
   };
 }
+
+// ——— Chacun sa partie du bilan ———
+
+/**
+ * Date (ISO) à laquelle une personne a validé sa partie du bilan, ou null si elle ne l'a pas fait.
+ * Un mois repris de l'Excel n'a pas de partie validée. Un bilan enregistré avant le 2026-12-08 (sans `done`)
+ * compte comme fait par tout le monde, à sa date d'enregistrement.
+ */
+export function personDoneAt(record: MonthRecord | undefined, personId: string): string | null {
+  if (record === undefined || record.source === 'import') {
+    return null;
+  }
+  if (record.done === undefined) {
+    return record.savedAt;
+  }
+  return Object.hasOwn(record.done, personId) ? (record.done[personId] ?? null) : null;
+}
+
+/**
+ * Le bilan `record`, marqué comme validé par `personId` à la date `savedAt`.
+ * Les validations déjà présentes sont gardées ; un ancien bilan sans `done` garde « fait par tout le monde »
+ * pour les autres personnes, pour que personne ne perde l'XP d'un mois déjà compté.
+ */
+export function withPersonDone(
+  record: MonthRecord,
+  existing: MonthRecord | undefined,
+  personId: string,
+  peopleIds: readonly string[],
+  savedAt: string,
+): MonthRecord {
+  const before: Record<string, string> = {};
+  for (const id of peopleIds) {
+    const at = personDoneAt(existing, id);
+    if (at !== null) {
+      before[id] = at;
+    }
+  }
+  return { ...record, done: { ...before, [personId]: savedAt } };
+}

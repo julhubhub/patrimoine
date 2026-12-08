@@ -18,8 +18,13 @@ import {
 const sample: AppData = {
   settings: {
     people: [
-      { id: 'p1', name: 'Alex', birthYear: 2000 },
-      { id: 'p2', name: 'Sam' },
+      {
+        id: 'p1',
+        name: 'Alex',
+        birthYear: 2000,
+        avatar: { base: 'm', skin: 2, hair: 0, hairStyle: 'curly', outfit: 4, accessory: 'glasses' },
+      },
+      { id: 'p2', name: 'Sam', userId: 'u_123abc' },
     ],
     profile: {
       risk: 'aggressive',
@@ -52,6 +57,7 @@ const sample: AppData = {
       contributions: { a2: 100 },
       savedAt: '2026-04-02T09:00:00Z',
       source: 'checkin',
+      done: { p1: '2026-04-02T09:00:00Z' },
     },
   ],
   budget: [
@@ -127,6 +133,13 @@ describe('aller-retour', () => {
 });
 
 describe('documents abîmés', () => {
+  it('ignore une liste de parties validées abîmée, sans perdre le bilan', () => {
+    const record = decodeMonth('2026-03', { balances: { a1: 1 }, source: 'checkin', savedAt: '', done: { p1: 'pas une date' } });
+    expect(record).not.toBeNull();
+    expect(record?.done).toBeUndefined();
+    expect(decodeMonth('2026-03', { balances: { a1: 1 }, done: { 'p/1': '2026-04-02T09:00:00Z' } })?.done).toBeUndefined();
+  });
+
   it('écarte un compte sans nom, de type inconnu ou sans titulaire valide', () => {
     expect(decodeAccount('a1', { name: '', type: 'savings', ownerId: 'p1' })).toBeNull();
     expect(decodeAccount('a1', { name: 'X', type: 'lingots', ownerId: 'p1' })).toBeNull();

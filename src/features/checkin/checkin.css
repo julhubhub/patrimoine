@@ -193,3 +193,21 @@
   gap: 8px;
   justify-items: start;
 }
+
+/* Chacun sa partie du bilan */
+.checkin-parts {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.checkin-person {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.checkin-person .muted {
+  margin: 0;
+  font-size: 13px;
+}

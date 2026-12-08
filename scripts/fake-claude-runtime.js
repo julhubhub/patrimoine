@@ -69,6 +69,10 @@
     async can() {
       return access === 'read' ? null : true;
     },
+    // Jeton anonyme fictif de la personne qui regarde : ?viewer=u_test dans l'adresse.
+    async id() {
+      return params.get('viewer');
+    },
   };
   const sampleMode = params.get('sample');
   const sampleError = params.get('sampleError');

@@ -1,7 +1,7 @@
 // Le tableau des quêtes affiché au QG : ce qui est à faire ce mois-ci, ce trimestre et cette saison,
 // avec l'XP en jeu et l'avancement. Les quêtes et leurs XP sont définies dans quests.ts ; ici on les met en forme.
 // Les textes ne contiennent aucun montant : l'écran les écrit à partir de `progress` (montants masquables).
-import { defaultCheckinMonth } from './checkin';
+import { defaultCheckinMonth, personDoneAt } from './checkin';
 import { XP_RULES, type GameState } from './game';
 import { toHousehold } from './household';
 import { addMonths, type MonthKey } from './month';
@@ -63,23 +63,26 @@ export function questBoard(data: AppData, game: GameState, today: Date): QuestBo
   const played = game.months.find((item) => item.month === month && item.source === 'checkin');
   const monthQuests: QuestItem[] = [];
 
-  // XP du bilan : celle gagnée s'il est fait ; sinon le bonus « avant le 5 » seulement s'il est encore possible.
+  // Chacun sa partie du bilan. XP : celle gagnée si elle est faite ; sinon le bonus « avant le 5 » seulement
+  // s'il est encore possible.
   const [year = 0, monthNumber = 1] = addMonths(month, 1).split('-').map(Number);
   const earlyStillPossible = today.getTime() < new Date(year, monthNumber - 1, XP_RULES.earlyDay + 1).getTime();
-  const earned = played?.gains.filter(
-    (gain) => (gain.reason === 'checkin' || gain.reason === 'early') && gain.personId === people[0],
-  );
-  monthQuests.push({
-    id: 'checkin',
-    source: 'routine',
-    title: 'Faire le bilan du mois',
-    personIds: people,
-    xp:
-      earned !== undefined
+  for (const personId of people) {
+    const done = personDoneAt(record, personId) !== null;
+    const earned = (played?.gains ?? []).filter(
+      (gain) => (gain.reason === 'checkin' || gain.reason === 'early') && gain.personId === personId,
+    );
+    monthQuests.push({
+      id: `checkin-${personId}`,
+      source: 'routine',
+      title: 'Mettre à jour vos comptes',
+      personIds: [personId],
+      xp: done
         ? earned.reduce((sum, gain) => sum + gain.xp, 0)
         : XP_RULES.checkin + (earlyStillPossible ? XP_RULES.early : 0),
-    status: record !== undefined ? 'done' : 'open',
-  });
+      status: done ? 'done' : 'open',
+    });
+  }
 
   for (const player of game.players) {
     if (player.plan <= 0) {
@@ -89,28 +92,35 @@ export function questBoard(data: AppData, game: GameState, today: Date): QuestBo
     monthQuests.push({
       id: `plan-${player.personId}`,
       source: 'plan',
-      title: 'Tenir son plan d’épargne',
+      title: 'Tenir votre plan d’épargne',
       personIds: [player.personId],
       xp: XP_RULES.savingsPerPlan,
-      status: result === undefined ? 'open' : result.kept === true ? 'done' : 'missed',
+      // Tant que sa partie du bilan n'est pas validée, le plan reste à jouer.
+      status: result === undefined || !result.done ? 'open' : result.kept === true ? 'done' : 'missed',
       ...(result?.saved != null ? { progress: { value: result.saved, target: player.plan, kind: 'euro' as const } } : {}),
     });
   }
 
   if (people.length === 2) {
+    // Manqué dès qu'une partie validée n'a pas son plan tenu ; à jouer tant qu'une partie manque.
+    const players = played?.players ?? [];
+    const lost = players.some((player) => player.done && player.kept !== true);
+    const complete = players.length > 0 && players.every((player) => player.done);
     monthQuests.push({
       id: 'duo',
       source: 'duo',
       title: 'Mois parfait à deux : les deux plans tenus',
       personIds: people,
       xp: QUEST_XP.duo,
-      status: played === undefined ? 'open' : played.allKept ? 'done' : 'missed',
+      status: played?.allKept === true ? 'done' : lost || complete ? 'missed' : 'open',
     });
   }
 
   const advice = adviceQuestAt(data, household, month);
   if (advice !== null) {
-    const result = record === undefined ? null : adviceQuestProgress(advice, data, household, month);
+    // À jouer tant qu'une personne concernée n'a pas validé sa partie du bilan.
+    const pending = advice.personIds.some((personId) => personDoneAt(record, personId) === null);
+    const result = record === undefined || pending ? null : adviceQuestProgress(advice, data, household, month);
     const progress: QuestProgress | undefined =
       advice.kind === 'emergency'
         ? { value: result?.value ?? 0, target: advice.target, kind: 'euro' }
@@ -177,22 +187,36 @@ export function questBoard(data: AppData, game: GameState, today: Date): QuestBo
   const season = semesterStart(month);
   const challenges = seasonChallenges(game.months, people, season);
   const seasonEnd = addMonths(season, 5);
-  const recorded = new Set(data.months.map((item) => item.month));
-  let remaining = 0;
-  for (let next = month; next <= seasonEnd; next = addMonths(next, 1)) {
-    if (!recorded.has(next)) {
-      remaining += 1;
+  // Mois encore jouables pour une personne : ceux de la saison où sa partie du bilan n'est pas encore faite.
+  const remainingFor = (personId: string) => {
+    let count = 0;
+    for (let next = month; next <= seasonEnd; next = addMonths(next, 1)) {
+      if (personDoneAt(data.months.find((item) => item.month === next), personId) === null) {
+        count += 1;
+      }
     }
-  }
+    return count;
+  };
   const seasonQuests: QuestItem[] = [];
   for (const player of challenges.players) {
+    const remaining = remainingFor(player.personId);
+    seasonQuests.push({
+      id: `season-checkins-${player.personId}`,
+      source: 'season',
+      title: 'Faire vos 6 bilans de la saison',
+      personIds: [player.personId],
+      xp: QUEST_XP.seasonCheckins,
+      status:
+        player.checkinsDoneMonth !== null ? 'done' : player.checkins + remaining < 6 ? 'missed' : 'open',
+      progress: { value: player.checkins, target: 6, kind: 'count' },
+    });
     if ((game.players.find((item) => item.personId === player.personId)?.plan ?? 0) <= 0) {
       continue;
     }
     seasonQuests.push({
       id: `season-plan-${player.personId}`,
       source: 'season',
-      title: `Tenir son plan au moins ${QUEST_XP.seasonPlanMonths} mois sur 6`,
+      title: `Tenir votre plan au moins ${QUEST_XP.seasonPlanMonths} mois sur 6`,
       personIds: [player.personId],
       xp: QUEST_XP.seasonPlan,
       status:
@@ -204,15 +228,6 @@ export function questBoard(data: AppData, game: GameState, today: Date): QuestBo
       progress: { value: player.keptMonths, target: QUEST_XP.seasonPlanMonths, kind: 'count' },
     });
   }
-  seasonQuests.push({
-    id: 'season-checkins',
-    source: 'season',
-    title: 'Faire les 6 bilans de la saison',
-    personIds: people,
-    xp: QUEST_XP.seasonCheckins,
-    status: challenges.checkinsDoneMonth !== null ? 'done' : challenges.checkins + remaining < 6 ? 'missed' : 'open',
-    progress: { value: challenges.checkins, target: 6, kind: 'count' },
-  });
 
   return { month, monthQuests, quarter, boss, bossQuest, season, seasonQuests };
 }
@@ -221,4 +236,14 @@ export function questBoard(data: AppData, game: GameState, today: Date): QuestBo
 export function boardCounts(board: QuestBoard): { done: number; total: number } {
   const all = [...board.monthQuests, ...(board.bossQuest === null ? [] : [board.bossQuest]), ...board.seasonQuests];
   return { done: all.filter((item) => item.status === 'done').length, total: all.length };
+}
+
+/** Le tableau vu depuis l'espace d'une personne : ses quêtes et celles du foyer (le boss reste commun). */
+export function boardFor(board: QuestBoard, personId: string): QuestBoard {
+  const mine = (item: QuestItem) => item.personIds.includes(personId);
+  return {
+    ...board,
+    monthQuests: board.monthQuests.filter(mine),
+    seasonQuests: board.seasonQuests.filter(mine),
+  };
 }

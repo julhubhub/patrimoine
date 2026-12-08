@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gameState, type GameMonth } from './game';
 import { toHousehold } from './household';
-import { boardCounts, questBoard } from './questBoard';
+import { boardCounts, boardFor, questBoard } from './questBoard';
 import {
   adviceQuestAt,
   adviceQuestProgress,
@@ -65,13 +65,13 @@ const trip: Goal = {
   annualRate: 0,
 };
 
-function played(month: string, kept: [boolean, boolean]): GameMonth {
+function played(month: string, kept: [boolean, boolean], done: [boolean, boolean] = [true, true]): GameMonth {
   return {
     month,
     source: 'checkin',
     players: [
-      { personId: 'p1', xp: 0, ratio: null, saved: null, kept: kept[0], streak: 0 },
-      { personId: 'p2', xp: 0, ratio: null, saved: null, kept: kept[1], streak: 0 },
+      { personId: 'p1', xp: 0, ratio: null, saved: null, kept: kept[0], streak: 0, done: done[0] },
+      { personId: 'p2', xp: 0, ratio: null, saved: null, kept: kept[1], streak: 0, done: done[1] },
     ],
     gains: [],
     allKept: kept[0] && kept[1],
@@ -186,11 +186,23 @@ describe('seasonChallenges', () => {
     ];
     const season = seasonChallenges(months, ['p1', 'p2'], '2026-01');
     expect(season.players).toEqual([
-      { personId: 'p1', keptMonths: 5, planDoneMonth: '2026-05' },
-      { personId: 'p2', keptMonths: 4, planDoneMonth: null },
+      { personId: 'p1', keptMonths: 5, planDoneMonth: '2026-05', checkins: 6, checkinsDoneMonth: '2026-06' },
+      { personId: 'p2', keptMonths: 4, planDoneMonth: null, checkins: 6, checkinsDoneMonth: '2026-06' },
     ]);
-    expect(season.checkins).toBe(6);
-    expect(season.checkinsDoneMonth).toBe('2026-06');
+  });
+
+  it('compte les bilans de chacun : une partie non validée ne compte que pour l’autre', () => {
+    const months = [
+      played('2026-01', [false, false]),
+      played('2026-02', [false, false], [true, false]),
+      played('2026-03', [false, false]),
+      played('2026-04', [false, false]),
+      played('2026-05', [false, false]),
+      played('2026-06', [false, false]),
+    ];
+    const [first, second] = seasonChallenges(months, ['p1', 'p2'], '2026-01').players;
+    expect(first).toMatchObject({ checkins: 6, checkinsDoneMonth: '2026-06' });
+    expect(second).toMatchObject({ checkins: 5, checkinsDoneMonth: null });
   });
 });
 
@@ -235,7 +247,8 @@ describe('questBoard', () => {
     const status = Object.fromEntries(board.monthQuests.map((item) => [item.id, item.status]));
     // Mars : Alex a mis 200 € de côté sur 300 (plan manqué), Sam a tenu son plan.
     expect(status).toMatchObject({
-      checkin: 'done',
+      'checkin-p1': 'done',
+      'checkin-p2': 'done',
       'plan-p1': 'missed',
       'plan-p2': 'done',
       duo: 'missed',
@@ -256,18 +269,56 @@ describe('questBoard', () => {
     expect(board.month).toBe('2026-04');
     expect(board.monthQuests.every((item) => item.status === 'open')).toBe(true);
     // Le 28 avril, le bonus « avant le 5 mai » est encore possible.
-    expect(board.monthQuests.find((item) => item.id === 'checkin')?.xp).toBe(150);
+    expect(board.monthQuests.find((item) => item.id === 'checkin-p1')?.xp).toBe(150);
     expect(
-      questBoard(data, gameState(data), new Date(2026, 4, 10)).monthQuests.find((item) => item.id === 'checkin')?.xp,
+      questBoard(data, gameState(data), new Date(2026, 4, 10)).monthQuests.find((item) => item.id === 'checkin-p1')?.xp,
     ).toBe(100);
     expect(board.boss).toBeNull();
     expect(board.seasonQuests.map((item) => [item.id, item.status, item.progress?.value])).toEqual([
+      // Janvier vient de l'Excel : les 6 bilans de la saison ne sont plus possibles.
+      ['season-checkins-p1', 'missed', 2],
       // Alex : 1 mois tenu, et seuls avril, mai et juin restent : 5 mois sur 6 ne sont plus possibles.
       ['season-plan-p1', 'missed', 1],
+      ['season-checkins-p2', 'missed', 2],
       ['season-plan-p2', 'open', 2],
-      // Janvier vient de l'Excel : les 6 bilans de la saison ne sont plus possibles.
-      ['season-checkins', 'missed', 2],
     ]);
-    expect(boardCounts(board)).toEqual({ done: 0, total: 9 });
+    expect(boardCounts(board)).toEqual({ done: 0, total: 11 });
+  });
+
+  it('sépare les parties du bilan : celle qui manque reste à faire pour sa seule titulaire', () => {
+    const base = household();
+    const months = [
+      ...base.months,
+      {
+        month: '2026-04',
+        balances: { l1: 1800, pea: 900, l2: 900 },
+        contributions: { pea: 0 },
+        savedAt: '2026-05-02T10:00:00Z',
+        source: 'checkin' as const,
+        done: { p1: '2026-05-02T10:00:00Z' },
+      },
+    ];
+    const data = household({ months });
+    const board = questBoard(data, gameState(data), new Date(2026, 4, 3));
+    const status = Object.fromEntries(board.monthQuests.map((item) => [item.id, item.status]));
+    // Alex a tenu son plan, Sam n'a pas encore validé : son plan et le mois à deux restent à jouer.
+    expect(status).toMatchObject({
+      'checkin-p1': 'done',
+      'checkin-p2': 'open',
+      'plan-p1': 'done',
+      'plan-p2': 'open',
+      duo: 'open',
+    });
+    // Sam peut encore gagner le bonus « avant le 5 ».
+    expect(board.monthQuests.find((item) => item.id === 'checkin-p2')?.xp).toBe(150);
+    // L'espace de Sam : ses quêtes et celles du foyer, jamais celles d'Alex seul.
+    const ids = boardFor(board, 'p2').monthQuests.map((item) => item.id);
+    expect(ids).toContain('checkin-p2');
+    expect(ids).toContain('duo');
+    expect(ids).not.toContain('checkin-p1');
+    expect(ids).not.toContain('plan-p1');
+    // Le conseil qui concerne Sam reste à jouer tant que sa partie n'est pas validée.
+    const advice = board.monthQuests.find((item) => item.id === 'advice');
+    expect(advice).toMatchObject({ adviceKind: 'emergency', personIds: ['p1', 'p2'], status: 'open' });
   });
 });

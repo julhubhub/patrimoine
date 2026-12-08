@@ -353,7 +353,10 @@ function PeopleForm({ settings, onDone }: { settings: HouseholdSettings; onDone:
       if (yearText !== '' && !(Number.isInteger(year) && year >= 1900 && year <= thisYear)) {
         nextErrors[`${row.id}-year`] = `Une année entre 1900 et ${thisYear}.`;
       }
-      return yearText === '' ? { id: row.id, name } : { id: row.id, name, birthYear: year };
+      // Le reste de la fiche (avatar, compte claude.ai relié) est gardé tel quel.
+      const kept: Person = { ...settings.people.find((person) => person.id === row.id), id: row.id, name };
+      delete kept.birthYear;
+      return yearText === '' ? kept : { ...kept, birthYear: year };
     });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {

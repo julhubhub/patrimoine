@@ -33,6 +33,17 @@ const PATHS = {
       <path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" />
     </>
   ),
+  patrimoine: (
+    <>
+      <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
+    </>
+  ),
+  qg: (
+    <>
+      <path d="M4 21V10l8-6 8 6v11" />
+      <path d="M9 21v-6h6v6" />
+    </>
+  ),
   aventure: (
     <>
       <path d="M5 21V4" />

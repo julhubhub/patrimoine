@@ -13,7 +13,7 @@ export function GameSection() {
         Le jeu
       </h2>
       <p className="muted">
-        L’onglet <a href={routeHref('aventure')}>Aventure</a> et la carte du mois après chaque bilan : XP, niveaux, séries
+        Le QG, l’<a href={routeHref('aventure')}>Aventure</a> et la carte du mois après chaque bilan : XP, niveaux, séries
         et étapes vers votre cap. Ce choix vaut pour cet appareil : chacun décide pour soi.
       </p>
       <p className="game-toggle">

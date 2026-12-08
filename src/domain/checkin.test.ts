@@ -4,8 +4,10 @@ import {
   checkinLines,
   defaultCheckinMonth,
   monthBreakdown,
+  personDoneAt,
   previousBalance,
   withMonthRecord,
+  withPersonDone,
 } from './checkin';
 import type { Account, MonthRecord } from './types';
 
@@ -229,5 +231,27 @@ describe('monthBreakdown', () => {
     // +1 010 € au total, moins les 300 € du livret clôturé ; 10 € viennent des marchés.
     expect(result.change).toBe(710);
     expect(result.saved).toBe(700);
+  });
+});
+
+describe('parties du bilan', () => {
+  const legacy: MonthRecord = { month: '2026-02', balances: { a: 1 }, savedAt: '2026-03-02T10:00:00Z', source: 'checkin' };
+
+  it('compte un ancien bilan comme fait par tout le monde, et un mois importé comme fait par personne', () => {
+    expect(personDoneAt(legacy, 'p1')).toBe('2026-03-02T10:00:00Z');
+    expect(personDoneAt({ ...legacy, source: 'import' }, 'p1')).toBeNull();
+    expect(personDoneAt(undefined, 'p1')).toBeNull();
+    expect(personDoneAt({ ...legacy, done: { p2: '2026-03-04T10:00:00Z' } }, 'p1')).toBeNull();
+    // « constructor » n'est pas une personne.
+    expect(personDoneAt({ ...legacy, done: {} }, 'constructor')).toBeNull();
+  });
+
+  it('ajoute la partie validée sans faire perdre aux autres un mois déjà compté', () => {
+    const next = withPersonDone(legacy, legacy, 'p1', ['p1', 'p2'], '2026-03-09T10:00:00Z');
+    expect(next.done).toEqual({ p1: '2026-03-09T10:00:00Z', p2: '2026-03-02T10:00:00Z' });
+    const fresh = withPersonDone(legacy, undefined, 'p2', ['p1', 'p2'], '2026-03-01T10:00:00Z');
+    expect(fresh.done).toEqual({ p2: '2026-03-01T10:00:00Z' });
+    const second = withPersonDone(fresh, fresh, 'p1', ['p1', 'p2'], '2026-03-03T10:00:00Z');
+    expect(second.done).toEqual({ p1: '2026-03-03T10:00:00Z', p2: '2026-03-01T10:00:00Z' });
   });
 });

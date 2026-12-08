@@ -22,6 +22,8 @@ export interface AppContextValue {
   today: Date;
   /** Vrai quand les montants sont masqués (bouton « œil » de la barre du haut). */
   amountsHidden: boolean;
+  /** Jeton anonyme du compte claude.ai qui regarde ; null s'il est inconnu (démo, hors connexion). */
+  viewerId: string | null;
 }
 
 export const AppContext = createContext<AppContextValue | null>(null);

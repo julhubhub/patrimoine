@@ -44,6 +44,7 @@ export function App({ initialAppearance }: { initialAppearance: Appearance }) {
       sample,
       today,
       amountsHidden,
+      viewerId: state.viewerId ?? null,
     };
   }, [state, decoded, sample, today, amountsHidden]);
 

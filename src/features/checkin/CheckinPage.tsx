@@ -3,6 +3,8 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { useApp } from '../../app/AppContext';
 import { useGameOn } from '../../app/gameSetting';
 import { routeHref } from '../../app/routes';
+import { saveSpace, spaceOf, useRememberedSpace } from '../../app/space';
+import { SegmentedControl } from '../../components/SegmentedControl';
 import { MonthCard } from '../adventure/MonthCard';
 import { Field, MONTH_NAMES, MonthSelect, PageHead, SaveStatus, useSaveAction, type FieldControlProps } from '../../components/forms';
 import { Icon } from '../../components/Icon';
@@ -12,7 +14,9 @@ import {
   checkinLines,
   defaultCheckinMonth,
   monthBreakdown,
+  personDoneAt,
   withMonthRecord,
+  withPersonDone,
   type CheckinLine,
   type MonthBreakdown,
 } from '../../domain/checkin';
@@ -71,11 +75,38 @@ function recordStatus(record: MonthRecord | undefined): string {
     : `Bilan enregistré le ${date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}.`;
 }
 
-/** `initialMonth` : mois demandé par l'adresse (« #/bilan/2026-10 », depuis le rappel d'un mois sans bilan). */
-export function CheckinPage({ initialMonth }: { initialMonth: string | null }) {
-  const { data, actions, canWrite, today } = useApp();
+// Où en est chaque partie du bilan : « Alex : validée le 2 décembre · Sam : à faire ».
+function partsStatus(record: MonthRecord | undefined, people: readonly Person[]): string {
+  return people
+    .map((person) => {
+      const at = personDoneAt(record, person.id);
+      const date = at === null ? null : new Date(at);
+      if (date === null) {
+        return `${person.name} : à faire`;
+      }
+      return Number.isNaN(date.getTime())
+        ? `${person.name} : validée`
+        : `${person.name} : validée le ${date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
+    })
+    .join(' · ');
+}
+
+/**
+ * `initialMonth` : mois demandé par l'adresse (« #/bilan/2026-10 », depuis le rappel d'un mois sans bilan).
+ * `initialPerson` : partie du bilan demandée (« #/bilan/2026-10/p2 », depuis l'espace d'une personne au QG).
+ */
+export function CheckinPage({ initialMonth, initialPerson = null }: { initialMonth: string | null; initialPerson?: string | null }) {
+  const { data, actions, canWrite, today, viewerId } = useApp();
   const [month, setMonth] = useState<MonthKey>(() =>
     initialMonth !== null && isMonthKey(initialMonth) ? initialMonth : defaultCheckinMonth(today),
+  );
+  const people = data.settings?.people ?? [];
+  const remembered = useRememberedSpace();
+  // Chacun sa partie : les comptes d'une seule personne à la fois, validés par elle.
+  const [personId, setPersonId] = useState<string | null>(() =>
+    initialPerson !== null && people.some((person) => person.id === initialPerson)
+      ? initialPerson
+      : spaceOf(people, viewerId, remembered),
   );
   const [edits, setEdits] = useState<CheckinEdits>({});
   const [errors, setErrors] = useState<CheckinErrors>({});
@@ -108,14 +139,27 @@ export function CheckinPage({ initialMonth }: { initialMonth: string | null }) {
     );
   }
 
-  const lines = checkinLines(data.accounts, data.months, month);
   const record = data.months.find((item) => item.month === month);
-  const groups = groupLines(lines, data.settings?.people ?? []);
+  const allGroups = groupLines(checkinLines(data.accounts, data.months, month), people);
+  const split = people.length > 1 && personId !== null;
+  // Les comptes sans titulaire connu restent visibles dans chaque partie.
+  const groups = split ? allGroups.filter((group) => group.key === personId || group.key === 'orphans') : allGroups;
+  const lines = groups.flatMap((group) => group.lines);
+  const person = people.find((item) => item.id === personId);
   // Aperçu : le bilan tel qu'il serait enregistré maintenant (cases illisibles comptées comme vides).
   const draft = buildMonthRecord(month, readCheckin(lines, edits).entries, '', record);
   const breakdown = monthBreakdown(data.accounts, withMonthRecord(data.months, draft), month);
   const isFuture = month > currentMonth;
   const firstYear = Number((data.months[0]?.month ?? currentMonth).slice(0, 4));
+
+  function changePerson(next: string) {
+    setPersonId(next);
+    saveSpace(next);
+    setEdits({});
+    setErrors({});
+    setFormError(null);
+    save.reset();
+  }
 
   function changeMonth(next: MonthKey) {
     setMonth(next);
@@ -149,7 +193,10 @@ export function CheckinPage({ initialMonth }: { initialMonth: string | null }) {
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
-    const next = buildMonthRecord(month, result.entries, new Date().toISOString(), record);
+    const savedAt = new Date().toISOString();
+    const built = buildMonthRecord(month, result.entries, savedAt, record);
+    const next =
+      personId === null ? built : withPersonDone(built, record, personId, people.map((item) => item.id), savedAt);
     if (Object.keys(next.balances).length === 0) {
       setFormError('Indiquez au moins un solde.');
       return;
@@ -179,6 +226,9 @@ export function CheckinPage({ initialMonth }: { initialMonth: string | null }) {
         <p className="muted">
           {isFuture ? 'Ce mois n’est pas encore commencé : choisissez un mois passé ou le mois en cours.' : recordStatus(record)}
         </p>
+        {!isFuture && people.length > 1 && record?.source !== 'import' && (
+          <p className="checkin-parts">{partsStatus(record, people)}</p>
+        )}
       </section>
 
       {/* Nouveau bilan pas encore commencé : tout est « inchangé », le résultat n'aurait pas de sens. */}
@@ -194,6 +244,17 @@ export function CheckinPage({ initialMonth }: { initialMonth: string | null }) {
         (canWrite ? (
           <form ref={formRef} className="card checkin-form" onSubmit={submit} noValidate>
             <h2 className="card-title">Soldes fin {formatMonthLong(month)}</h2>
+            {split && personId !== null && (
+              <div className="checkin-person">
+                <SegmentedControl
+                  legend="Partie du bilan"
+                  options={people.map((item) => ({ value: item.id, label: item.name }))}
+                  value={personId}
+                  onChange={changePerson}
+                />
+                <p className="muted">Chacun met à jour ses comptes et valide sa partie : c’est elle qui rapporte son XP.</p>
+              </div>
+            )}
             {groups.map((group) => (
               <section key={group.key} aria-label={group.label}>
                 <h3 className="group-title">{group.title}</h3>
@@ -214,9 +275,9 @@ export function CheckinPage({ initialMonth }: { initialMonth: string | null }) {
             <div className="form-actions">
               <button type="submit" className="btn btn-primary" disabled={save.state.kind === 'saving'}>
                 <Icon name="check" size={18} />
-                Enregistrer le bilan
+                {split && person !== undefined ? `Valider la partie ${ofName(person.name)}` : 'Enregistrer le bilan'}
               </button>
-              <SaveStatus state={save.state} savedText="Bilan enregistré" />
+              <SaveStatus state={save.state} savedText={split ? 'Partie validée' : 'Bilan enregistré'} />
               {formError !== null && (
                 <p className="field-error" role="alert">
                   <Icon name="alert" size={16} />

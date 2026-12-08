@@ -45,6 +45,11 @@ export interface ClaudeDb {
 export interface ClaudeUser {
   /** true / false, ou null quand la page ne sait pas (null ne veut pas dire « non »). */
   can(capability: string): Promise<boolean | null>;
+  /**
+   * Jeton anonyme et stable de la personne qui regarde (« u_… »), ou null si elle n'est pas connectée.
+   * Seul ce jeton peut être enregistré, jamais un nom ni un e-mail.
+   */
+  id?(): Promise<string | null>;
 }
 
 /** Réponse de Claude. */

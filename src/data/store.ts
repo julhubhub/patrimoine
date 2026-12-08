@@ -19,6 +19,8 @@ export type StoreState =
       access: Access;
       /** Vrai si la base ne répond pas et que les données affichées datent peut-être. */
       outdated: boolean;
+      /** Jeton anonyme du compte claude.ai qui regarde (absent ou null : inconnu, par exemple en démo). */
+      viewerId?: string | null;
     };
 
 export interface DocStore {

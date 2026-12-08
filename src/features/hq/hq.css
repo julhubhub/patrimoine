@@ -20,126 +20,9 @@
   font-size: 20px;
 }
 
-/* Carte de tête : saison et duo, sur un fond étoilé doux */
-.hq-hero {
-  background:
-    radial-gradient(120% 70% at 100% 0%, color-mix(in oklab, var(--liquidity-locked) 26%, transparent), transparent 65%),
-    radial-gradient(90% 60% at 0% 100%, color-mix(in oklab, var(--chart-main) 20%, transparent), transparent 65%),
-    var(--surface);
-}
-
-/* Le pass de saison : six mois */
-.hq-pass {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 5px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  text-align: center;
-}
-
-.hq-pass-bar {
-  display: block;
-  height: 8px;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--ink) 12%, var(--surface));
-}
-
-.hq-pass .is-kept .hq-pass-bar {
-  background: linear-gradient(90deg, var(--chart-main), var(--liquidity-mobilizable));
-}
-
-.hq-pass .is-done .hq-pass-bar {
-  background: color-mix(in oklab, var(--chart-main) 45%, var(--surface));
-}
-
-.hq-pass .is-missed .hq-pass-bar {
-  background: repeating-linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--ink) 14%, var(--surface)) 0 4px,
-    transparent 4px 8px
-  );
-}
-
-.hq-pass .is-current .hq-pass-bar {
-  background: color-mix(in oklab, var(--ink) 12%, var(--surface));
-  box-shadow: 0 0 0 2px var(--chart-main);
-  animation: hq-pulse 2s ease-in-out infinite;
-}
-
-@keyframes hq-pulse {
-  50% {
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--chart-main) 35%, transparent);
-  }
-}
-
-.hq-pass-month {
-  display: block;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.hq-pass .is-current .hq-pass-month {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-/* Le duo */
-.hq-duo {
-  display: grid;
-  grid-template-columns: 1fr;
-  align-items: start;
-  gap: 8px;
-  margin-top: 16px;
-  text-align: center;
-}
-
-.hq-duo.is-pair {
-  grid-template-columns: 1fr auto 1fr;
-}
-
-.hq-duo.is-pair .hq-player.is-second {
-  grid-column: 3;
-  grid-row: 1;
-}
-
-.hq-duo.is-pair .hq-combo {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.hq-player p {
-  margin: 0;
-}
-
-.hq-ring {
-  display: grid;
-  place-items: center;
-  width: 66px;
-  height: 66px;
-  margin: 0 auto;
-  border-radius: 50%;
-  background: conic-gradient(var(--ring) var(--p), color-mix(in oklab, var(--ink) 12%, var(--surface)) 0);
-}
-
-.player-ring-one {
-  --ring: var(--chart-main);
-}
-
-.player-ring-two {
-  --ring: var(--liquidity-locked);
-}
-
-.hq-ring .player-avatar {
-  box-shadow: 0 0 0 3px var(--surface);
-}
 
 .hq-level {
-  position: relative;
   display: inline-block;
-  margin-top: -8px !important;
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--ink);
@@ -148,33 +31,276 @@
   font-weight: 600;
 }
 
-.hq-player-name {
-  margin-top: 4px !important;
+/* Les deux espaces : un onglet par personne, avec son avatar et l'état de sa partie du bilan */
+.hq-spaces {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--ink) 6%, var(--surface));
+}
+
+.hq-space {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.hq-space input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.hq-space-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 12px;
   font-size: 14px;
+}
+
+.hq-space input:checked + .hq-space-body {
+  background: var(--surface);
+  box-shadow: 0 1px 3px color-mix(in oklab, var(--ink) 18%, transparent);
   font-weight: 600;
 }
 
-.hq-player-title {
-  color: var(--muted);
-  font-size: 12.5px;
-  font-style: italic;
+.hq-space input:focus-visible + .hq-space-body {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
 }
 
-.hq-player-xp {
+.hq-space-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hq-space-me {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.hq-space-state {
   font-size: 12px;
+}
+
+.hq-space-state.is-done {
+  color: var(--good);
+  font-weight: 700;
+}
+
+.hq-space .player-avatar.is-small {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+
+/* Qui êtes-vous ? */
+.hq-whoami {
+  display: grid;
+  gap: 10px;
+}
+
+.hq-whoami-text {
+  margin: 0;
+}
+
+.hq-whoami-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* La carte du joueur : avatar, niveau, XP */
+.hq-me {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  background:
+    radial-gradient(120% 70% at 100% 0%, color-mix(in oklab, var(--liquidity-locked) 22%, transparent), transparent 65%),
+    radial-gradient(90% 60% at 0% 100%, color-mix(in oklab, var(--chart-main) 18%, transparent), transparent 65%),
+    var(--surface);
+}
+
+.hq-me-face {
+  display: grid;
+  place-items: center;
+  width: 104px;
+}
+
+.hq-me-info p,
+.hq-me-name {
+  margin: 0;
+}
+
+.hq-me-name {
+  margin-top: 4px;
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.hq-me-title {
+  margin-top: 2px !important;
+  font-size: 13px;
+}
+
+.hq-xpbar {
+  height: 8px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 10%, var(--surface));
+}
+
+.hq-xpbar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--chart-main), var(--liquidity-locked));
+  animation: hq-grow 1s ease-out both;
+}
+
+.hq-me-xp {
+  margin-top: 4px !important;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 
-.hq-combo {
-  display: grid;
-  gap: 1px;
-  padding-top: 10px;
-  font-size: 11.5px;
-  line-height: 1.3;
+.hq-me-edit {
+  margin-top: 8px;
+  margin-left: -8px;
 }
 
-.hq-combo strong {
-  font-size: 20px;
+/* La frise de la saison : six mois, avec des mots et des symboles (jamais la couleur seule) */
+.hq-trail-list {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.hq-trail-list::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  right: 8%;
+  left: 8%;
+  border-top: 2px dashed var(--line);
+}
+
+.hq-trail-list li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.hq-trail-dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.hq-trail-list .is-kept .hq-trail-dot {
+  border: 0;
+  background: linear-gradient(135deg, var(--chart-main), var(--liquidity-locked));
+  color: var(--on-accent);
+}
+
+.hq-trail-list .is-done .hq-trail-dot {
+  border-color: var(--chart-main);
+  color: var(--chart-main);
+}
+
+.hq-trail-list .is-missed .hq-trail-dot {
+  border-style: dashed;
+}
+
+.hq-trail-list .is-current .hq-trail-dot {
+  border-color: var(--accent);
+  color: var(--accent);
+  animation: hq-pulse 2.4s ease-in-out infinite;
+}
+
+.hq-trail-month {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hq-trail-list .is-current .hq-trail-month {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.hq-trail-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@keyframes hq-pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--accent) 25%, transparent);
+  }
+}
+
+/* Plus loin : l'aventure et le détail du patrimoine */
+.hq-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.hq-links a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.hq-links a:hover {
+  border-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hq-trail-list .is-current .hq-trail-dot,
+  .hq-xpbar span {
+    animation: none;
+  }
 }
 
 /* Patrimoine, façon tableau de bord */
@@ -251,150 +377,9 @@
   font-size: 12px;
 }
 
-/* La route et le fantôme */
-.hq-road {
-  position: relative;
-  height: 10px;
-  margin: 34px 6px 6px;
-  border-radius: 999px;
-  background: repeating-linear-gradient(
-    90deg,
-    color-mix(in oklab, var(--ink) 16%, var(--surface)) 0 6px,
-    transparent 6px 11px
-  );
-}
-
-.hq-road-done {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--chart-main), var(--liquidity-mobilizable));
-  animation: hq-grow 1.2s ease-out both;
-}
-
 @keyframes hq-grow {
   from {
     width: 0;
-  }
-}
-
-.hq-marker {
-  position: absolute;
-  top: 50%;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  font-size: 13px;
-  transform: translate(-50%, -50%);
-}
-
-.hq-marker.is-me {
-  background: var(--chart-main);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--chart-main) 28%, transparent);
-  color: var(--surface);
-}
-
-/* Le fantôme flotte au-dessus de la route, pour rester visible quand il vous colle. */
-.hq-marker.is-ghost {
-  top: -14px;
-  width: 24px;
-  height: 24px;
-  border: 2px dashed var(--muted);
-  background: var(--surface);
-  font-size: 12px;
-  opacity: 0.9;
-}
-
-.hq-road-ends {
-  display: flex;
-  justify-content: space-between;
-  margin: 8px 0 0;
-  font-size: 12px;
-}
-
-.hq-route-text {
-  margin: 10px 0 0;
-  font-weight: 600;
-}
-
-.hq-route-text.is-ahead {
-  color: var(--good);
-}
-
-.hq-more {
-  display: inline-block;
-  margin-top: 10px;
-  font-size: 14px;
-}
-
-/* Titre qui sépare le QG du tableau de bord détaillé */
-.hq-detail-title {
-  margin: 12px 0 -4px;
-  font-size: 18px;
-}
-
-/* La prochaine action : le grand bouton du QG */
-.hq-cta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  background: linear-gradient(100deg, var(--chart-main), var(--liquidity-locked));
-  color: var(--surface);
-  text-decoration: none;
-  transition: transform 0.15s ease;
-}
-
-.hq-cta:hover {
-  transform: translateY(-1px);
-}
-
-.hq-cta:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
-
-.hq-cta.is-calm {
-  background: var(--surface-2);
-  color: var(--ink);
-}
-
-.hq-cta-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.hq-cta-text span {
-  font-size: 13px;
-  opacity: 0.9;
-}
-
-.hq-cta-xp {
-  flex: none;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-@media (max-width: 420px) {
-  .hq-cta {
-    flex-wrap: wrap;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hq-pass .is-current .hq-pass-bar,
-  .hq-road-done {
-    animation: none;
   }
 }
 
@@ -575,4 +560,45 @@
 
 .hq-boss .hq-quest-meta {
   margin-top: 10px !important;
+}
+
+/* Le bouton d'action, à droite de chaque ligne à jouer */
+.hq-quest {
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+}
+
+.hq-quest-body {
+  min-width: 0;
+}
+
+.hq-quest-body .hq-quest-xp {
+  display: inline-block;
+  margin-top: 6px;
+}
+
+.hq-quest-go {
+  align-self: center;
+  max-width: 120px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.hq-quest-go:hover {
+  filter: brightness(1.08);
+}
+
+.hq-quest-go:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.hq-quest.is-todo .hq-quest-icon {
+  background: color-mix(in oklab, var(--accent) 14%, var(--surface));
 }

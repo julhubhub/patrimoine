@@ -20,5 +20,8 @@ describe('routeHref', () => {
     expect(routeHref('synthese')).toBe('#/');
     expect(routeHref('bilan', '2026-11')).toBe('#/bilan/2026-11');
     expect(parseRoute(routeHref('objectifs'))).toEqual({ page: 'objectifs', param: null });
+    expect(routeHref('bilan', '2026-11', 'p2')).toBe('#/bilan/2026-11/p2');
+    expect(parseRoute(routeHref('bilan', '2026-11', 'p2'))).toEqual({ page: 'bilan', param: '2026-11', sub: 'p2' });
+    expect(parseRoute('#/patrimoine')).toEqual({ page: 'patrimoine', param: null });
   });
 });

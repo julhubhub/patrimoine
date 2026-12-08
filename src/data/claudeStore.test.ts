@@ -106,8 +106,8 @@ class FakeDb implements ClaudeDb {
   }
 }
 
-function runtimeWith(db: ClaudeDb | null, canWrite: boolean | null): ClaudeRuntime {
-  const user: ClaudeUser = { can: () => Promise.resolve(canWrite) };
+function runtimeWith(db: ClaudeDb | null, canWrite: boolean | null, id?: () => Promise<string | null>): ClaudeRuntime {
+  const user: ClaudeUser = { can: () => Promise.resolve(canWrite), ...(id === undefined ? {} : { id }) };
   const use = (name: string) => Promise.resolve(name === 'db' ? db : name === 'user' ? user : null);
   return { use } as unknown as ClaudeRuntime;
 }
@@ -147,6 +147,16 @@ describe('connexion', () => {
   it('prévient quand la page est ouverte en dehors de claude.ai', async () => {
     const state = await open(createClaudeStore(undefined));
     expect(state()).toEqual({ status: 'error', message: OUTSIDE_CLAUDE_MESSAGE, canRetry: false });
+  });
+
+  it('transmet le jeton anonyme de la personne qui regarde, sans bloquer s’il manque', async () => {
+    const known = await open(createClaudeStore(runtimeWith(new FakeDb(), true, () => Promise.resolve('u_abc'))));
+    expect(known()).toMatchObject({ status: 'ready', viewerId: 'u_abc' });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const broken = await open(createClaudeStore(runtimeWith(new FakeDb(), true, () => Promise.reject(new Error('x')))));
+    expect(broken()).toMatchObject({ status: 'ready', viewerId: null });
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('prévient quand la base n’est pas accessible', async () => {

@@ -136,6 +136,29 @@ describe('gameState', () => {
     expect(gainsOf(gameState(data), '2026-02', 'p1')).toEqual([['checkin', 100], ['early', 50]]);
   });
 
+  it('ne donne l’XP du bilan qu’à qui a validé sa partie', () => {
+    const data = household({
+      months: household().months.map((record) =>
+        record.month === '2026-02' ? { ...record, done: { p1: '2026-03-10T10:00:00Z' } } : record,
+      ),
+    });
+    const state = gameState(data);
+    // Alex a validé le 10 mars : pas de bonus « avant le 5 », pas de mois parfait à deux.
+    expect(gainsOf(state, '2026-02', 'p1')).toEqual([['checkin', 100], ['savings', 200]]);
+    expect(gainsOf(state, '2026-02', 'p2')).toEqual([]);
+    expect(state.months[1]?.players.map((player) => [player.done, player.kept])).toEqual([
+      [true, true],
+      [false, null],
+    ]);
+    expect(state.months[1]?.allKept).toBe(false);
+  });
+
+  it('compte un ancien bilan (sans parties validées) comme fait par tout le monde', () => {
+    const state = gameState(household());
+    expect(state.months[1]?.players.every((player) => player.done)).toBe(true);
+    expect(state.months[0]?.players.some((player) => player.done)).toBe(false);
+  });
+
   it('fonctionne sans bilan', () => {
     expect(gameState(household({ months: [], analyses: [] }))).toMatchObject({
       months: [],

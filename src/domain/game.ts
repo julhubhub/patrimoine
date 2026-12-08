@@ -3,7 +3,7 @@
 // jamais parce que la bourse monte. Aucun point négatif. Rien n'est stocké : tout se recalcule, donc l'historique
 // compte dès le premier jour et personne ne peut tricher. Décision : docs/DECISIONS.md (« Saison 1 »).
 import { budgetLines, budgetSummary } from './budget';
-import { monthBreakdown } from './checkin';
+import { monthBreakdown, personDoneAt } from './checkin';
 import { toHousehold } from './household';
 import { addMonths, type MonthKey } from './month';
 import { accountRowsAt, latestMonth } from './networth';
@@ -81,6 +81,8 @@ export interface PlayerMonth {
   /** Plan tenu (≥ 90 %) ; null si on ne sait pas. */
   kept: boolean | null;
   streak: number;
+  /** Vrai si la personne a validé sa partie du bilan (faux pour un mois repris de l'Excel). */
+  done: boolean;
 }
 
 /** Un mois du jeu : la « carte du mois ». */
@@ -131,15 +133,15 @@ export function plansByPerson(data: AppData, month: MonthKey): Map<string, numbe
   return new Map(summary.people.map((person) => [person.personId, person.savings]));
 }
 
-/** Vrai si le bilan a été enregistré au plus tard le 5 du mois suivant. */
-function isEarly(record: MonthRecord): boolean {
-  const saved = new Date(record.savedAt);
+/** Vrai si la partie du bilan a été validée (date ISO `savedAt`) au plus tard le 5 du mois suivant. */
+function isEarly(month: MonthKey, savedAt: string): boolean {
+  const saved = new Date(savedAt);
   if (Number.isNaN(saved.getTime())) {
     return false;
   }
-  const deadline = addMonths(record.month, 1);
-  const [year = 0, month = 1] = deadline.split('-').map(Number);
-  return saved.getTime() < new Date(year, month - 1, XP_RULES.earlyDay + 1).getTime();
+  const deadline = addMonths(month, 1);
+  const [year = 0, monthNumber = 1] = deadline.split('-').map(Number);
+  return saved.getTime() < new Date(year, monthNumber - 1, XP_RULES.earlyDay + 1).getTime();
 }
 
 function savingsGain(personId: string, saved: number, plan: number): XpGain | null {
@@ -174,12 +176,14 @@ export function gameState(data: AppData): GameState {
       let saved: number | null = null;
       let ratio: number | null = null;
       let kept: boolean | null = null;
+      // Chacun gagne l'XP du bilan pour sa partie : sans elle, rien ce mois-ci (et sa série s'arrête).
+      const doneAt = personDoneAt(record, person.id);
 
       if (record.source === 'import') {
         gains.push({ personId: person.id, reason: 'imported', xp: XP_RULES.imported });
-      } else {
+      } else if (doneAt !== null) {
         gains.push({ personId: person.id, reason: 'checkin', xp: XP_RULES.checkin });
-        if (isEarly(record)) {
+        if (isEarly(record.month, doneAt)) {
           gains.push({ personId: person.id, reason: 'early', xp: XP_RULES.early });
         }
         const breakdown = monthBreakdown(accounts, months, record.month);
@@ -219,7 +223,7 @@ export function gameState(data: AppData): GameState {
           streak,
         });
       }
-      players.push({ personId: person.id, xp: 0, ratio, saved, kept, streak });
+      players.push({ personId: person.id, xp: 0, ratio, saved, kept, streak, done: doneAt !== null });
     }
 
     // Priorités de Claude marquées « Fait » : comptées pour le mois de l'avis, pour chacun.
