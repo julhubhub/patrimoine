@@ -173,3 +173,9 @@
 - **Raison** : Julien veut « plus de choses à acheter » avec l'XP : bordures, couleurs, fonds, « plein plein de choses différentes ».
 - **Alternatives écartées** : un solde de pièces enregistré (risque de décalage avec l'XP) ; l'inventaire dans les réglages du foyer (deux écritures en même temps s'écraseraient) ; des images ou une bibliothèque d'illustrations (dépendance, style imposé) : tout est dessiné en SVG.
 - **Limites acceptées** : après « Repartir au niveau 1 », les achats restent mais l'XP baisse : le solde peut passer sous 0 (affiché 0, avec une explication) ; un objet offert à un niveau qu'on n'a plus cesse de s'afficher jusqu'à ce qu'on le regagne ; qui peut écrire peut acheter dans l'espace de l'autre (comme pour l'avatar).
+
+## 2026-12-08 — Les ambiances de couleurs « jeu »
+- **Décision** : quatre thèmes de plus dans le menu Apparence, plus colorés : Nuit d'aventure (indigo et violet), Lagon (turquoise et corail), Aurore (rose et pêche), Néon (vert électrique), chacun en clair et en sombre. Ils suivent la même règle que les autres (les 9 mêmes variables, contrastes vérifiés par `themes.test.ts`) et ajoutent une **lueur** : deux halos de couleur en dégradé, fixes derrière les cartes (variable `--glow`, à `none` pour les thèmes sobres). Le thème par défaut reste Ardoise.
+- **Raison** : Julien veut un univers « gaming » plus créatif, avec des fonds en dégradé lumineux.
+- **Alternatives écartées** : changer les thèmes existants (Elea ou Julien peuvent préférer un rendu sobre) ; des images de fond (poids, lisibilité) ; une lueur animée (distrait, consomme de la batterie).
+- **Limites acceptées** : les couleurs des graphiques et de « bon / mauvais » restent communes à tous les thèmes ; la lueur est sous les cartes, donc surtout visible sur les bords et en haut de l'écran.

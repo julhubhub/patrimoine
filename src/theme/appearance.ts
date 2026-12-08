@@ -1,7 +1,7 @@
 // Apparence choisie par chaque personne : palette de couleurs et mode clair / sombre.
 // Le choix est retenu dans le navigateur (localStorage), donc sur chaque appareil séparément.
 
-export type PaletteId = 'slate' | 'gold' | 'ocean' | 'forest';
+export type PaletteId = 'slate' | 'gold' | 'ocean' | 'forest' | 'night' | 'lagoon' | 'dawn' | 'neon';
 export type ColorMode = 'auto' | 'light' | 'dark';
 
 export interface Appearance {
@@ -21,6 +21,11 @@ export const PALETTES: readonly PaletteOption[] = [
   { id: 'gold', label: 'Noir & or', description: 'Touches dorées' },
   { id: 'ocean', label: 'Océan', description: 'Bleu profond' },
   { id: 'forest', label: 'Forêt', description: "Vert d'origine" },
+  // Ambiances « jeu » : plus colorées, avec une lueur en dégradé.
+  { id: 'night', label: 'Nuit d’aventure', description: 'Indigo et violet' },
+  { id: 'lagoon', label: 'Lagon', description: 'Turquoise et corail' },
+  { id: 'dawn', label: 'Aurore', description: 'Rose et pêche' },
+  { id: 'neon', label: 'Néon', description: 'Vert électrique' },
 ];
 
 const MODES: readonly ColorMode[] = ['auto', 'light', 'dark'];

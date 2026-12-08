@@ -7,7 +7,9 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  /* La lueur des ambiances « jeu » (none pour les palettes sobres), fixe derrière le contenu. */
+  background: var(--glow), var(--bg);
+  background-attachment: fixed;
   color: var(--ink);
   font: 16px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   overflow-x: clip;

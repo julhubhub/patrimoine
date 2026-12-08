@@ -1,4 +1,4 @@
-/* Thèmes de l'application : 4 palettes, chacune en clair et en sombre.
+/* Thèmes de l'application : 8 palettes (4 sobres, 4 ambiances « jeu »), chacune en clair et en sombre.
    - La palette suit l'attribut data-palette de la racine, posé par src/theme/appearance.ts.
    - Clair ou sombre : réglage de l'appareil, ou data-theme posé par le visualiseur Claude,
      ou data-mode choisi dans « Apparence ». Ce dernier l'emporte : il est placé en fin de fichier.
@@ -22,6 +22,8 @@
   --liquidity-mobilizable: light-dark(#7c62e6, #7d69de);
   --liquidity-locked: light-dark(#5232c4, #a99bf3);
   --focus: light-dark(#257de0, #338ced);
+  /* Lueur du fond : aucune pour les palettes sobres, un dégradé pour les ambiances « jeu » (plus bas). */
+  --glow: none;
 }
 
 /* Palettes. Chacune définit exactement les mêmes variables (vérifié par les tests) et
@@ -82,6 +84,90 @@
   --axis: light-dark(#b9c3be, #3d5047);
   --accent: light-dark(#0e1a14, #e8f1ec);
   --on-accent: light-dark(#ffffff, #111e19);
+}
+
+/* ——— Ambiances « jeu » (2026-12-08) : plus colorées, avec une lueur en dégradé derrière les cartes ——— */
+
+/* Nuit d'aventure : indigo et violet */
+:root[data-palette='night'],
+.theme-swatch[data-palette='night'] {
+  --bg: light-dark(#f4f2fb, #0e0b1d);
+  --surface: light-dark(#ffffff, #17132b);
+  --surface-2: light-dark(#ebe7f7, #211b3b);
+  --ink: light-dark(#1a1433, #efeaff);
+  --muted: light-dark(#575072, #a9a1c6);
+  --line: light-dark(#e2ddf2, #2b2448);
+  --axis: light-dark(#bdb5d6, #4a416b);
+  --accent: light-dark(#5b3fd1, #b9a2ff);
+  --on-accent: light-dark(#ffffff, #1a1035);
+}
+
+/* Lagon : turquoise et corail */
+:root[data-palette='lagoon'],
+.theme-swatch[data-palette='lagoon'] {
+  --bg: light-dark(#eefaf9, #04181b);
+  --surface: light-dark(#ffffff, #0a2528);
+  --surface-2: light-dark(#e1f3f1, #113236);
+  --ink: light-dark(#0b2a2c, #e3f7f5);
+  --muted: light-dark(#41625f, #8fb8b5);
+  --line: light-dark(#d3ebe8, #173a3e);
+  --axis: light-dark(#a9cbc8, #2f5b5f);
+  --accent: light-dark(#0e7177, #5ee0d0);
+  --on-accent: light-dark(#ffffff, #032024);
+}
+
+/* Aurore : rose et pêche, chaude */
+:root[data-palette='dawn'],
+.theme-swatch[data-palette='dawn'] {
+  --bg: light-dark(#fff5ee, #1a0f14);
+  --surface: light-dark(#fffdfb, #24151c);
+  --surface-2: light-dark(#fdeae0, #2f1c25);
+  --ink: light-dark(#2e1a22, #fbeef1);
+  --muted: light-dark(#6a515c, #c3a7b1);
+  --line: light-dark(#f6ddd2, #3a2530);
+  --axis: light-dark(#dcbcae, #5f4250);
+  --accent: light-dark(#b8325f, #ff8fb1);
+  --on-accent: light-dark(#ffffff, #2a0c18);
+}
+
+/* Néon : nuit noire et vert électrique */
+:root[data-palette='neon'],
+.theme-swatch[data-palette='neon'] {
+  --bg: light-dark(#f4f6f2, #07070c);
+  --surface: light-dark(#ffffff, #0f0f18);
+  --surface-2: light-dark(#eaeee6, #171725);
+  --ink: light-dark(#101410, #eafff0);
+  --muted: light-dark(#535b53, #9aa8a0);
+  --line: light-dark(#dfe4dc, #22223a);
+  --axis: light-dark(#b5bdb2, #3e3e5c);
+  --accent: light-dark(#0b7a3e, #39ff88);
+  --on-accent: light-dark(#ffffff, #04140a);
+}
+
+/* Les lueurs des ambiances : deux halos de couleur, fixes derrière le contenu.
+   (Blocs séparés : les tests lisent seulement les variables de couleur des blocs ci-dessus.) */
+:root[data-palette='night'] {
+  --glow:
+    radial-gradient(110% 55% at 100% 0%, light-dark(#e4dafc, #33206b) 0%, transparent 65%),
+    radial-gradient(90% 50% at 0% 100%, light-dark(#d9f2f6, #0f3a48) 0%, transparent 65%);
+}
+
+:root[data-palette='lagoon'] {
+  --glow:
+    radial-gradient(110% 55% at 100% 0%, light-dark(#ffe1d8, #3a2a2a) 0%, transparent 65%),
+    radial-gradient(90% 50% at 0% 100%, light-dark(#c9f1ec, #0c4a4c) 0%, transparent 65%);
+}
+
+:root[data-palette='dawn'] {
+  --glow:
+    radial-gradient(110% 55% at 100% 0%, light-dark(#ffd6e4, #4a1830) 0%, transparent 65%),
+    radial-gradient(90% 50% at 0% 100%, light-dark(#ffe6c7, #3d2412) 0%, transparent 65%);
+}
+
+:root[data-palette='neon'] {
+  --glow:
+    radial-gradient(110% 55% at 100% 0%, light-dark(#f3dcf6, #3a0f45) 0%, transparent 65%),
+    radial-gradient(90% 50% at 0% 100%, light-dark(#d6f6e4, #0b3a2a) 0%, transparent 65%);
 }
 
 /* Le visualiseur Claude peut imposer clair ou sombre via data-theme. */

@@ -21,7 +21,7 @@
 
 ## Stack
 - Vite 8 (assemblage du site), React 19 (interface), TypeScript 7 (typage), Vitest 5 (tests).
-- CSS simple avec variables : 4 thèmes (Ardoise par défaut, Noir & or, Océan, Forêt), chacun en clair et en sombre, dans `src/theme/themes.css`. Le choix est retenu dans le navigateur (localStorage), donc par appareil.
+- CSS simple avec variables : 8 thèmes (4 sobres : Ardoise par défaut, Noir & or, Océan, Forêt ; 4 ambiances « jeu » avec une lueur en dégradé : Nuit d'aventure, Lagon, Aurore, Néon), chacun en clair et en sombre, dans `src/theme/themes.css`. Le choix est retenu dans le navigateur (localStorage), donc par appareil.
 - Graphiques : Recharts 3.11 (installé le 2026-12-06 avec accord). Graphique adaptable avec la prop `responsive` et `width`/`height` à `"100%"`, dans un conteneur à hauteur fixe (`.chart`).
 
 ## Commandes
@@ -45,7 +45,8 @@
 - Épargne prévue : une seule source, le `monthlyContribution` des comptes. Pour résumer le budget, toujours `budgetSummary(budgetLines(data, mois), personnes)`, jamais `data.budget` seul. Les lignes `kind: 'saving'` du budget sont d'anciennes lignes à régler (`legacySavings`).
 - Avis de Claude : la consigne (« conseiller franc ») et la forme de réponse sont dans `src/domain/analysisPrompt.ts` ; tout nouveau champ de réponse est facultatif et vérifié dans `src/domain/analysis.ts`. Les réponses du foyer aux priorités (`responses`, même ordre que `result.actions`) se modifient avec `withResponse` (`src/features/advice/analysisText.ts`) et repartent vers Claude dans `suivi_des_conseils`.
 - Montants masqués (bouton « œil ») : `formatEuro` et les autres fonctions de `src/domain/money.ts` renvoient « ••• € » après `setAmountsHidden(true)`. Tout montant affiché doit passer par ces fonctions (ou par `maskAmountsInText` pour un texte libre), jamais par `Intl.NumberFormat` directement. Le choix est retenu par `src/app/privacy.ts` ; la classe `amounts-hidden` de `<main>` brouille les champs `inputMode="decimal"` ou `"numeric"`.
-- `src/theme/` : apparence. `themes.css` (couleurs des 4 thèmes), `appearance.ts` (lecture, enregistrement et application du choix), `AppearanceMenu.tsx` (bouton « Apparence » de la barre du haut).
+- `src/theme/` : apparence. `themes.css` (couleurs des 8 thèmes, et `--glow`, la lueur du fond des ambiances « jeu »), `appearance.ts` (lecture, enregistrement et application du choix), `AppearanceMenu.tsx` (bouton « Apparence » de la barre du haut).
+- `src/features/shop/` : boutique de l'avatar ; catalogue et règles dans `src/domain/shop.ts`, dessins dans `src/features/avatar/shopArt.tsx`.
 - `src/features/<écran>/` : les écrans, avec leur CSS : `dashboard/` (Synthèse), `checkin/` (Bilan du mois), `budget/` (Budget : lignes du mois type et leur partage ; `budgetDraft.ts` lit et vérifie le formulaire), `goals/` (Objectifs : `goalDraft.ts` lit et vérifie le formulaire, `goalText.ts` écrit les phrases, `GoalChart.tsx` trace la projection), `advice/` (Conseils : `adviceText.ts` écrit les phrases des règles de `src/domain/advice.ts` ; `AnalysisSection.tsx` demande et affiche l'avis de Claude, dont la demande est construite par `src/domain/analysisPrompt.ts` et la réponse vérifiée par `src/domain/analysis.ts`), `onboarding/` (premier lancement), `settings/` (Réglages : comptes, import, personnes, profil, effacement), `import/` (panneau d'import, utilisé par le premier lancement et les Réglages).
 - `scripts/` : outils de publication (`artifact-page.ts` transforme la page, testée ; `build-artifact.mjs` l'applique au build).
 - `private/` : vraies données (exports de l'Excel…). Ignoré par Git, jamais publié.
