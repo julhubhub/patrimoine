@@ -30,6 +30,13 @@ describe('espace : textes', () => {
     expect(questLink(quest({ source: 'claude' }), '2026-11', 'p1')).toEqual({ label: 'Répondre', page: 'conseils' });
     expect(questLink(quest({ source: 'boss' }), '2026-11', 'p1')?.page).toBe('objectifs');
     expect(questLink(quest({ source: 'duo' }), '2026-11', 'p1')).toBeNull();
+    expect(questLink(quest({ source: 'bonus', id: 'note' }), '2026-11', 'p1')).toEqual({
+      label: 'Expliquer',
+      page: 'bilan',
+      param: '2026-11',
+      sub: 'p1',
+    });
+    expect(questLink(quest({ source: 'bonus', id: 'calm' }), '2026-11', 'p1')).toBeNull();
     expect(questLink(quest({ status: 'done' }), '2026-11', 'p1')).toBeNull();
   });
 

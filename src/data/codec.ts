@@ -28,9 +28,10 @@ import {
   type SplitRule,
 } from '../domain/types';
 import { SHOP_SLOTS, shopItem, type Wardrobe, type WornItems } from '../domain/shop';
+import { NOTE_MAX_LENGTH, type MonthNote } from '../domain/notes';
 
 /** Les collections de la base. */
-export const COLLECTIONS = ['settings', 'accounts', 'months', 'budget', 'goals', 'analyses', 'wardrobe'] as const;
+export const COLLECTIONS = ['settings', 'accounts', 'months', 'budget', 'goals', 'analyses', 'wardrobe', 'notes'] as const;
 export type CollectionName = (typeof COLLECTIONS)[number];
 
 /** Identifiant du seul document de la collection « settings ». */
@@ -59,6 +60,7 @@ export function emptyRaw(): RawData {
     goals: new Map(),
     analyses: new Map(),
     wardrobe: new Map(),
+    notes: new Map(),
   };
 }
 
@@ -466,6 +468,24 @@ export function encodeWardrobe(wardrobe: Wardrobe): DocBody {
   return { owned: [...wardrobe.owned], worn: { ...wardrobe.worn } };
 }
 
+// ——— Explications des baisses ———
+
+/** Une explication : l'identifiant du document est le mois. Texte vide ou auteur illisible : ignorée. */
+export function decodeNote(id: string, body: unknown): MonthNote | null {
+  if (!isMonthKey(id) || !isRecord(body) || typeof body.text !== 'string' || !isDocId(body.authorId)) {
+    return null;
+  }
+  const text = body.text.trim().slice(0, NOTE_MAX_LENGTH);
+  if (text === '') {
+    return null;
+  }
+  return { month: id, text, authorId: body.authorId, savedAt: typeof body.savedAt === 'string' ? body.savedAt : '' };
+}
+
+export function encodeNote(note: MonthNote): DocBody {
+  return { text: note.text, authorId: note.authorId, savedAt: note.savedAt };
+}
+
 function decodeAll<T>(docs: ReadonlyMap<string, unknown>, decode: (id: string, body: unknown) => T | null) {
   const items: T[] = [];
   let ignored = 0;
@@ -498,7 +518,9 @@ export function decodeAppData(raw: RawData): DecodedData {
   const goals = decodeAll(raw.goals, decodeGoal);
   const analyses = decodeAll(raw.analyses, decodeAnalysis);
   const wardrobes = decodeAll(raw.wardrobe, decodeWardrobe);
-  ignored += accounts.ignored + months.ignored + budget.ignored + goals.ignored + analyses.ignored + wardrobes.ignored;
+  const notes = decodeAll(raw.notes, decodeNote);
+  ignored +=
+    accounts.ignored + months.ignored + budget.ignored + goals.ignored + analyses.ignored + wardrobes.ignored + notes.ignored;
   return {
     data: {
       settings,
@@ -508,6 +530,7 @@ export function decodeAppData(raw: RawData): DecodedData {
       goals: goals.items,
       analyses: analyses.items.sort((a, b) => (a.month < b.month ? -1 : 1)),
       wardrobes: wardrobes.items,
+      notes: notes.items.sort((a, b) => (a.month < b.month ? -1 : 1)),
     },
     ignored,
   };
@@ -523,5 +546,6 @@ export function encodeAppData(data: AppData): RawData {
     goals: new Map(data.goals.map((goal) => [goal.id, encodeGoal(goal)])),
     analyses: new Map(data.analyses.map((record) => [record.month, encodeAnalysis(record)])),
     wardrobe: new Map((data.wardrobes ?? []).map((wardrobe) => [wardrobe.personId, encodeWardrobe(wardrobe)])),
+    notes: new Map((data.notes ?? []).map((note) => [note.month, encodeNote(note)])),
   };
 }

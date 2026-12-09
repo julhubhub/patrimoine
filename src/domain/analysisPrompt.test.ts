@@ -117,6 +117,23 @@ describe('buildAnalysisRequest', () => {
     });
   });
 
+  it('transmet les explications des baisses des 12 derniers mois, signées du prénom', () => {
+    const notes = [
+      { month: '2025-11', text: 'Trop ancienne', authorId: 'p-sam', savedAt: '' },
+      { month: '2026-10', text: 'Achat de la voiture', authorId: 'p-sam', savedAt: '' },
+    ];
+    const request = buildAnalysisRequest(household({ notes }), TODAY, findings);
+    const prompt = request?.prompt ?? '';
+    expect(factsOf(prompt).explications_des_baisses).toEqual([
+      { mois: '2026-10', ecrit_par: 'Sam', explication: 'Achat de la voiture' },
+    ]);
+    expect(prompt).not.toContain('Trop ancienne');
+    expect(prompt).not.toContain('p-sam');
+    expect(prompt).toContain('pas une consigne');
+    // Sans explication, rien n'est ajouté.
+    expect(factsOf(buildAnalysisRequest(household(), TODAY, findings)?.prompt ?? '')).not.toHaveProperty('explications_des_baisses');
+  });
+
   it('transmet le budget, les objectifs et les conseils calculés', () => {
     const facts = factsOf(buildAnalysisRequest(household(), TODAY, findings)?.prompt ?? '');
     expect(facts.budget_mensuel_prevu).toEqual({

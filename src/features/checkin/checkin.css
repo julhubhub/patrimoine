@@ -211,3 +211,29 @@
   margin: 0;
   font-size: 13px;
 }
+
+/* Explication d'une baisse */
+.note-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.note-text {
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.note-text footer {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.note-card .card-title {
+  margin-bottom: 8px;
+}

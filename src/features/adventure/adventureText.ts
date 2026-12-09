@@ -18,6 +18,7 @@ export const REASON_LABELS: Record<XpReason, string> = {
   'season-plan': 'Défi de saison : plan tenu 5 mois sur 6',
   'season-checkins': 'Défi de saison : 6 bilans sur 6',
   cap: 'Cap de l’année tenu',
+  note: 'Baisse du mois expliquée',
 };
 
 const ORDER: readonly XpReason[] = [
@@ -34,6 +35,7 @@ const ORDER: readonly XpReason[] = [
   'season-plan',
   'season-checkins',
   'cap',
+  'note',
 ];
 
 /** Précision d'un gain : « 104 % de son plan », « bourse −6 %, rien vendu »… (sans montant en euros). */

@@ -6,6 +6,7 @@ import { routeHref } from '../../app/routes';
 import { saveSpace, spaceOf, useRememberedSpace } from '../../app/space';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { MonthCard } from '../adventure/MonthCard';
+import { NoteCard } from './NoteCard';
 import { Field, MONTH_NAMES, MonthSelect, PageHead, SaveStatus, useSaveAction, type FieldControlProps } from '../../components/forms';
 import { Icon } from '../../components/Icon';
 import { EmptyState } from '../../components/States';
@@ -295,6 +296,8 @@ export function CheckinPage({ initialMonth, initialPerson = null }: { initialMon
         ) : (
           <ReadOnlyBalances groups={groups} month={month} record={record} />
         ))}
+      {/* Patrimoine en baisse depuis le bilan précédent : quelques mots pour l'expliquer. */}
+      {!isFuture && <NoteCard month={month} authorId={personId ?? people[0]?.id ?? null} gameOn={gameOn} />}
       {cardMonth !== null && <MonthCard month={cardMonth} onClose={() => setCardMonth(null)} />}
     </div>
   );

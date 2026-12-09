@@ -11,6 +11,7 @@ import { addMonths, type MonthKey } from './month';
 import { accountRowsAt, latestMonth } from './networth';
 import { questGains } from './quests';
 import { isInvestedType, type AppData, type MonthRecord, type Person } from './types';
+import { monthDrop, noteOf } from './notes';
 import { CAP_XP, capCounts, capReached, yearCapOf } from './yearCap';
 
 /** Le barème. */
@@ -39,6 +40,8 @@ export const XP_RULES = {
   calm: 150,
   /** Priorité de Claude marquée « Fait » : pour chacun. */
   quest: 200,
+  /** Baisse du mois expliquée : pour la personne qui a écrit l'explication. */
+  note: 200,
 } as const;
 
 export type XpReason =
@@ -56,7 +59,9 @@ export type XpReason =
   | 'season-plan'
   | 'season-checkins'
   // Cap de l'année tenu (src/domain/yearCap.ts)
-  | 'cap';
+  | 'cap'
+  // Baisse du mois expliquée (src/domain/notes.ts)
+  | 'note';
 
 /** Un gain d'XP, avec de quoi l'expliquer. */
 export interface XpGain {
@@ -252,6 +257,12 @@ export function gameState(data: AppData): GameState {
         }
       }
     });
+
+    // Baisse expliquée : pour la personne qui a écrit l'explication, si le patrimoine a bien baissé ce mois-là.
+    const note = noteOf(data, record.month);
+    if (note !== undefined && people.some((person) => person.id === note.authorId) && monthDrop(data, record.month) !== null) {
+      gains.push({ personId: note.authorId, reason: 'note', xp: XP_RULES.note });
+    }
 
     const known = players.filter((player) => player.kept !== null);
     result.push({

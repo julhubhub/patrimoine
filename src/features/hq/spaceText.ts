@@ -49,6 +49,8 @@ export function questLink(item: QuestItem, month: MonthKey, personId: string): A
       return { label: 'Répondre', page: 'conseils' };
     case 'boss':
       return { label: 'Voir l’objectif', page: 'objectifs' };
+    case 'bonus':
+      return item.id === 'note' ? { label: 'Expliquer', page: 'bilan', param: month, sub: personId } : null;
     default:
       return null;
   }

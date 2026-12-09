@@ -9,6 +9,7 @@ import {
   decodeAnalysis,
   decodeSettings,
   decodeWardrobe,
+  decodeNote,
   emptyRaw,
   encodeAppData,
   isDateKey,
@@ -80,6 +81,7 @@ const sample: AppData = {
     },
   ],
   wardrobes: [{ personId: 'p1', owned: ['frame-pixel', 'hat-cap'], worn: { frame: 'frame-pixel', title: 'title-squirrel' } }],
+  notes: [{ month: '2026-10', text: 'Achat de la voiture', authorId: 'p1', savedAt: '2026-11-02T09:00:00.000Z' }],
   analyses: [
     {
       month: '2026-03',
@@ -182,6 +184,20 @@ describe('documents abîmés', () => {
     ).toBeNull();
   });
 
+  it('lit une explication de baisse et écarte celles qui sont abîmées', () => {
+    expect(decodeNote('2026-10', { text: '  Achat de la voiture ', authorId: 'p1', savedAt: 'x' })).toEqual({
+      month: '2026-10',
+      text: 'Achat de la voiture',
+      authorId: 'p1',
+      savedAt: 'x',
+    });
+    expect(decodeNote('2026-10', { text: 'a'.repeat(600), authorId: 'p1' })?.text).toHaveLength(500);
+    expect(decodeNote('octobre', { text: 'Texte', authorId: 'p1' })).toBeNull();
+    expect(decodeNote('2026-10', { text: '   ', authorId: 'p1' })).toBeNull();
+    expect(decodeNote('2026-10', { text: 'Texte', authorId: '../x' })).toBeNull();
+    expect(decodeNote('2026-10', { text: 42, authorId: 'p1' })).toBeNull();
+  });
+
   it('lit une garde-robe en ignorant les objets inconnus ou mal rangés', () => {
     expect(
       decodeWardrobe('p1', {
@@ -254,6 +270,7 @@ describe('documents abîmés', () => {
       goals: [],
       analyses: [],
       wardrobes: [],
+      notes: [],
     });
     expect(SETTINGS_ID).toBe('household');
   });

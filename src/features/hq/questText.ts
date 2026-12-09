@@ -34,7 +34,7 @@ export function questIcon(item: QuestItem): string {
     case 'claude':
       return '🤖';
     case 'bonus':
-      return '🧊';
+      return item.id === 'note' ? '✍️' : '🧊';
     case 'boss':
       return '🐉';
     case 'season':

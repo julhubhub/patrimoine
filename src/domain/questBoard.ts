@@ -5,6 +5,7 @@ import { defaultCheckinMonth, personDoneAt } from './checkin';
 import { XP_RULES, type GameState } from './game';
 import { toHousehold } from './household';
 import { addMonths, type MonthKey } from './month';
+import { monthDrop, noteOf } from './notes';
 import {
   adviceQuestAt,
   adviceQuestProgress,
@@ -165,6 +166,19 @@ export function questBoard(data: AppData, game: GameState, today: Date): QuestBo
     xp: XP_RULES.calm,
     status: calm.length > 0 ? 'done' : 'open',
   });
+
+  // Baisse du mois : l'expliquer en quelques mots (seulement si le patrimoine du foyer a baissé).
+  if (monthDrop(data, month) !== null) {
+    const note = noteOf(data, month);
+    monthQuests.push({
+      id: 'note',
+      source: 'bonus',
+      title: 'Expliquer la baisse du mois',
+      personIds: note !== undefined && people.includes(note.authorId) ? [note.authorId] : people,
+      xp: XP_RULES.note,
+      status: note !== undefined ? 'done' : 'open',
+    });
+  }
 
   // Boss du trimestre.
   const quarter = quarterStart(month);

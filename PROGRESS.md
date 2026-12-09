@@ -1,12 +1,12 @@
 # Avancement — Notre patrimoine
 
-_Dernière mise à jour : 2026-12-08_
+_Dernière mise à jour : 2026-12-09_
 
 ## Où on en est
 **Nouveau cap validé par Julien le 2026-12-08** (détail dans `docs/DECISIONS.md`, « Cap V2 ») :
 1. Claude qui prend position ✓ (profil d'investisseur, conseiller franc, suivi « Fait / Plus tard / Pas pour nous ») ;
 2. bases du jeu : lot 4 (« épargné / abondement / marchés ») et lien entre chaque compte claude.ai et sa personne ;
-3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (publié), b) le tableau des quêtes du mois, du trimestre et de la saison ✓ (publié), b2) XP séparée, deux espaces au QG, avatars ✓ (publié, version 8), b2bis) validé le 2026-12-08 : A — repartir au niveau 1 (Prologue) et Cap de l'année ✓ (publié, version 9), B — boutique d'avatar ✓ (publiée, version 10), C — ambiances de couleurs « jeu » (Nuit d'aventure, Lagon, Aurore, Néon) ✓ (publiées, version 11), b3) zone de texte pour expliquer une baisse (enregistrée, transmise à Claude), c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
+3. « Saison 1 » du jeu à deux, en ambiance « Aventure » (proposition validée le 2026-12-08) : partie 1 ✓ (cap de 2 M€ à 50 ans, XP, niveaux, séries, carte du mois, mode sobre) ; puis, validé le 2026-12-08 : a) le QG en page d'accueil ✓ (publié), b) le tableau des quêtes du mois, du trimestre et de la saison ✓ (publié), b2) XP séparée, deux espaces au QG, avatars ✓ (publié, version 8), b2bis) validé le 2026-12-08 : A — repartir au niveau 1 (Prologue) et Cap de l'année ✓ (publié, version 9), B — boutique d'avatar ✓ (publiée, version 10), C — ambiances de couleurs « jeu » (Nuit d'aventure, Lagon, Aurore, Néon) ✓ (publiées, version 11), b3) zone de texte pour expliquer une baisse (enregistrée, transmise à Claude) ✓ (pas encore publiée), c) le pass de saison avec récompenses choisies à deux ; enfin l'ambiance « Arène » au choix ;
 4. dépenses déduites sans saisie, puis import du relevé et de l'export CSV Tricount (dépenses du couple) ;
 5. plus tard : coffres, cagnotte plaisir, défis en duo, rétrospective de saison.
 
@@ -45,10 +45,10 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 | 8 | Conseils | Intégrés à l'étape 5 (5d et 5e) |
 
 ## Ce qui fonctionne
-- `npm run check` : types OK, 515 tests sur 515, build OK.
+- `npm run check` : types OK, 526 tests sur 526, build OK.
 
 **Données**
-- Sept collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses, garde-robes (boutique).
+- Huit collections dans la base de la page : réglages, comptes, mois, budget, objectifs, analyses, garde-robes (boutique), explications des baisses (`notes`, une par mois).
 - Chaque document est vérifié à la lecture. Les écritures se font une à une, avec un message en cas d'échec.
 - La lecture seule est détectée et annoncée.
 
@@ -95,6 +95,7 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Réglages : comptes, import, personnes, profil d'investisseur (4 niveaux de risque dont « Offensif », horizon, réaction à une baisse de 30 %, place des cryptomonnaies, « 4/5 renseignés »), « Effacer toutes les données » (à confirmer en écrivant EFFACER).
 
 **Vérifié dans le navigateur (boutique, 2026-12-08)**
+- « Expliquer une baisse », vraie version avec une fausse base, à 360 px (patrimoine du foyer : 9 600 € fin octobre, 8 100 € fin novembre) : carte « Que s'est-il passé ce mois-ci ? » avec « baissé de 1 500 € » (recalculé à la main) ; explication de Sam enregistrée (`notes/2026-11`, espaces retirés), relue après un vrai rechargement ; QG de Sam : « Expliquer la baisse du mois » réussie, +200 XP ; modifiée depuis la partie d'Alex, elle reste signée de Sam ; base en panne : « La base ne répond pas… », rien d'écrit ; mode masqué : montant de la baisse en « ••• € » et texte flouté ; clair et sombre ; aucun défilement horizontal ; aucune erreur dans la console. Présence dans la demande à Claude vérifiée par test seulement.
 - Ambiances « jeu », vraie version à 360 px : menu Apparence avec 8 choix en deux colonnes ; Nuit d'aventure en sombre et Lagon en clair, lueur visible derrière les cartes ; contrastes vérifiés par `themes.test.ts` ; aucune erreur dans la console.
 - Vraie version avec une fausse base, en clair (1 280 px) et en sombre (360 px) : Alex niveau 6, 502 pièces ; rayon Fonds (coucher de soleil « à vous », ciel étoilé « 🎁 niv. 9 », trésor « 🔒 niv. 10 ») ; achat du renard (80 pièces) : 422 pièces, document `wardrobe/p1` enregistré, renard sur la carte ; chapeau de magicien « Se débloque au niveau 7 » ; titre « Roc des marchés » acheté et affiché sous le prénom ; cadre flammes, chapeau de pirate, maillot et petits cœurs achetés ; « Ville la nuit » : « Il vous manque 13 pièces (environ 130 XP) » ; aucun défilement horizontal ; aucune erreur dans la console.
 - Pas vérifié : la boutique en lecture seule (boutons masqués par le code) ; un solde négatif après « Repartir au niveau 1 » (testé en automatique).
@@ -173,6 +174,6 @@ Le 2026-12-06, Julien a validé toute la suite, dans cet ordre :
 - Pendant le chargement, le texte « Chargement… » s'affiche avec le thème par défaut.
 
 ## Prochaine étape
-L'étape 4 validée : la quête « Expliquer une baisse » avec une zone de texte enregistrée (collection `notes`) et transmise à l'avis de Claude. Ensuite le pass de saison (récompenses choisies à deux).
+Publier l'étape 4, « Expliquer une baisse » (avec l'accord de Julien). Ensuite le pass de saison (récompenses choisies à deux).
 
 En parallèle, Julien remplit son profil d'investisseur, règle ses anciennes lignes d'épargne au Budget, crée ses objectifs avec des comptes liés (ils deviennent les boss) et demande un nouvel avis de Claude.
